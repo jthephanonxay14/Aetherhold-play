@@ -1,0 +1,310 @@
+"use strict";
+/* equipment.js: gear catalog, loadout, stat bonuses and the tabbed inventory. Load AFTER floor2.js, BEFORE save.js.
+   Ownership comes from existing save data; only the player's choices (loadout) are new. */
+window.Equip=(function(){
+const blank=()=>({weapon:null,accessory:null,edge:true,coat:true,signet:false,heal:'potion',wear:{},levels:null,second:null,held:null,noHelm:false});   // wear: slot -> piece id or null. One piece per slot, by design
+let aset=0,load_=blank(),wtab='swordsman',tab=0,pick='starter',page=0,wheelAt=0,msg='';
+const S=()=>window.floor2.save(),onF2=()=>window.floor2.state.on;
+
+/* ---------- catalog ---------- */
+/* WEAPONS SCALE WITH YOU. None is better for being newer: a smith can raise any of them to your own level, and at the same level they all hit equally hard.
+   base = the level it is found at. trait = what makes it different. Levels bought are saved as loadout.levels */
+const atkAt=l=>l<=10?.1*(l-1):.9+.05*(l-10);
+const levelOf=id=>WEAPONS[id].base+(load_.levels?.[id]||0),atkOf=id=>atkAt(levelOf(id));
+const raiseCost=id=>levelOf(id)*(WEAPONS[id].trait==='cheap'?10:20);
+const TRAIT={cheap:'COSTS HALF AS MUCH TO LEVEL UP',light:'MOVE SPEED +6%',fierce:'+10% DAMAGE TO BOSSES AND ELITES',keen:'+8% CRITICAL HIT CHANCE',
+  quick:'DRAWS 15% FASTER',pierce:'FULL SHOTS PIERCE ONE MORE FOE',chill:'FULL SHOTS SLOW FOR 1.5 SECONDS',
+  wide:'ORBS BURST 25% WIDER',potent:'SKILLS HIT 10% HARDER',focus:'SKILLS COOL DOWN 10% FASTER',
+  riposte:'+15% DAMAGE JUST AFTER A DODGE',twin:'EVERY 3RD FULL SHOT FIRES TWO',well:'ORBS THAT HIT GIVE 4 STAMINA',toll:'3RD SWING SLOWS FOR 1.5 SECONDS',
+  wave:'3RD SWING SENDS OUT A WAVE',snap:'QUICK, LIGHT SHOTS HIT HARDER',ripple:'ORBS BURST A SECOND TIME, SMALLER',overflow:'HEALING AT FULL HP BECOMES A SHIELD',
+  mend:'SWINGS HEAL 50% MORE',sturdy:'TAKE 6% LESS DAMAGE',bloom:'HEALING SKILLS HEAL 20% MORE'};
+/* six weapons per class. t = tier: 0 yours from the start, 1 bought from Bram, 2 crafted by Bram from ivory, 3 forged by Brannoc, 4 forged by a smith from Floor 3 silver, 5 the same once Floor 4 has been seen.
+   Swords keep their older save fields; the other classes' weapons are inv.<id> (1 = owned, 2 = upgraded by Brannoc) */
+const WEAPONS={},LINES={swordsman:[],archer:[],mage:[],healer:[]},LINE_NAME={swordsman:'SWORDS',archer:'BOWS',mage:'STAVES',healer:'MACES'};
+const SWORD={ironleaf:()=>sword?1:0,fang:()=>inv.fang?1:0,edge:()=>S().gear.edge};
+const has=id=>WEAPONS[id].t===0?1:SWORD[id]?SWORD[id]():inv[id]||0;
+for(const[cls,id,name,trait]of[
+  ['swordsman','starter','STARTER SWORD','cheap'],['swordsman','ironleaf','IRONLEAF BLADE','light'],['swordsman','fang','GRIMTUSK FANG','fierce'],['swordsman','edge','BRIARSTEEL EDGE','keen'],['swordsman','mistsaber','HUSHSILVER SABER','riposte'],['swordsman','streamsword','STREAMCUTTER','wave'],
+  ['archer','starterbow','STARTER BOW','cheap'],['archer','reedbow','WINDREED BOW','quick'],['archer','tuskbow','TUSKHORN BOW','pierce'],['archer','thornbow','DUSKTHORN LONGBOW','chill'],['archer','mistbow','MISTSTRING BOW','twin'],['archer','heronbow','HERONWING BOW','snap'],
+  ['mage','starterstaff','STARTER STAFF','cheap'],['mage','mossstaff','MOSSGLOW STAFF','wide'],['mage','tuskstaff','TUSKFIRE STAFF','potent'],['mage','thornstaff','BRIARSTAR STAFF','focus'],['mage','lampstaff','LAMPSILK STAFF','well'],['mage','glassstaff','RIVERGLASS STAFF','ripple'],
+  ['healer','startermace','STARTER MACE','cheap'],['healer','bellmace','DAWNBELL MACE','mend'],['healer','tuskmace','TUSKGUARD MACE','sturdy'],['healer','thornmace','ROSETHORN MACE','bloom'],['healer','watchmace','WATCHBELL MACE','toll'],['healer','lilymace','WATERLILY MACE','overflow']]){
+  const t=LINES[cls].push(id)-1;
+  WEAPONS[id]={cls,t,name,trait,own:()=>has(id)>0,get base(){return[1,4,6,9,12,15][t]+(t===3&&has(id)>1?2:0)},      // Brannoc's upgrade is worth two levels
+    from:['YOUR FIRST WEAPON.','SOLD BY BRAM ON FLOOR 1.','BRAM CRAFTS IT, OR A RARE GRIMTUSK DROP.','THE ALPHA HUNT, OR FORGE AT BRANNOC.','A SMITH, FROM FLOOR 3 SILVER.','A SMITH, WITH IVORY FROM FLOOR 1.'][t]}}
+/* nothing hints at the work of a floor nobody has seen */
+const late=()=>!window.Floor4?.known;
+const tier=t=>LINES[Classes.id][t];         // the weapon of that tier for the class in use
+function give(id,n=1){if(id==='ironleaf')sword=true;else if(id==='edge')S().gear.edge=n;else inv[id]=n}
+const ACC={thorn:{name:'THORNFANG CHARM',spd:.1,own:()=>S().elites.includes('thornfang'),from:'DEFEAT THORNFANG IN THE WEST THICKET.'},
+  lantern:{name:'PALE CAP LANTERN',hp:30,own:()=>S().elites.includes('palecap'),from:'DEFEAT THE PALE CAP IN THE DEEP WOODS.'},
+  heart:{name:'MIREBACK HEARTSTONE',def:4,own:()=>S().elites.includes('mireback'),from:'DEFEAT OLD MIREBACK IN THE EAST RUINS.'},
+  antler:{name:'GRAVEHORN ANTLER',atk:.12,own:()=>S().fieldBoss,from:'DEFEAT GRAVEHORN.'},
+  claw:{name:"WARDEN'S CLAW",atk:.06,def:4,own:()=>!!window.Floor3?.state.boss,from:'DEFEAT MOSSJAW ON FLOOR 3.'},
+  keeper:{name:"KEEPER'S LANTERN",spd:.06,hp:25,def:2,own:()=>!!window.Labyrinth?.state.boss,from:'DEFEAT VESPER, THE FLOOR 3 BOSS.'},
+  pearl:{name:'UNDERTOW PEARL',atk:.04,spd:.03,hp:25,wade:1,own:()=>!!window.Floor4?.state.boss,from:'DEFEAT THE FLOOR 4 BOSS.',note:'DEEP WATER DOES NOT SLOW YOU.'},
+  mane:{name:'SILVERMANE TUFT',hp:40,spd:.03,own:()=>!!window.Returns?.done('silvermane'),from:'A RARE BEAST ON FLOOR 1, AFTER YOU HAVE SEEN FLOOR 3.'},
+  gloam:{name:'GLOAMTAIL EMBER',atk:.05,spd:.06,own:()=>!!window.Returns?.done('gloamtail'),from:'A RARE BEAST ON FLOOR 2, AFTER YOU HAVE SEEN FLOOR 3.'},
+  crown:{name:'BRIAR CROWN',atk:.08,def:3,hp:20,own:()=>S().floor2BossDefeated,from:'DEFEAT THE BRIAR SOVEREIGN.'},
+  signet:{name:'RUIN SIGNET',def:2,atk:.04,own:()=>load_.signet,from:'CRAFT FROM 3 RUIN RELICS.',craft:true}};
+
+/* armor: one row per piece. cost is materials + Marks; the vest and the coat are owned through their older save fields */
+const SLOTS=['head','chest','hands','legs','feet'];
+const ARMOR={
+  boarcap:{slot:'head',set:1,name:'BOARHIDE CAP',def:1,cost:{hide:2},col:30},
+  vest:{slot:'chest',set:1,name:'BOARHIDE VEST',def:CFG.vest.def,cost:{hide:CFG.vest.hide},col:CFG.vest.col},
+  boargloves:{slot:'hands',set:1,name:'BOARHIDE GLOVES',def:1,atk:.02,cost:{hide:2},col:25},
+  boarlegs:{slot:'legs',set:1,name:'BOARHIDE LEGGINGS',def:2,cost:{hide:3},col:40},
+  boarboots:{slot:'feet',set:1,name:'BOARHIDE BOOTS',def:1,spd:.02,cost:{hide:2},col:35},
+  thornhood:{slot:'head',set:2,name:'THORNWEAVE HOOD',def:2,cost:{briarsteel:2,elderbark:3},col:250},
+  coat:{slot:'chest',set:2,name:'THORNWEAVE COAT',own:()=>S().gear.coat>0,from:'RUINS AMBUSHES, OR FORGE AT BRANNOC.'},
+  thorngloves:{slot:'hands',set:2,name:'THORNWEAVE GLOVES',def:2,atk:.05,cost:{briarsteel:2,thornleaf:4},col:200},
+  thornlegs:{slot:'legs',set:2,name:'THORNWEAVE LEGGINGS',def:3,cost:{briarsteel:3,elderbark:4},col:300},
+  thornboots:{slot:'feet',set:2,name:'THORNWEAVE BOOTS',def:2,spd:.04,cost:{elderbark:3,thornleaf:3},col:250},
+  silverhelm:{slot:'head',set:3,name:'HUSHSILVER HELM',def:3,cost:{hushsilver:2,mistpelt:2,hide:4},col:400},
+  silvermail:{slot:'chest',set:3,name:'HUSHSILVER MAIL',def:13,cost:{hushsilver:4,lampsilk:3,elderbark:4},col:700},
+  silvergloves:{slot:'hands',set:3,name:'HUSHSILVER GLOVES',def:3,atk:.05,cost:{hushsilver:1,mistpelt:2,thornleaf:3},col:350},
+  silverlegs:{slot:'legs',set:3,name:'HUSHSILVER LEGGINGS',def:4,cost:{hushsilver:2,lampsilk:2,briarsteel:3},col:450},
+  silverboots:{slot:'feet',set:3,name:'HUSHSILVER BOOTS',def:3,spd:.04,cost:{mistpelt:3,lampsilk:2,hide:4},col:400},
+  tidecirclet:{slot:'head',set:4,name:'TIDEWOVEN CIRCLET',def:4,cost:{lampsilk:2,moonbloom:3,glowcap:4},col:500},
+  tidemail:{slot:'chest',set:4,name:'TIDEWOVEN COAT',def:15,cost:{hushsilver:5,lampsilk:4,briarsteel:5},col:900},
+  tidegloves:{slot:'hands',set:4,name:'TIDEWOVEN GLOVES',def:4,atk:.06,cost:{mistpelt:2,moonbloom:3,hide:5},col:450},
+  tidelegs:{slot:'legs',set:4,name:'TIDEWOVEN LEGGINGS',def:5,cost:{hushsilver:3,mistpelt:3,ironbark:5},col:600},
+  tideboots:{slot:'feet',set:4,name:'TIDEWOVEN BOOTS',def:4,spd:.05,cost:{mistpelt:3,lampsilk:2,thornleaf:5},col:500}};
+const hasPiece=id=>ARMOR[id].own?ARMOR[id].own():!!inv[id];
+const pieceDef=id=>id==='coat'?[0,6,10][S().gear.coat]||6:ARMOR[id].def;
+/* saves from before armor slots have no chest choice: the coat wins over the vest, as it is the stronger one */
+function wearing(slot){let id=load_.wear[slot];if(id===undefined&&slot==='chest')id=load_.coat&&hasPiece('coat')?'coat':armor==='vest'?'vest':null;
+  return id&&ARMOR[id]?.slot===slot&&hasPiece(id)?id:null}
+const wornSum=stat=>SLOTS.reduce((n,s)=>{const id=wearing(s);return n+(id?stat==='def'?pieceDef(id):ARMOR[id][stat]||0:0)},0);
+function wear(slot,id){load_.wear[slot]=id;if(slot==='chest')armor=id==='vest'?'vest':null}
+/* called when a piece is made or awarded: put it on */
+const got=id=>wear(ARMOR[id].slot,id);
+/* one weapon in hand, unless the secret two-sword style is on (dual.js): then second() is in the other hand */
+/* only for saves from before weapon levels, which followed the newest weapon by themselves */
+const bestWeapon=()=>S().gear.edge>0?'edge':inv.fang?'fang':sword?'ironleaf':'starter';
+/* what each class has in hand. Swords use loadout.weapon, the others loadout.held */
+const swordId=()=>{const w=load_.weapon,ok=w&&WEAPONS[w.id]?.cls==='swordsman'&&WEAPONS[w.id].own();if(!load_.levels)return ok&&w.best===bestWeapon()?w.id:bestWeapon();return ok?w.id:'starter'};
+const heldBy=c=>{if(c==='swordsman')return swordId();const id=load_.held?.[c];return id&&WEAPONS[id].own()?id:LINES[c][0]};
+const weaponId=()=>heldBy(window.Classes?Classes.id:'swordsman');
+const put=(c,id)=>{if(c==='swordsman')load_.weapon={id};else(load_.held||={})[c]=id};
+const second=()=>{const id=load_.second;return id&&id!==swordId()&&WEAPONS[id]?.own()?id:null};
+const twoUp=()=>!!window.Dual?.on(),trait=t=>WEAPONS[weaponId()].trait===t||twoUp()&&WEAPONS[second()].trait===t;
+/* once per save: keep in hand what was in hand, and start counting levels */
+function settle(){if(!load_.levels){load_.weapon={id:swordId()};load_.levels={}}
+  if(load_.held)return;load_.held={};const c=Classes.id;if(c==='swordsman')return;      // from when every class shared the sword upgrades: turn them into this class's own weapons
+  LINES.swordsman.forEach((old,t)=>{const id=LINES[c][t];if(has(old)&&t)give(id,has(old));load_.levels[id]=load_.levels[old]||0;if(old===swordId())put(c,id)})}
+/* a new weapon goes into the bag. It is only put in hand if it hits harder than what you hold right now */
+function gain_(id){const c=WEAPONS[id].cls,mine=c===Classes.id,up=!(mine&&twoUp())&&atkOf(id)>atkOf(heldBy(c));if(up)put(c,id);
+  return mine?up?' EQUIPPED':' IS IN YOUR BAG':' IS READY FOR WHEN YOU ARE '+(c==='archer'?'AN ':'A ')+Classes.LIST[c].name}
+/* Bram's two weapons per class */
+function obtain(id){const w=WEAPONS[id],F=CFG.forge,ivory=w.t===2?F.tusk:0,col=ivory?F.col:PRICE.sword,have=inv.tusk||0;if(w.own())return;
+  if(have<ivory||coins<col){note=have<ivory?'YOU NEED '+(ivory-have)+' MORE IVORY':'YOU NEED '+(col-coins)+' MORE MARKS';beep(140,.1,'square',.04);return}
+  coins-=col;if(ivory)inv.tusk-=ivory;give(id);note=w.name+gain_(id);sfx.up();save()}
+/* what a smith forges from the materials of Floor 3 and up, by tier. Always with something from an older floor (user's rule) */
+const SILVER={4:{cost:{hushsilver:4,lampsilk:3,ironbark:6},col:700},5:{cost:{hushsilver:5,mistpelt:4,tusk:2},col:900}},silverCost=t=>Object.entries(SILVER[t].cost).map(([k,n])=>ITEMS[k].name+' '+(inv[k]||0)+'/'+n).join(', ')+', '+SILVER[t].col+' MARKS';
+function smithSilver(id){if(WEAPONS[id].own())return;const f=SILVER[WEAPONS[id].t];if(coins<f.col||Object.entries(f.cost).some(([k,n])=>(inv[k]||0)<n)){note='NOT ENOUGH MATERIALS OR MARKS';beep(140,.1,'square',.04);return}
+  coins-=f.col;for(const k in f.cost)inv[k]-=f.cost[k];give(id);note=WEAPONS[id].name+gain_(id);sfx.up();save()}
+/* hand: 0 right, 1 left. Taking the sword from the other hand swaps the two */
+function hold(id,hand){const w=WEAPONS[id];if(!w.own())return;if(w.cls!=='swordsman'){put(w.cls,id);return}const a=swordId(),b=second();
+  if(hand){if(id===a){if(!b)return;load_.weapon={id:b}}load_.second=id}else{if(id===b)load_.second=a;load_.weapon={id}}}
+function setStyle(two){if(two&&!second()){const id=LINES.swordsman.filter(k=>k!==swordId()&&WEAPONS[k].own()).sort((p,q)=>atkOf(q)-atkOf(p))[0];if(!id){note='YOU NEED TWO DIFFERENT SWORDS';beep(140,.1,'square',.04);return}load_.second=id}
+  Dual.style(two);note=two?'TWO SWORDS. PICK ONE FOR EACH HAND':'ONE SWORD'}
+function raise(id){const c=raiseCost(id);if(!WEAPONS[id].own()||levelOf(id)>=P.lv)return;if(coins<c){note='YOU NEED '+(c-coins)+' MORE MARKS';beep(140,.1,'square',.04);return}
+  coins-=c;load_.levels[id]=(load_.levels[id]||0)+1;note=WEAPONS[id].name+' IS NOW LEVEL '+levelOf(id);sfx.up();save()}
+const accId=()=>load_.accessory&&ACC[load_.accessory]?.own()?load_.accessory:null;
+const bonus=s=>{const a=accId();return a&&onF2()?ACC[a][s]||0:0};
+const meal=k=>window.Hearth?.bonus(k)||0;      // a cooked meal, while it lasts
+const weaponMul=()=>1+(twoUp()?(atkOf(weaponId())+atkOf(second()))/2:atkOf(weaponId()))+wornSum('atk')+meal('atk');
+
+/* healing item on the hotbar */
+const HEALS=['potion','gpotion'],heal=()=>HEALS.includes(load_.heal)?load_.heal:'potion';
+const healNow=()=>inv[heal()]>0?heal():HEALS.find(k=>inv[k]>0)||heal();
+function setHeal(id){load_.heal=id;beep(700,.07,'triangle',.04,200);save();return ITEMS[id].name+' IS NOW ON KEY '+K('potion')}
+/* with one kind left there is nothing to swap to */
+function nextHeal(){const to=HEALS.find(k=>k!==healNow());return inv[to]>0?setHeal(to):'YOU HAVE NO '+ITEMS[to].name+'S'}
+
+/* gear rows: slot, stats at face value, state, and the action */
+const GEAR=[
+  ...Object.entries(WEAPONS).map(([id,w])=>({id,cat:1,cls:w.cls,name:w.name,icon:'w_'+id,stats:()=>({atk:atkOf(id)}),own:w.own,from:w.from,on:()=>weaponId()===id||twoUp()&&second()===id,
+    equip:()=>{put(w.cls,id);msg=w.name+' EQUIPPED'}})),
+  ...Object.entries(ARMOR).map(([id,a])=>({id,cat:2,slot:a.slot,name:a.name,icon:id,own:()=>hasPiece(id),stats:()=>({def:pieceDef(id),atk:a.atk,spd:a.spd}),
+    from:a.from||(a.set===1?"BRAM CRAFTS IT FROM BOAR HIDE.":a.set>2?'ANY SMITH ABOVE FLOOR 1 FORGES IT.':'BRANNOC FORGES IT IN MOSSBELL.'),on:()=>wearing(a.slot)===id,
+    equip:()=>{const off=wearing(a.slot)===id;wear(a.slot,off?null:id);msg=a.name+(off?' REMOVED':' EQUIPPED')}})),
+  {id:'sigil',cat:3,name:'CINDER SIGIL',icon:'sigil',own:()=>!!inv.sigil,stats:{def:CFG.lord.def},from:'THE FLOOR 1 BOSS.',note:'TROPHY. ALWAYS ACTIVE.',on:()=>!!inv.sigil,passive:true},
+  ...Object.entries(ACC).map(([id,a])=>({id,cat:3,name:a.name,icon:'a_'+id,own:a.own,stats:{atk:a.atk,def:a.def,hp:a.hp,spd:a.spd},from:a.from,note:a.note,f2:true,craft:a.craft,on:()=>accId()===id,
+    equip:()=>{load_.accessory=accId()===id?null:id;msg=load_.accessory?a.name+' EQUIPPED':'ACCESSORY REMOVED'}}))];
+
+const ITEM_LIST=[['potion',4],['gpotion',4],['stew',4],['pie',4],['soup',4],['skewer',4],['hide',5],['meat',5],['tusk',5],['glowcap',5],['ironbark',5],['thornleaf',5],['moonbloom',5],['briarsteel',5],['elderbark',5],['hushsilver',5],['lampsilk',5],['mistpelt',5],['relic',5],['crown',5]];
+const TABS=['ALL','WEAPONS','ARMOR','ACCESS.','CONSUM.','MATERIALS'];
+function rows(){
+  const items=ITEM_LIST.filter(([id])=>inv[id]>0&&id!=='crown').map(([id,cat])=>({id,cat,name:ITEMS[id].name,icon:id,count:inv[id],desc:ITEMS[id].desc,own:()=>true,item:true}));
+  items.push(...(window.Seals?.items()||[]));
+  const gear=[...GEAR.filter(r=>!other(r)&&(r.own()||!late()||!(WEAPONS[r.id]?.t===5||ARMOR[r.id]?.set===4))),...GEAR.filter(r=>other(r)&&r.own()&&WEAPONS[r.id].t>0)];          // yours first, then what you own for other classes
+  if(tab===0)return[...gear.filter(r=>r.own()),...items];
+  return[...gear.filter(r=>r.cat===tab),...items.filter(r=>r.cat===tab)]}
+
+/* ---------- totals ---------- */
+const statsOf=r=>typeof r.stats==='function'?r.stats():r.stats||{};
+function totals(){
+  const s=S(),a=accId()?ACC[accId()]:{};
+  const f=onF2();
+  return{atk:Math.round(((1+(P.lv-1)*.08)*weaponMul()*(f?1+s.train.might*.06+(a.atk||0):1)-1)*100),
+    def:defense()+(f?s.train.guard*3+(a.def||0):0),
+    hp:P.max,spd:Math.round(100*(1+(trait('light')?.06:0)+wornSum('spd')+meal('spd')+(f?a.spd||0:0)))}}
+/* what the totals would be after pressing the button, without keeping the change */
+function preview(r){
+  const keep=JSON.stringify(load_),arm=armor,max=P.max,hp=P.hp,m=msg;
+  r.equip();window.floor2.refresh();const t=totals();
+  load_=JSON.parse(keep);armor=arm;window.floor2.refresh();P.max=max;P.hp=hp;msg=m;return t}
+
+/* ---------- actions ---------- */
+function commit(){window.floor2.refresh();beep(760,.08,'square',.04,300);save()}
+function use(r){
+  if(!r)return;
+  if(r.item){if(r.id==='potion'){msg=drink('potion')?'YOU DRANK A POTION':P.hp>=P.max?'HP IS ALREADY FULL':'';return}
+    if(r.id==='gpotion'){if(P.hp>=P.max){msg='HP IS ALREADY FULL';return}const h=Math.min(120,P.max-P.hp);inv.gpotion--;P.hp+=h;msg='RESTORED '+h+' HP';beep(520,.2,'sine',.06,400);save();return}
+    if(window.Hearth?.isMeal(r.id)){msg=Hearth.eat(r.id);return}
+    msg=r.id.startsWith('seal_')?'IT WORKS BY ITSELF AT THE NORTH DOOR':'NOTHING TO DO WITH THAT HERE';return}
+  if(r.craft&&!r.own()){if((inv.relic||0)<3){msg='YOU NEED 3 RUIN RELICS';beep(140,.1,'square',.04);return}inv.relic-=3;load_.signet=true;msg='RUIN SIGNET CRAFTED';sfx.up();save();return}
+  if(!r.own()){msg='NOT OWNED YET';return}
+  if(other(r)){msg='ONLY '+Classes.LIST[r.cls].name+' CAN USE THIS';return}
+  if(r.passive){msg='ALWAYS ACTIVE';return}
+  if(r.cat===1&&twoUp()){msg='A SMITH CHANGES YOUR TWO SWORDS';return}
+  if(r.id===weaponId()){msg='ALREADY IN HAND';return}
+  r.equip();commit()}
+
+/* ---------- armor crafting page: Bram on Floor 1, Brannoc on Floor 2 ---------- */
+const costOf=id=>Object.entries(ARMOR[id].cost).map(([k,n])=>(k==='hide'?'HIDE':ITEMS[k].name)+' '+(inv[k]||0)+'/'+n).join(', ');
+function make(id){const a=ARMOR[id];if(hasPiece(id))return;
+  if(coins<a.col||Object.entries(a.cost).some(([k,n])=>(inv[k]||0)<n)){note='NOT ENOUGH MATERIALS OR MARKS';beep(140,.1,'square',.04);return}
+  coins-=a.col;for(const k in a.cost)inv[k]-=a.cost[k];inv[id]=1;got(id);window.floor2.refresh();note=a.name+' MADE AND EQUIPPED!';sfx.up();save()}
+const statText=r=>{const s=statsOf(r);return['DEF +'+s.def,s.atk?'ATK +'+Math.round(s.atk*100)+'%':'',s.spd?'SPEED +'+Math.round(s.spd*100)+'%':''].filter(Boolean).join('  ')};
+function armory(){
+  buttons=[];const two=onF2(),high=two&&!!window.Floor3?.known,set=!two?1:high?aset||3:2,list=GEAR.filter(r=>r.slot&&ARMOR[r.id].set===set),[x,y]=frameMenu(['','BOARHIDE ARMOR','THORNWEAVE ARMOR','HUSHSILVER ARMOR','TIDEWOVEN ARMOR'][set],320,204);
+  const sets=[[2,'THORNWEAVE'],[3,'HUSHSILVER'],...(late()?[]:[[4,'TIDEWOVEN']])];if(high)sets.forEach(([n,s],i)=>button(x+312+(i-sets.length)*83,y+176,81,13,s,()=>{aset=n;note=''},set===n));
+  text(coins+' MARKS',x+12,y+12,'#8a5a10',null);
+  list.forEach((r,i)=>{const ry=y+28+i*29,own=r.own(),on=own&&r.on();R(g,'#e3c48a',x+10,ry,300,27);R(g,'#d9bd85',x+12,ry+2,23,23);gearIcon(r.icon,x+23,ry+13);
+    text(r.name,x+41,ry+4,'#2f7f86',null);text(statText(r),x+150,ry+4,'#4f8038',null);if(!own&&ARMOR[r.id].cost){const s=ARMOR[r.id].col+' MARKS';text(s,x+306-tw(s),ry+3,'#8a5a10',null)}
+    text(own?'OWNED - '+r.slot.toUpperCase()+' SLOT':ARMOR[r.id].cost?costOf(r.id):'SEE THE FORGE PAGE, OR RUINS AMBUSHES',x+41,ry+15,'#5a3526',null);
+    if(own)button(x+256,ry+11,50,13,on?'REMOVE':'EQUIP',()=>{r.equip();note=msg;commit()},on);else if(ARMOR[r.id].cost)button(x+256,ry+11,50,13,two?'FORGE':'CRAFT',()=>make(r.id))});
+  button(x+10,y+(high?176:180),50,high?13:14,'BACK',()=>openMenu(two?'f2smith':'shop'));ctext(note||'ONE PIECE PER BODY PART',high?VW/2:VW/2+20,high?y+193:y+184,'#b5503c',null)}
+
+/* ---------- weapon page. Floor 1 (Bram): every category, as the player may still be choosing a class. Floor 2 and up: only the weapons of their class. Levels, and for those who know it, the two-sword style ---------- */
+function weapons(){
+  buttons=[];const me=Classes.id,f1=!onF2(),sells=f1||!!window.Floor3?.inside()||!!window.Floor4?.inside(),c=f1&&LINES[wtab]?wtab:me,mine=c===me,can=mine||!Classes.locked,two=mine&&twoUp(),[x,y]=frameMenu(f1?'WEAPONS':LINE_NAME[me],344,206);
+  text(coins+' MARKS',x+12,y+12,'#8a5a10',null);
+  if(f1)Object.keys(LINES).forEach((k,i)=>button(x+10+i*81,y+25,80,13,LINE_NAME[k],()=>{wtab=k;note=''},k===c));
+  const list=LINES[c].filter(id=>WEAPONS[id].t<5||!late()||WEAPONS[id].own()),six=list.length>5,H_=six?f1?22:24.8:27,q=six?f1?7:7.6:8,bh=six&&f1?10:12;
+  list.forEach((id,i)=>{const w=WEAPONS[id],ry=Math.round(y+(six&&!f1?27:40)+i*H_),own=w.own(),l=levelOf(id),R1=id===heldBy(c),L1=two&&id===second();R(g,'#e3c48a',x+10,ry,324,Math.floor(H_)-1);R(g,'#d9bd85',x+12,ry+1,29,Math.floor(H_)-3);
+    g.globalAlpha=own?1:.45;gearIcon('w_'+id,x+27,ry+(H_>>1)-(six?1:0));g.globalAlpha=1;text(w.name,x+47,ry+2,own?'#2f7f86':'#8a7661',null);
+    const power='LEVEL '+l+'   ATTACK +'+Math.round(atkOf(id)*100)+'%';
+    const silver=!own&&w.t>3&&!f1;if(silver)text(silverCost(w.t),x+47,ry+2+q*2,'#5a3526',null);
+    if(!silver)text(own?power+(l<P.lv&&can?'   NEXT +'+Math.round(atkAt(l+1)*100)+'%':''):sells&&w.t===1?power:sells&&w.t===2?'LEVEL '+l+'   IVORY '+(inv.tusk||0)+'/'+CFG.forge.tusk+' + '+CFG.forge.col+' MARKS':w.from,x+47,ry+2+q,own||sells&&w.t<3?'#5a3526':'#b5503c',null);
+    text(TRAIT[w.trait],x+47,ry+2+(silver?q:q*2),'#8a5a10',null);
+    if(!can)return ctext(Classes.LIST[c].name+' ONLY',x+281,ry+10,'#8a7661',null);
+    if(silver)return button(x+232,ry+1,98,12,'FORGE',()=>smithSilver(id));
+    if(!own){if(sells&&w.t<3)button(x+232,ry+(six?5:7),98,12,w.t===1?'BUY: '+PRICE.sword:'CRAFT',()=>obtain(id));return}
+    if(l<P.lv)button(x+232,ry+(six?0:1),98,bh,'LEVEL UP: '+raiseCost(id),()=>raise(id));else ctext(l===P.lv?'AS HIGH AS YOU ARE':'ABOVE YOUR LEVEL',x+281,ry+4,'#4f8038',null);
+    const b2=ry+(six?bh:13);if(two){button(x+232,b2,48,bh,'LEFT',()=>{hold(id,1);commit()},L1);button(x+282,b2,48,bh,'RIGHT',()=>{hold(id,0);commit()},R1)}
+    else button(x+232,b2,98,bh,R1?mine?'IN HAND':'PICKED':mine?'EQUIP':'PICK',()=>{hold(id,0);commit()},R1)});
+  button(x+10,y+177,50,13,'BACK',()=>openMenu(f1?'shop':'f2smith'));
+  if(window.Dual?.open&&mine&&!Classes.own()){button(x+152,y+177,88,13,'ONE SWORD',()=>setStyle(false),!two);button(x+244,y+177,88,13,'TWO SWORDS',()=>setStyle(true),two)}
+  if(window.Styles?.open&&mine){const on=Styles.on(),[a,b]=Styles.NAME[me];button(x+152,y+177,88,13,a,()=>{Styles.style(false);note=a},!on);button(x+244,y+177,88,13,b,()=>{Styles.style(true);note=Styles.HOW[me][0]},on)}
+  ctext(note||(mine?'ANY WEAPON CAN BE RAISED TO YOUR LEVEL: '+P.lv:can?'CHOOSE THE '+Classes.LIST[c].name+' AT THE WEAPON RACK TO USE THESE':'YOUR PATH IS SET: '+Classes.LIST[me].name),VW/2,y+194,'#b5503c',null)}
+
+/* ---------- icons ---------- */
+function gearIcon(id,x,y){const O='#2b1a22';
+  if(id.startsWith('seal_'))return window.Seals.icon(id.slice(5),x,y);
+  if(id[0]==='w'&&WEAPONS[id.slice(2)].cls!=='swordsman')return Classes.weaponIcon(id.slice(2),x,y);
+  if(id[0]==='w'){const c={w_starter:'#d8dde6',w_ironleaf:'#8cd46a',w_fang:'#ff8a6a',w_edge:'#ff8ab0',w_mistsaber:'#7fe8dc',w_streamsword:'#6fb8f0'}[id];
+    for(let i=0;i<13;i++){R(g,O,x-7+i-1,y+5-i-1,5,4)}for(let i=0;i<13;i++)R(g,i>10?'#fff':c,x-7+i,y+5-i,3,2);R(g,'#c9a24a',x-8,y+2,3,2);R(g,'#c9a24a',x-5,y+5,4,2);R(g,'#8a4a38',x-9,y+7,3,3);return}
+  if(ARMOR[id]&&ARMOR[id].slot!=='chest'){const two=ARMOR[id].set===2,[A,B,T_]=[,['#96603f','#b67c52','#f6e3b4'],['#4f7a42','#8cc152','#c9a24a'],['#7f98ab','#d4e8f2','#7fe8dc'],['#2a7488','#6fc4c8','#f2b27a']][ARMOR[id].set],L=(c,px,py,w,h)=>R(g,c,x+px,y+py,w,h),s=ARMOR[id].slot;
+    if(id==='tidecirclet'){for(let i=-8;i<=8;i++){const u=Math.round(i*i*.05);L(O,i-1,-1-u+3,3,5)}for(let i=-8;i<=8;i++){const u=Math.round(i*i*.05);L(T_,i,3-u,1,3)}for(const s of[-1,1]){L(O,s*8-2,-7,5,8);L(B,s*8-1,-6,3,6);L('#fff',s*8-1,-6,1,3)}L(O,-3,0,7,7);L(A,-2,1,5,5);L('#9fe8e0',-1,2,3,2);return}
+    if(s==='head'){L(O,-7,-7,15,13);L(O,-5,-9,11,3);L(A,-6,-6,13,9);L(A,-4,-8,9,3);L(B,-4,-7,4,4);L(T_,-6,1,13,2);L(O,-3,3,7,3);if(two)L(B,3,-6,2,6)}
+    if(s==='hands')for(const o of[-8,1]){L(O,o,-7,8,15);L(A,o+1,-2,6,6);L(A,o+1,-6,2,5);L(A,o+3,-6,2,5);L(B,o+5,-5,2,4);L(T_,o+1,4,6,3)}
+    if(s==='legs'){L(O,-7,-8,15,17);L(A,-6,-7,13,6);L(A,-6,-1,5,9);L(A,2,-1,5,9);L(T_,-6,-7,13,2);L(B,-5,0,2,5);L(B,3,0,2,5)}
+    if(s==='feet')for(const o of[-8,1]){L(O,o,-6,6,8);L(O,o,1,8,7);L(A,o+1,-5,4,8);L(A,o+1,2,6,3);L(T_,o+1,-5,4,2);L(B,o+1,5,6,2)}
+    return}
+  if(id==='silvermail'){R(g,O,x-9,y-8,19,7);R(g,O,x-7,y-8,15,17);R(g,'#7f98ab',x-8,y-7,17,5);R(g,'#7f98ab',x-6,y-7,13,15);R(g,'#d4e8f2',x-8,y-7,4,2);R(g,'#d4e8f2',x+5,y-7,4,2);R(g,O,x-2,y-8,5,4);R(g,'#d4e8f2',x-4,y-2,2,7);R(g,'#7fe8dc',x-1,y-1,3,3);R(g,'#4f6272',x-6,y+4,13,2);return}
+  if(id==='tidemail'){R(g,O,x-8,y-8,17,18);R(g,'#2a7488',x-7,y-7,15,16);R(g,'#6fc4c8',x-7,y-7,15,2);R(g,O,x-2,y-8,5,4);for(let i=0;i<9;i++)R(g,'#f2b27a',x-5+i,y-3+i,3,2);R(g,'#174a5c',x-7,y+6,15,1);R(g,'#6fc4c8',x-7,y+7,15,2);return}
+  if(id==='coat'){R(g,O,x-8,y-8,17,18);R(g,'#4f7a42',x-7,y-7,15,16);R(g,O,x-2,y-8,5,4);R(g,'#8cc152',x,y-4,1,13);R(g,'#c9a24a',x-6,y+2,13,2);return}
+  const col={a_thorn:'#8cc152',a_lantern:'#b184cc',a_heart:'#8c8a94',a_antler:'#f6efe0',a_claw:'#d8d2c0',a_keeper:'#5ad0ff',a_pearl:'#6fe0d0',a_crown:'#ffd45e',a_signet:'#6fd6c8',a_mane:'#dfe9ff',a_gloam:'#5f8cff'}[id];
+  if(col){if(id==='a_crown'){R(g,O,x-8,y-4,17,11);R(g,col,x-7,y+1,15,5);for(const i of[-7,-1,5])R(g,col,x+i,y-3,3,4);R(g,'#e4574a',x-1,y+2,3,3)}
+    else if(id==='a_keeper'){R(g,O,x-3,y-9,7,4);R(g,'#8b9bb0',x-2,y-8,5,2);R(g,O,x-6,y-6,13,15);R(g,'#5c6a7a',x-5,y-5,11,13);R(g,'#0f3a48',x-3,y-3,7,9);disc(g,col,x,y+2,2,3);R(g,'#fff',x,y+1,1,2)}
+    else if(id==='a_pearl'){disc(g,O,x,y+3,9,6);disc(g,'#7a4a38',x,y+3,8,5);disc(g,'#a5664c',x,y+5,6,2);disc(g,O,x,y-1,6,6);disc(g,col,x,y-1,5,5);disc(g,'#d8fff6',x-2,y-3,2,2)}
+    else if(id==='a_claw'){for(let i=0;i<3;i++){const a=x-7+i*5;R(g,O,a-1,y-6+i%2,5,13);R(g,col,a,y-5+i%2,3,8);R(g,col,a+1,y+3+i%2,2,3)}R(g,O,x-9,y-9,18,5);R(g,'#4d6b3c',x-8,y-8,16,3)}
+    else if(id==='a_antler'){for(const s of[-1,1]){R(g,O,x+s*3-2,y-7,5,15);R(g,col,x+s*3-1,y-6,3,13);R(g,col,x+s*6,y-8,2,5);R(g,col,x+s*5,y-2,3,2)}}
+    else{R(g,O,x-3,y-9,7,5);R(g,'#c9a24a',x-2,y-8,5,3);disc(g,O,x,y+1,7,7);disc(g,col,x,y+1,6,6);R(g,'#fff',x-3,y-2,2,2)}return}
+  icon(id,x,y)}
+
+/* ---------- the menu ---------- */
+/* the bag never hides anything: what does not fit goes on the next page. The armor tab has one column per body part and shows what is worn below its cells */
+const grid=()=>tab===2?{c:SLOTS.length,r:3,w:32}:{c:6,r:5,w:27};
+const size=()=>{const G=grid();return G.c*G.r},pages=n=>Math.max(1,Math.ceil(n/size()));
+function turn(d){const list=rows(),to=clamp(page+d,0,pages(list.length)-1);if(to===page)return;page=to;pick=list[page*size()]?.id;msg='';beep(520,.03,'square',.015)}
+const other=r=>r.cls&&r.cls!==Classes.id;      // a weapon you own that belongs to another class
+function fit(s,w){const out=[''];for(const word of s.split(' ')){const n=out[out.length-1]?out[out.length-1]+' '+word:word;if(tw(n)>w&&out[out.length-1])out.push(word);else out[out.length-1]=n}return out}
+function draw(){
+  buttons=[];const[x,y]=frameMenu('INVENTORY',368,208);
+  text(coins+' MARKS',x+12,y+10,'#8a5a10',null);
+  TABS.forEach((t,i)=>button(x+8+i*59,y+24,57,13,t,()=>{tab=i;page=0;msg='';pick=rows()[0]?.id},tab===i));
+  const list=rows(),G=grid(),per=size(),max=pages(list.length);page=clamp(page,0,max-1);
+  let sel=list.find(r=>r.id===pick)||list[page*per];pick=sel?.id;
+  const cw=G.w-1;
+  for(let i=0;i<per;i++){const r=list[i+page*per],sx=x+10+(i%G.c)*G.w,sy=y+42+(i/G.c|0)*25,own=r&&r.own();
+    R(g,'#2b1a22',sx,sy,cw,24);R(g,r&&r===sel?'#ffd45e':r&&!own?'#c0ab84':'#d9bd85',sx+1,sy+1,cw-2,22);
+    if(!r)continue;
+    g.globalAlpha=own?1:.28;gearIcon(r.icon,sx+(cw>>1),sy+11);g.globalAlpha=1;
+    if(!own)ctext('?',sx+(cw>>1),sy+6,'#2b1a22',null,2);
+    if(r.count){const n=''+r.count;text(n,sx+cw-2-tw(n),sy+16,'#fff')}
+    if(own&&!r.item&&r.on()){R(g,'#2b1a22',sx+1,sy+1,9,9);R(g,'#8fdc5a',sx+2,sy+2,7,7);text('E',sx+4,sy+3,'#2b1a22',null)}
+    buttons.push({x:sx,y:sy,w:cw,h:24,fn:()=>{if(pick===r.id)use(r);else{pick=r.id;msg=''}}})}
+  if(tab===2){ // the armor tab has one column per body part, and lists what you wear underneath
+    R(g,'#2b1a22',x+10,y+118,159,50);R(g,'#f0d9a4',x+11,y+119,157,48);
+    SLOTS.forEach((s,i)=>{const id=wearing(s);text(s.toUpperCase(),x+16,y+121+i*9,'#8a5a10',null);text(id?ARMOR[id].name:'EMPTY',x+48,y+121+i*9,id?'#5a3526':'#a08c6a',null)});
+    if(wearing('head'))button(x+112,y+121,54,12,load_.noHelm?'SHOW HELMET':'HIDE HELMET',()=>{load_.noHelm=!load_.noHelm;msg=load_.noHelm?'HELMET HIDDEN. ITS DEFENSE STILL COUNTS':'HELMET SHOWN';save()},load_.noHelm)}
+  /* pages, right under the cells */
+  if(max>1){button(x+10,y+172,28,13,'PREV',()=>turn(-1),page>0);ctext((page+1)+'/'+max,x+53,y+176,'#5a3526',null);button(x+68,y+172,28,13,'NEXT',()=>turn(1),page<max-1)}
+  /* detail panel */
+  const dx=x+178,dw=180;R(g,'#2b1a22',dx,y+42,dw,126);R(g,'#f0d9a4',dx+1,y+43,dw-2,124);
+  if(!sel)ctext('NOTHING IN THIS CATEGORY YET',dx+dw/2,y+100,'#8a7661',null);
+  else{const own=sel.own(),eq=own&&!sel.item&&sel.on();gearIcon(sel.icon,dx+15,y+56);text(sel.name,dx+30,y+48,'#2f7f86',null);
+    text(sel.item?'OWNED: '+sel.count:sel.slot?sel.slot.toUpperCase()+' ARMOR':['','WEAPON','ARMOR','ACCESSORY'][sel.cat]+(eq?twoUp()&&sel.cat===1?sel.id===weaponId()?' - RIGHT HAND':' - LEFT HAND':' - EQUIPPED':own?'':' - NOT OWNED'),dx+30,y+57,eq?'#4f8038':'#8a7661',null);
+    let ly=y+72;const line=(s,c)=>{for(const l of fit(s,dw-14)){text(l,dx+7,ly,c,null);ly+=9}};
+    if(sel.item)line(sel.desc,'#5a3526');
+    else{const st=statsOf(sel),parts=[st.atk!=null&&(st.atk||sel.cat===1)?'ATTACK +'+Math.round(st.atk*100)+'%':'',st.def?'DEFENSE +'+st.def:'',st.hp?'MAX HP +'+st.hp:'',st.spd?'MOVE SPEED +'+Math.round(st.spd*100)+'%':''].filter(Boolean);
+      if(sel.cat===1)line('LEVEL '+levelOf(sel.id)+(own&&levelOf(sel.id)<P.lv?'. A SMITH CAN RAISE IT TO '+P.lv:''),'#2f7f86');line(parts.join('  '),'#5a3526');if(sel.cat===1)line(TRAIT[WEAPONS[sel.id].trait],'#8a5a10');if(sel.note)line(sel.note,'#8a5a10');if(sel.f2)line('ACTIVE FROM FLOOR 2 UP','#8a5a10');if(!own)line(sel.from,'#b5503c');
+      if(other(sel))line('FOR THE '+Classes.LIST[sel.cls].name+' ONLY','#b5503c');
+      else if(own&&!eq&&sel.cat===1&&!twoUp())line('REPLACES '+WEAPONS[weaponId()].name,'#8a5a10');
+      if(own&&!eq&&sel.slot&&wearing(sel.slot))line('REPLACES '+ARMOR[wearing(sel.slot)].name,'#8a5a10');
+      if(own&&!sel.passive&&!other(sel)&&!(sel.cat===1&&(eq||twoUp()))){const now=totals(),then=preview(sel);ly+=3;line(eq?'IF REMOVED:':'IF EQUIPPED:','#2f7f86');
+        let any=false;for(const[k,label,u]of[['atk','ATTACK','%'],['def','DEFENSE',''],['hp','MAX HP',''],['spd','SPEED','%']]){const d=then[k]-now[k];if(!d)continue;any=true;
+          text(label+' '+now[k]+u,dx+7,ly,'#5a3526',null);R(g,'#5a3526',dx+72,ly+2,7,1);R(g,'#5a3526',dx+77,ly,1,5);R(g,'#5a3526',dx+78,ly+1,1,3);R(g,'#5a3526',dx+79,ly+2,1,1);text(then[k]+u,dx+84,ly,'#5a3526',null);text((d>0?'+':'-')+Math.abs(d),dx+128,ly,d>0?'#3f8a2a':'#c0392b',null);ly+=9}
+        if(!any)line(sel.f2&&!onF2()?'NO CHANGE ON THIS FLOOR':'NO CHANGE','#8a7661')}}
+    const label=sel.item?(sel.id==='potion'||sel.id==='gpotion'?'DRINK':window.Hearth?.isMeal(sel.id)?'EAT':null):!own?(sel.craft?'CRAFT ('+(inv.relic||0)+'/3 RELICS)':null):sel.passive?null:sel.cat===1?(eq||twoUp()||other(sel)?null:'EQUIP'):eq?'REMOVE':'EQUIP';
+    if(HEALS.includes(sel.id)){const on=heal()===sel.id;button(dx+7,y+150,58,14,label,()=>use(sel),true);button(dx+69,y+150,104,14,on?'ON HOTBAR ['+K('potion').slice(0,5)+']':'PUT ON HOTBAR',()=>{msg=setHeal(sel.id)},on)}
+    else if(label)button(dx+30,y+150,120,14,label,()=>use(sel),true)}
+  const t=totals();const tx=max>1?x+100:x+10;R(g,'#e3c48a',tx,y+172,x+358-tx,13);
+  [['ATK +'+t.atk+'%',0],['DEF '+t.def,56],['HP '+Math.round(P.hp)+'/'+t.hp,102],['SPEED '+t.spd+'%',180]].forEach(([s,o])=>text(s,tx+8+o,y+176,'#5a3526',null));
+  ctext(msg||'ARROWS: SELECT  '+K('interact')+': USE  '+K('dodge')+': NEXT TAB  '+K('inventory')+': CLOSE',VW/2,y+192,msg?'#b5503c':'#8a7661',null)}
+
+/* ---------- input ---------- */
+function key(code){
+  const list=rows();let i=Math.max(0,list.findIndex(r=>r.id===pick));
+  const act=Object.keys(bind).find(a=>bind[a]===code),C_=grid().c,dir=act==='left'||code==='ArrowLeft'?-1:act==='right'||code==='ArrowRight'?1:act==='up'||code==='ArrowUp'?-C_:act==='down'||code==='ArrowDown'?C_:0;
+  if(dir){i=clamp(i+dir,0,list.length-1);pick=list[i]?.id;msg='';page=i/size()|0;return true}
+  if(act==='interact'){use(list[i]);return true}
+  if(act==='dodge'){tab=(tab+1)%TABS.length;page=0;msg='';pick=rows()[0]?.id;return true}
+  return false}
+
+const base={press,drawMenu,openMenu};
+press=function(code){if(menu==='inventory'&&key(code))return;if((menu==='armory'||menu==='weapons')&&code===bind.interact){openMenu(menu);return}base.press(code)};
+openMenu=function(m){msg='';if(m==='weapons')wtab=Classes.id;P.buffer=0;base.openMenu(m)};       // no queued swing may fire when a menu closes
+drawMenu=function(){if(menu==='inventory')return draw();if(menu==='armory')return armory();if(menu==='weapons')return weapons();base.drawMenu()};
+
+return{WEAPONS,ACC,LINES,ITEM_LIST,icon:gearIcon,has,tier,give,heldBy,obtain,levelOf,atkOf,raise,raiseCost,second,hold,setStyle,trait,settle,gain:gain_,heal,healNow,setHeal,nextHeal,weaponId,weaponMul,bonus,armorDef:()=>wornSum('def')+meal('def'),wearing,got,wornAll:()=>Object.fromEntries(SLOTS.map(s=>[s,wearing(s)])),speedMul:()=>(1+bonus('spd')+wornSum('spd')+meal('spd')+(trait('light')?.06:0))*(window.Skills?Skills.speedMul():1)*(window.Floor4?Floor4.wade():1),on:k=>load_[k],
+  get loadout(){return load_},load(d){load_={...blank(),...d};load_.noHelm=load_.noHelm===true;const w=load_.wear;load_.wear={};for(const s of SLOTS)if(w&&(w[s]===null||ARMOR[w[s]]?.slot===s))load_.wear[s]=w[s];
+    if(load_.levels){const l=load_.levels;load_.levels={};for(const id in WEAPONS)load_.levels[id]=clamp(l[id]|0,0,99)}
+    if(load_.held){const h=load_.held;load_.held={};for(const c in LINES)if(WEAPONS[h[c]]?.cls===c)load_.held[c]=h[c]}},reset(){load_={...blank(),weapon:{id:'starter'},levels:{},held:{}};tab=0;pick='starter'},
+  get page(){return page},wheel(d){const t=performance.now();if(menu!=='inventory'||t-wheelAt<160)return;wheelAt=t;turn(Math.sign(d))},rows,select(id,t=0){tab=t;pick=id;page=Math.max(0,rows().findIndex(r=>r.id===id))/size()|0},use:id=>use(rows().find(r=>r.id===id))};
+})();
