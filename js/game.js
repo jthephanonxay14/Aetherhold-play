@@ -1,7 +1,8 @@
 "use strict";
 /* game.js: input, update, rendering, HUD, menus, main loop */
 function roomCam(x,y){return[VW>=432?ROOM.x0+200-VW/2:clamp(x-VW/2,ROOM.x0-16,ROOM.x1+16-VW),VH>=336?ROOM.y0+128-VH/2:clamp(y-VH/2,ROOM.y0-48,ROOM.y1+56-VH)]}
-function snapCam(){if(P.x>1500){[cam.x,cam.y]=roomCam(P.x,P.y);return}[cam.x,cam.y]=camF1(P.x-VW/2,P.y-VH/2)}
+const keepCam=(x,y)=>[clamp(x-VW/2,KEEP.x-8,Math.max(KEEP.x-8,KEEP.x+KEEP.w*T+8-VW)),clamp(y-VH/2,KEEP.y-8,Math.max(KEEP.y-8,KEEP.y+KEEP.h*T+8-VH))];
+function snapCam(){if(P.x>1500){[cam.x,cam.y]=(inKeep()?keepCam:roomCam)(P.x,P.y);return}[cam.x,cam.y]=camF1(P.x-VW/2,P.y-VH/2)}
 /* ================= input ================= */
 const keys={},mouse={x:VW/2,y:VH/2-40,used:false};
 const ALT={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};
@@ -69,11 +70,11 @@ function update(dt){
     updatePlayer(dt);boars.forEach(b=>{const d=window.Skills?Skills.tick(b,dt):dt;if(d!==null)updateBoar(b,d)});updateClearing();updateShots(dt);updateHazards(dt);updateDrops(dt);updateBushes(dt);
   }
   updateFx(dt);
-  const z=inRoom()?'vault':P.y<WALL_Y-20?'wild':P.y>WALL_Y+20?'town':zone;if(z!==zone){zone=z;zoneT=2.5;shots=[];for(const b of boars)if(b.spit&&b.state==='windup'){b.state='rest';b.t=1}}
+  const z=inKeep()?'keep':inRoom()?'vault':P.y<WALL_Y-20?'wild':P.y>WALL_Y+20?'town':zone;if(z!==zone){zone=z;zoneT=2.5;shots=[];for(const b of boars)if(b.spit&&b.state==='windup'){b.state='rest';b.t=1}}
   zoneT=Math.max(0,zoneT-dt);if(!dialog){qShow=Math.max(0,qShow-dt);hShow=Math.max(0,hShow-dt)}lvfx=Math.max(0,lvfx-dt);wild+=((zone!=='town'?1:0)-wild)*(1-Math.exp(-2*dt));
   const lx=mouse.used?clamp((mouse.x-VW/2)*.12,-28,28):0,ly=mouse.used?clamp((mouse.y-VH/2)*.12,-18,18):0;
   let[tx,ty]=camF1(P.x+lx-VW/2,P.y-8+ly-VH/2);
-  if(inRoom())[tx,ty]=roomCam(P.x+lx,P.y-8+ly);
+  if(inRoom())[tx,ty]=(inKeep()?keepCam:roomCam)(P.x+lx,P.y-8+ly);
   const k=1-Math.exp(-8*dt);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
 }
 
@@ -84,24 +85,25 @@ function render(){
   g.setTransform(1,0,0,1,0,0);R(g,'#2c4a2c',0,0,VW,VH);
   g.translate(-cx,-cy);
   g.drawImage(LAND,OUT.x0,-EXT);
-  if(inRoom()){R(g,'#140f1c',cx,cy,VW,VH);g.drawImage(ROOMBG,ROOM.x0-16,ROOM.y0-48);
+  if(inKeep())window.Watch?.ground(cx,cy);
+  if(inVault()){R(g,'#140f1c',cx,cy,VW,VH);g.drawImage(ROOMBG,ROOM.x0-16,ROOM.y0-48);
     arch(STAIRS.x,STAIRS.y,floor1BossDefeated,'#a8e6ff');
     if(floor1BossDefeated)for(let i=0;i<6;i++){R(g,'#2b1a22',STAIRS.x-13+i,STAIRS.y-4-i*5,26-i*2,5);R(g,i%2?'#c3beba':'#aba5ad',STAIRS.x-12+i,STAIRS.y-4-i*5,24-i*2,3)}
-    arch(EXITD.x,EXITD.y+14,floor1BossDefeated,'#ffd45e');
+    arch(EXITD.x,EXITD.y+14,exitOpen(),'#ffd45e');
     for(const x of[-150,-60,60,150])drawTorch(STAIRS.x+x,STAIRS.y-26);
     drawLordTells()}
   const seen=(x,y,m=110)=>x>cx-m&&x<cx+VW+m&&y>cy-m&&y<cy+VH+m;
   for(const b of boars)if(!b.dead&&b.spit&&b.state==='windup'){g.globalAlpha=b.t>CFG.spitter.windup*.3?.4:.8;
-    for(let i=12;i<CFG.spitter.shot*CFG.spitter.life;i+=4){const x=b.x+b.cx*i,y=b.y+b.cy*i;if(y>BOAR_LIMIT||atHollow(x,y)||blocked(x,y,2))break;if(i%8===0)R(g,'#ff5747',x-1,y-1,3,3)}g.globalAlpha=1}
+    for(let i=12;i<CFG.spitter.shot*CFG.spitter.life;i+=4){const x=b.x+b.cx*i,y=b.y+b.cy*i;if(past(x,y)||atHollow(x,y)||blocked(x,y,2))break;if(i%8===0)R(g,'#ff5747',x-1,y-1,3,3)}g.globalAlpha=1}
   for(const b of boars)if(!b.dead&&!b.spit&&b.state==='windup'){g.globalAlpha=.35;for(let i=10;i<70;i+=4)R(g,'#ff5747',b.x+b.cx*i-3,b.y+b.cy*i-3,6,5);g.globalAlpha=1}
   if(P.state==='charge'){g.globalAlpha=.3;for(let i=12;i<70;i+=5)R(g,'#7fe3f0',P.x+Math.cos(P.aim)*i-1,P.y+Math.sin(P.aim)*i-1,3,3);g.globalAlpha=1}
   if(P.state==='charge2'){const S=CFG.sweep;g.globalAlpha=.45;for(let a=-S.half;a<=S.half;a+=.09)R(g,'#ffd45e',P.x+Math.cos(P.aim+a)*S.range,P.y-6+Math.sin(P.aim+a)*S.range,3,3);g.globalAlpha=1}
-  drawBossTells();window.First?.flat(cx,cy);
-  for(const b of boars)if(b.dead&&!b.lord&&seen(b.hx,b.hy)){g.globalAlpha=.6;disc(g,'#3f5f2c',b.hx,b.hy,9,4);ctext(Math.ceil(Math.max(0,b.rt))+'S',b.hx,b.hy-8,'#d8f6ff');g.globalAlpha=1}
+  window.Watch?.flat();drawBossTells();window.First?.flat(cx,cy);
+  for(const b of boars)if(b.dead&&!b.lord&&!b.quiet&&!b.prop&&seen(b.hx,b.hy)){g.globalAlpha=.6;disc(g,'#3f5f2c',b.hx,b.hy,9,4);ctext(Math.ceil(Math.max(0,b.rt))+'S',b.hx,b.hy-8,'#d8f6ff');g.globalAlpha=1}
   if(lvfx>0){const k=1.6-lvfx;for(let i=0;i<3;i++){const r=(k-i*.2)*60;if(r>0&&r<60){g.globalAlpha=1-r/60;for(let a=0;a<TAU;a+=.1)R(g,'#ffd45e',P.x+Math.cos(a)*r,P.y+Math.sin(a)*r*.45,2,2)}}g.globalAlpha=1}
   for(const a of ghosts){const im=heroArt()[a.dir][1];g.globalAlpha=(1-a.t/.22)*(a.blue?.6:.35);g.drawImage(a.blue?im.flash:im,Math.round(a.x-im.width/2),Math.round(a.y-im.height+2))}
   g.globalAlpha=1;
-  const list=[];window.First?.scene(list,seen);
+  const list=[];window.First?.scene(list,seen);window.Watch?.scene(list,seen);
   for(const p of props)if(seen(p.x,p.y))list.push({y:p.bush?p.y+4:p.y,d:()=>{
     if(p.bush)return drawBush(p);
     const x=Math.round(p.x-p.img.width/2),y=Math.round(p.y-p.img.height+p.oy);
@@ -119,7 +121,7 @@ function render(){
   for(const d of drops)list.push({y:d.y,d:()=>{shadow(d.x,d.y+2,4,2);icon(d.type,Math.round(d.x),Math.round(d.y-d.z-3+Math.sin(time*5+d.x)))}});
   list.push({y:P.y,d:drawPlayer});
   if(seen(DOOR.x,DOOR.y))list.push({y:DOOR.y,d:()=>{shadow(DOOR.x,DOOR.y-1,26,4);arch(DOOR.x,DOOR.y,doorOpen(),'#c58bff')}});
-  if(inRoom())for(const[a,b]of PILLARS)list.push({y:b,d:()=>drawPillar(a,b)});
+  if(inVault())for(const[a,b]of PILLARS)list.push({y:b,d:()=>drawPillar(a,b)});
   for(const o of shots)list.push({y:o.y,d:()=>drawShot(o)});
   for(const b of boars)if(!b.dead&&seen(b.x,b.y))list.push({y:b.y,d:()=>window.Skills?Skills.body(b,drawBoar):drawBoar(b)});
   list.sort((a,b)=>a.y-b.y);list.forEach(o=>o.d());
@@ -129,7 +131,7 @@ function render(){
   if(!dialog&&nearStall()&&!nearBoard()){const t='['+K('interact')+'] SHOP',w=tw(t)+8,x=STALL_AT.x,y=STALL_AT.y-66;R(g,'#2b1a22',x-w/2-1,y-1,w+2,11);R(g,'#f6e3b4',x-w/2,y,w,9);ctext(t,x,y+2,'#5a3526',null)}
   if(!dialog&&!warp){const F='['+K('interact')+'] ';
     if(nearDoor())prompt_(doorOpen()?F+'ENTER':'SEALED',DOOR.x,DOOR.y+8);
-    if(nearExit())prompt_(floor1BossDefeated?F+'LEAVE':'SEALED',EXITD.x,EXITD.y-52);
+    if(nearExit())prompt_(exitOpen()?F+'LEAVE':'SEALED',EXITD.x,EXITD.y-52);
     if(nearStairs())prompt_(floor1BossDefeated?F+'FLOOR 2':'SEALED',STAIRS.x,STAIRS.y+6)}
   if(lvfx>0){g.globalAlpha=Math.min(.45,lvfx*.5);R(g,'#ffe59a',P.x-9,P.y-90,19,90);R(g,'#fff',P.x-3,P.y-90,7,90);g.globalAlpha=1;
     for(let i=0;i<14;i++){const k=(time*1.3+i*.21)%1;R(g,i%2?'#ffd45e':'#fff',P.x+Math.sin(i*2.4)*14,P.y-k*50,1,3)}}
@@ -145,7 +147,7 @@ function render(){
     for(const e of[P,...boars.filter(b=>!b.dead)]){g.strokeStyle=e.inv>0?'#00e5ff':'#ff0';g.strokeRect(Math.round(e.x-e.r)+.5,Math.round(e.y-e.r*.6)+.5,e.r*2,Math.round(e.r*1.2))}
     for(const b of boars)if(!b.dead)text(b.state,b.x-12,b.y+4,'#fff');
     text(P.state+(P.inv>0?' IFRAMES':''),P.x-14,P.y+4,'#fff')}
-  window.Skills?.draw();window.First?.draw();window.Returns?.draw();window.Home?.draw();window.Guide?.draw();
+  window.Skills?.draw();window.First?.draw();window.Watch?.draw();window.Returns?.draw();window.Home?.draw();window.Guide?.draw();
   g.setTransform(1,0,0,1,0,0);
   if(wild>.01&&!inRoom()){g.globalAlpha=.1*wild;R(g,'#1d3a5c',0,0,VW,VH);g.globalAlpha=1}
   if(wild<.99){g.globalAlpha=.05*(1-wild);R(g,'#ffb14a',0,0,VW,VH);g.globalAlpha=1}
@@ -168,12 +170,13 @@ function slot(x,y,key,label,cd,max){
 }
 function bar(x,y,w,h,v,c,hi){R(g,'#2b1a22',x-1,y-1,w+2,h+2);R(g,'#6b5040',x,y,w,h);R(g,c,x,y,Math.ceil(w*v),h);R(g,hi,x,y,Math.ceil(w*v),1)}
 /* the small map shows 48 x 85 tiles around the player, so it is as easy to read as when the floor was that small */
-function miniMap(x,y){const p=P.x>2900?{x:668,y:816}:inRoom()?DOOR:P,s=2/3,w=48,h=85.5,a=Math.round(clamp((p.x-OUT.x0)/T-w/2,0,MCOLS-w)*2)/2,b=Math.round(clamp(p.y/T+EXTR-h/2,0,MROWS-h)*2)/2;
+const mapSpot=()=>P.x>2900?{x:668,y:816}:inRoom()?TOWERS[3]:P;       // indoors: the door you came in by
+function miniMap(x,y){if(inKeep()&&window.Watch)return Watch.mini(x,y);const p=mapSpot(),s=2/3,w=48,h=85.5,a=Math.round(clamp((p.x-OUT.x0)/T-w/2,0,MCOLS-w)*2)/2,b=Math.round(clamp(p.y/T+EXTR-h/2,0,MROWS-h)*2)/2;
   g.save();g.beginPath();g.rect(x,y,32,57);g.clip();g.drawImage(MINI,a,b,w,h,x,y,32,57);mapDots(x-a*s,y-b*s,s,false);g.restore()}
 function mapDots(ox,oy,s,big){ox-=OUT.x0/T*s;oy+=EXTR*s;const f=s/T,dot=(x,y,c,n)=>{R(g,'#2b1a22',ox+x*f-n,oy+y*f-n,n*2+1,n*2+1);R(g,c,ox+x*f-n+1,oy+y*f-n+1,n*2-1,n*2-1)};
   for(const n of NPCS)dot(n.x,n.y,n.color,big?2:1);
-  if(big)for(const b of boars)if(b.lord||b.prop)continue;else if(!b.dead)dot(b.x,b.y,b.boss?'#ff9b7a':b.spit?'#c58bff':'#ff5747',(big?2:1)+(b.boss?1:0));else if(big)ctext(Math.ceil(Math.max(0,b.rt))+'S',ox+b.hx*f,oy+b.hy*f-2,'#fff');
-  if(!big||(time*3|0)%3)dot(inRoom()?DOOR.x:P.x,inRoom()?DOOR.y:P.y,'#fff',big?3:2)}
+  if(big)for(const b of boars)if(b.lord||b.prop||b.keep||b.quiet&&b.dead)continue;else if(!b.dead)dot(b.x,b.y,b.boss?'#ff9b7a':b.spit?'#c58bff':'#ff5747',(big?2:1)+(b.boss?1:0));else if(big)ctext(Math.ceil(Math.max(0,b.rt))+'S',ox+b.hx*f,oy+b.hy*f-2,'#fff');
+  if(!big||(time*3|0)%3)dot(mapSpot().x,mapSpot().y,'#fff',big?3:2)}
 function button(x,y,w,h,label,fn,on){const over=mouse.x>=x&&mouse.x<x+w&&mouse.y>=y&&mouse.y<y+h;
   R(g,'#2b1a22',x,y,w,h);R(g,on?'#ffd45e':over?'#fff3d6':'#e3c48a',x+1,y+1,w-2,h-2);ctext(label,x+w/2,y+(h-5>>1),'#5a3526',null);buttons.push({x,y,w,h,fn})}
 function frameMenu(title,w,h){g.globalAlpha=.6;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;const x=(VW-w)/2|0,y=(VH-h)/2|0;panel(x,y,w,h);ctext(title,VW/2,y+8,'#2f7f86','#e3c48a',2);button(x+w-19,y+6,13,13,'X',()=>openMenu(menu));return[x,y]}
@@ -232,7 +235,7 @@ function drawHUD(){
   for(const k in CFG.bounties)if(bounty[k]!==null){const B=CFG.bounties[k],r=bountyReady(k);rows.push([B.short,r?'CLAIM':bounty[k]+'/'+B.need,r,'f1:b_'+k])}
   if(!window.floor2?.state.on)rows.push(...window.First?.rows()||[]);
   hudTracker(rows);
-  const zn=zone==='town'?TOWN_NAME:zone==='vault'?'Cinder Vault':WILD_NAME,zs=zone==='town'?'SAFE ZONE':zone==='vault'?'FLOOR BOSS':'DANGER';
+  const zn=zone==='town'?TOWN_NAME:zone==='vault'?'Cinder Vault':zone==='keep'?'The Underwatch':WILD_NAME,zs=zone==='town'?'SAFE ZONE':zone==='vault'?'FLOOR BOSS':'DANGER';
   if(!window.floor2?.state.on)hudMap(zn,zone==='town'?'#a5e27a':'#ff8a7a',miniMap);
   if(!dialog)window.Skills?.hotbar();
   if(zoneT>0&&started&&!menu&&!banner){g.globalAlpha=clamp(Math.min(zoneT,2.5-zoneT)*3,0,1);ctext(zn,VW/2,62,'#fff8e7','#2b1a22',2);ctext(zs,VW/2,76,zone==='town'?'#a5e27a':'#ff8a7a');g.globalAlpha=1}

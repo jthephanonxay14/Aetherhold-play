@@ -24,8 +24,8 @@ interact=function(){if(patient()&&!dialog&&!menu){P.state='idle';return}base.int
 /* in the Thorn Depths you wake up down there, and the fight of the others goes on */
 respawn=function(){G.down=null;if(!G.deep)return base.respawn();
   const at=Depths.arriveAt();P.dead=false;P.hp=P.max;P.inv=2;P.state='idle';P.t=0;P.kx=P.ky=0;P.sta=100;P.x=at.x+G.me*14-20;P.y=at.y;[cam.x,cam.y]=Depths.cam(P.x,P.y);sfx.up()};
-G.extra.push(m=>{if(G.down)m.f=+G.down.toFixed(1);if(help)m.rv=[help.id,+(help.t/HELP).toFixed(2)];if(G.deep&&G.master())m.d=Depths.tell()});
-G.news=(a,m)=>{a.down=a.dead?+m.f||0:0;a.rv=Array.isArray(m.rv)?m.rv:null;if(a.id===0&&m.d&&G.role==='guest'&&G.deep&&a.place==='deep')Depths.take(m.d)};
+G.extra.push(m=>{if(G.master()&&!G.deep)m.w=Watch.tell();if(G.down)m.f=+G.down.toFixed(1);if(help)m.rv=[help.id,+(help.t/HELP).toFixed(2)];if(G.deep&&G.master())m.d=Depths.tell()});
+G.news=(a,m)=>{a.down=a.dead?+m.f||0:0;a.rv=Array.isArray(m.rv)?m.rv:null;if(a.id===0&&m.w&&G.role==='guest')Watch.take(m.w);if(a.id===0&&m.d&&G.role==='guest'&&G.deep&&a.place==='deep')Depths.take(m.d)};
 function lying(x,y,im,id,left){x=Math.round(x);y=Math.round(y);const c=G.tint(id);shadow(x,y,10,4);
   if(im?.width&&(im.complete??true)){g.save();g.translate(x,y-4);g.rotate(Math.PI/2);g.drawImage(im,-Math.round(im.height/2),-Math.round(im.width/2));g.restore()}
   const k=clamp(left/DOWN,0,1);for(let i=0;i<24;i++)if(i/24<k){const a=i*TAU/24-Math.PI/2;R(g,O,x+Math.cos(a)*17-1,y-3+Math.sin(a)*11-1,4,4);R(g,left<7&&(time*6|0)%2?'#fff':c,x+Math.cos(a)*17,y-3+Math.sin(a)*11,2,2)}}
@@ -68,7 +68,7 @@ G.hud=()=>{
 const APART={r:38,tell:2,dmg:18},BOND={r:36,tell:2.5,dmg:56};
 const cast=Attacks.cast;
 Attacks.cast=function(e,id,o){
-  const l=/^grimtusk/.test(id)&&G.master()?G.everyone().filter(p=>!p.dead&&inHollow(p.x,p.y)):[];
+  const l=/^(grimtusk|cinder)/.test(id)&&G.master()?G.everyone().filter(p=>!p.dead&&(e.lord?p.x>1500&&p.y<500:inHollow(p.x,p.y))):[];
   if(l.length<2||(e.duo=(e.duo||0)+1)%3===0)return cast.call(Attacks,e,id,o);
   const bond=e.duo%3===2,num_=p=>p.id??G.me;e.queue=e.queue||[];e.casting=bond?'CRUSHING STAR':'SCATTERED STONES';beep(110,.6,'sawtooth',.06,180);shake=Math.max(shake,3);
   if(bond)Attacks.add({owner:e,on:num_(P),x:P.x,y:P.y,share:1,style:'lamp',label:'STAND TOGETHER',...BOND});
@@ -81,6 +81,7 @@ const crew={all:()=>G.everyone(),get me(){return G.me},size:()=>1+[...G.mates.va
   ask(w,i){if(G.master())Depths.done(w,i,G.me);else G.sendTo(0,{k:'deep',w,n:i})},
   finish(){G.send({k:'clear'});clear()},leave(){if(G.master())go('town');else G.say('THE HOST LEADS THE WAY OUT')}};
 G.handle('deep',(m,id)=>{if(G.master()&&G.deep)Depths.done(String(m.w),m.n|0,id)});
+G.handle('watch',m=>{if(G.master())Watch.act(String(m.w),m.n|0)});G.handle('watchwon',(m,id,from)=>{if(from)Watch.won(m.w==='pit'?'pit':'beacon',clamp(m.n|0,0,2))});
 G.handle('clear',(m,id,from)=>{if(from)clear()});G.handle('go',(m,id,from)=>{if(from)plan_(m.pl==='deep'?'deep':'town')});
 const go=pl=>{G.send({k:'go',pl});plan_(pl)},plan_=pl=>{trip={pl,t:TRIP};menu=null;beep(520,.3,'triangle',.06,200)};
 /* TUNING: what every player gets for the whole way through, each time */

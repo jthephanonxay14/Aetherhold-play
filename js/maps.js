@@ -128,7 +128,11 @@ const EXTR=72,EXT=EXTR*T,OLDN=17*T,MROWS=ROWS+EXTR,MCOLS=(OUT.x1-OUT.x0)/T;
 const ARENA={x0:228,x1:652,y0:-224,y1:-14},GAP={x0:428,x1:516},LAIR={x:410,y:-135};
 const inHollow=(x,y)=>y<-8&&y>HOLLOW.y0&&x>HOLLOW.x0&&x<HOLLOW.x1,inClearing=()=>inHollow(P.x,P.y);
 /* where boars and spitters live and see you: everywhere past the wall, but not at the hollow */
-const atHollow=(x,y)=>x>HOLLOW.x0&&x<HOLLOW.x1&&y>HOLLOW.y0&&y<HOLLOW.y1,fields=(x,y)=>x<1500&&y<WALL_Y&&!atHollow(x,y);
+const atHollow=(x,y)=>x>HOLLOW.x0&&x<HOLLOW.x1&&y>HOLLOW.y0&&y<HOLLOW.y1;
+/* the dungeon under the broken tower (watch.js): x, y in pixels, w, h in tiles. It lies south of the boss room, so x alone says "indoors" and y says which of the two */
+const KEEP={x:1600,y:704,w:76,h:56},inKeepAt=(x,y)=>x>1500&&x<2900&&y>500,inKeep=()=>inKeepAt(P.x,P.y);
+/* down there the foes see you everywhere but in the last room, which is safe */
+const fields=(x,y)=>x<1500?y<WALL_Y&&!atHollow(x,y):inKeepAt(x,y)&&y<KEEP.y+45*T,past=(x,y)=>x<1500&&y>BOAR_LIMIT;
 (function(){
   for(let i=props.length-1;i>=0;i--){const p=props[i];if((p.tree&&p.y<70||p.img===FH&&p.y===18)&&p.x>GAP.x0&&p.x<GAP.x1)props.splice(i,1)}
   for(let i=solids.length-1;i>=0;i--){const q=solids[i],cx=q.x+q.w/2;if(q.y<70&&q.w<=14&&cx>GAP.x0&&cx<GAP.x1)solids.splice(i,1)}
@@ -165,6 +169,8 @@ const GLADES=[[-205,430,0],[-195,60,0],[-215,-330,0],[-160,-790,0],[130,-1000,1]
 const WAYS=[[[140,470],[40,478],[-90,455],[-205,430]],[[140,250],[40,215],[-80,120],[-195,60]],[[-205,430],[-262,300],[-240,170],[-195,60]],[[-195,60],[-262,-80],[-250,-210],[-215,-330]],
   [[-215,-330],[-280,-480],[-230,-640],[-160,-790]],[[-160,-790],[-60,-930],[130,-1000]],[[-215,-330],[-50,-420],[90,-450],[250,-540]],[[250,-540],[300,-690],[450,-840]],[[130,-1000],[290,-960],[450,-840]],[[250,-540],[420,-470],[560,-480],[690,-560]],
   [[450,-840],[600,-760],[690,-560]],[[450,-840],[680,-930],[920,-960]],[[690,-560],[840,-420],[985,-430]],[[920,-960],[1040,-800],[1020,-620],[985,-430]],[[985,-430],[1050,-260],[1010,-90],[965,40]],[[640,240],[740,205],[860,130],[965,40]],[[965,40],[1045,170],[1030,310],[955,430]],[[640,240],[730,300],[830,395],[955,430]]];
+/* the old watchtowers (watch.js): x, y, width. The last one is the broken one, far from every path. Nothing may point at it */
+const TOWERS=[{x:-70,y:-180,w:44},{x:340,y:-1030,w:44},{x:880,y:-200,w:44},{x:60,y:-700,w:44}];
 const WSEGS=WAYS.flatMap(p=>p.slice(1).map((b,i)=>[p[i],b])),wayDist=(x,y)=>{let d=1e9;for(const[a,b]of WSEGS)d=Math.min(d,segDist(x,y,a,b));return d};
 /* a pack: three boars around the middle and a spitter behind them. PACKS and MORE: [x, y, spitter?]. MORE: the outer ones of each pack. The same for solo and for friends (user's rule) */
 const PACKS=GLADES.flatMap(([x,y],i)=>{const s=i%2?-1:1;return[[x-42*s,y-8],[x+36*s,y+20],[x-4*s,y+48],[x+8*s,y-52,1]]});
@@ -176,7 +182,7 @@ let LAND;
 (function(){
   let ws=90210;const wr=()=>(ws=(ws*16807)%2147483647)/2147483647,X=OUT.x0,W=OUT.x1-X,H=EXT+WH,Y=-EXT;
   const old=(x,y,m=0)=>x>-m&&x<WW+m&&y>16-m&&y<WALL_Y||x>HOLLOW.x0-m&&x<HOLLOW.x1+m&&y>HOLLOW.y0-m&&y<=16;
-  const put=(img,x,y,bw,bh,tree)=>{const p={img,x,y,tree:!!tree,oy:1};props.push(p);if(img===BUSH||img===BUSH2){p.bush=true;p.rustle=0;bushes.push(p);return}if(bw){const s={x:x-bw/2,y:y-bh,w:bw,h:bh},k=wkey(x,y-bh/2);WOODS.has(k)?WOODS.get(k).push(s):WOODS.set(k,[s])}};
+  const put=(img,x,y,bw,bh,tree)=>{if(TOWERS.some((o,i)=>Math.hypot(o.x-x,(o.y+10-y)*1.1)<(i<3?92:50)))return;const p={img,x,y,tree:!!tree,oy:1};props.push(p);if(img===BUSH||img===BUSH2){p.bush=true;p.rustle=0;bushes.push(p);return}if(bw){const s={x:x-bw/2,y:y-bh,w:bw,h:bh},k=wkey(x,y-bh/2);WOODS.has(k)?WOODS.get(k).push(s):WOODS.set(k,[s])}};
   /* trees, bushes and rocks, never too close to each other, to a path or to a glade */
   const set=[],free=(x,y,gap)=>!set.some(o=>Math.abs(o[0]-x)<gap&&Math.abs(o[1]-y)<gap*.8);
   const KINDS=[[PINE,PINE,DARK,TREE],[DARK,TREE,PINE,DARK,APPLE],[AUTUMN,AUTUMN,TREE,APPLE,AUTUMN]],land=(x,y)=>{let d=1e9,k=1;for(const[a,b,w]of GLADES){const e=(a-x)**2+(b-y)**2;if(e<d){d=e;k=w}}return[Math.sqrt(d),k]};
@@ -232,14 +238,15 @@ function makeMap(s){const[c,x]=mk(MCOLS*s,MROWS*s),f=s/T,L=OUT.x0/T;x.translate(
   disc(x,'#4fa8d0',FOUNT.x*f,(FOUNT.y-16)*f,Math.max(1,36*f|0),Math.max(1,18*f|0));R(x,'#b5503c',480*f,766*f,Math.ceil(40*f),Math.ceil(20*f));
   return c}
 const MINI=makeMap(1),BIGMAP=makeMap(4);
-const ROOM={x0:2000,x1:2400,y0:0,y1:272},DOOR={x:266,y:-194};
+const ROOM={x0:2000,x1:2400,y0:0,y1:272},DOOR={x:2328,y:1442};      // the boss gate: at the bottom of the dungeon, in the room with the fire
 const EXITD={x:2200,y:ROOM.y1},STAIRS={x:2200,y:ROOM.y0},PILLARS=[[2080,92],[2320,92],[2080,214],[2320,214]];
-const inRoom=()=>P.x>1500&&P.x<2900;         // the vault. From x 2900 on it is the home (home.js)
+const inRoom=()=>P.x>1500&&P.x<2900,inVault=()=>inRoom()&&!inKeep();         // inRoom: indoors, so the dungeon or the vault. From x 2900 on it is the home (home.js)
 function roomBlocked(x,y,r){return x-r<ROOM.x0||x+r>ROOM.x1||y-r<ROOM.y0+4||y+r*.5>ROOM.y1-2||PILLARS.some(([a,b])=>x+r>a-9&&x-r<a+9&&y+r*.6>b-10&&y-r*.6<b)}
-const doorOpen=()=>gk>0||floor1BossDefeated;
-const nearDoor=()=>!inRoom()&&Math.hypot(P.x-DOOR.x,P.y-DOOR.y-8)<30;
-const nearExit=()=>inRoom()&&Math.hypot(P.x-EXITD.x,P.y-EXITD.y+8)<30;
-const nearStairs=()=>inRoom()&&Math.hypot(P.x-STAIRS.x,P.y-STAIRS.y-10)<32;
+/* with friends the host's word counts, and nobody is locked in */
+const doorOpen=()=>gk>0||floor1BossDefeated||!!(window.Together?.linked&&window.Watch?.mayGate),exitOpen=()=>floor1BossDefeated||!!window.Together?.linked;
+const nearDoor=()=>inKeep()&&Math.hypot(P.x-DOOR.x,P.y-DOOR.y-8)<30;
+const nearExit=()=>inVault()&&Math.hypot(P.x-EXITD.x,P.y-EXITD.y+8)<30;
+const nearStairs=()=>inVault()&&Math.hypot(P.x-STAIRS.x,P.y-STAIRS.y-10)<32;
 /* a camera corner, or a point to look at, that never shows past the edge of Floor 1 */
 const camF1=(x,y)=>[VW>=OUT.x1-OUT.x0?(OUT.x0+OUT.x1-VW)/2:clamp(x,OUT.x0,OUT.x1-VW),VH>=WH+EXT?(WH-EXT-VH)/2:clamp(y,-EXT,WH-VH)],lookF1=(x,y)=>{const[a,b]=camF1(x-VW/2,y-VH/2);return[a+VW/2,b+VH/2]};
 const say=(s,col='#ffb0a0')=>banner={s,t:0,small:true,col};

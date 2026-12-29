@@ -6,7 +6,7 @@ const MODES=['arrow','line','off'];
 let mode='arrow',pin=null,cache=[],stamp=-1,target=null;
 const onF2=()=>!!window.floor2?.state.on;
 const nearest=list=>{let best=null,bd=1e18;for(const o of list){const d=(o.x-P.x)**2+(o.y-P.y)**2;if(d<bd){bd=d;best=o}}return best};
-const mob=fn=>nearest(boars.filter(b=>!b.dead&&!b.prop&&fn(b)));
+const mob=fn=>nearest(boars.filter(b=>!b.dead&&!b.prop&&(!b.keep||inKeep())&&fn(b)));      // from the fields nothing points at the hidden dungeon
 const F2=()=>window.floor2;
 const spot=(tx,ty,dy=10)=>({x:F2().size.x0+F2().mapX(tx)*16+8,y:F2().mapY(ty)*16+dy});
 /* NPCs can live indoors: aim at the building's door, the person, or the way out */
@@ -29,7 +29,7 @@ function quests(){
     if(bq==='ready')add('f1:hunt','OLD GRIMTUSK','RETURN TO MARIBEL',()=>maribel);
     for(const k in CFG.bounties){if(bounty[k]===null)continue;const B=CFG.bounties[k],r=bountyReady(k);
       add('f1:b_'+k,B.name,r?'CLAIM AT THE BOARD':bounty[k]+'/'+B.need+' '+B.target,r?()=>BOARD_AT:k==='boar'?boar:k==='spit'?()=>mob(b=>b.spit):tusk)}
-    for(const q of back)add(q.id,q.name,q.note,q.to);
+    for(const q of[...back,...window.Watch?.quests()||[]])add(q.id,q.name,q.note,q.to,q.still);
     return out}
   if(window.Floor5?.inside())return Floor5.quests();
   if(window.Floor4?.inside())return Floor4.quests();

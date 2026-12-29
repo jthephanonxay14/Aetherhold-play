@@ -127,6 +127,7 @@ function talkWarden(n){
   else if(bq==='none'){const H=CFG.hunt;startTalk(n,[...heal,"The boars answer to Old Grimtusk, in the hollow at the far north.",`Will you bring him down? Pays ${H.col} Marks and ${H.xp} XP.`],{choices:['ACCEPT','DECLINE'],pick:chooseHunt});}
   else if(bq==='active')startTalk(n,[...heal,"Grimtusk still holds the north. Watch the ground for his warnings."]);
   else if(bq==='ready')startTalk(n,[...heal,"Old Grimtusk, beaten! I hardly believed it could be done.",`Here's your pay: ${CFG.hunt.col} Marks, well earned.`],{end:turnInHunt});
+  else if(!floor1BossDefeated)startTalk(n,[...heal,"The way up? Hidden, long ago. Even I was never told where.","The old watchtowers guarded it. If someone lit their beacons again... who knows what they would show."]);
   else startTalk(n,[...heal,"The Outskirts are calmer thanks to you. Come back whenever you're hurt."]);
 }
 function chooseHunt(i){const n=dialog.npc;
@@ -201,11 +202,12 @@ function drawBush(p){const im=p.img,x=Math.round(p.x-im.width/2),y=Math.round(p.
 
 /* ================= physics & combat ================= */
 function blocked(x,y,r){
+  if(inKeepAt(x,y))return window.Watch?Watch.solid(x,y,r):true;
   if(x>1500)return roomBlocked(x,y,r);
   if(x-r<BOUND.x0||x+r>BOUND.x1||y-r<BOUND.y0||y+r*.5>BOUND.y1)return true;
   return woods(x,y,r)||solids.some(s=>x+r>s.x&&x-r<s.x+s.w&&y+r*.6>s.y&&y-r*.6<s.y+s.h);
 }
-const stop=(e,x,y)=>e.lord?blocked(x,y,e.r):blocked(x,y,e.r)||(e.boss?(x<ARENA.x0+18||x>ARENA.x1-18||y<ARENA.y0+24||y>ARENA.y1-6):e.boar&&(y>BOAR_LIMIT||atHollow(x,y)));
+const stop=(e,x,y)=>e.lord?blocked(x,y,e.r):blocked(x,y,e.r)||(e.boss?(x<ARENA.x0+18||x>ARENA.x1-18||y<ARENA.y0+24||y>ARENA.y1-6):e.boar&&(past(x,y)||atHollow(x,y)||x>1500&&!fields(x,y)));
 function move(e,dx,dy){ // substeps + axis separation so dashes never tunnel
   const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/3));let bumped=false;
   for(let i=0;i<n;i++){
@@ -314,7 +316,7 @@ function fizzle(x,y){sparks(x,y-8,7,['#c58bff','#e8ffb0','#fff'],55)}
 function updateShots(dt){
   shots=shots.filter(o=>{o.t+=dt;
     for(let i=0;i<3;i++){o.x+=o.vx*dt/3;o.y+=o.vy*dt/3;
-      if(o.y>BOAR_LIMIT||blocked(o.x,o.y,2)||(o.boss?o.y>ARENA.y1:atHollow(o.x,o.y))){fizzle(o.x,Math.min(o.y,BOAR_LIMIT));return false} // obstacle or safe-zone border
+      if(past(o.x,o.y)||blocked(o.x,o.y,2)||(o.boss?o.y>ARENA.y1:atHollow(o.x,o.y))){fizzle(o.x,past(o.x,o.y)?BOAR_LIMIT:o.y);return false} // obstacle or safe-zone border
       if(!P.dead&&P.inv<=0&&Math.hypot(o.x-P.x,o.y-P.y)<8){hurtPlayer(o.dmg||CFG.spitter.dmg,o.x-o.vx*.1,o.y-o.vy*.1);fizzle(o.x,o.y);return false}}
     if(o.t>(o.life||CFG.spitter.life)){fizzle(o.x,o.y);return false}
     return true})}
@@ -368,16 +370,16 @@ function travel(x,y,dir){warp={t:0,x,y,dir,moved:false};P.state='idle';P.buffer=
 function useVault(){
   if(warp)return true;
   if(nearDoor()){if(!doorOpen()){say('SEALED. DEFEAT OLD GRIMTUSK');beep(120,.12,'square',.05)}else travel(ROOM.x0+200,ROOM.y1-30,'up');return true}
-  if(nearExit()){if(!floor1BossDefeated)say('THE DOOR IS SEALED');else travel(DOOR.x,DOOR.y+18,'down');return true}
+  if(nearExit()){if(!exitOpen())say('THE DOOR IS SEALED');else travel(DOOR.x,DOOR.y+18,'down');return true}
   if(nearStairs()){say(floor1BossDefeated?'FLOOR 2 IS NOT BUILT YET':'THE GATE IS SEALED',floor1BossDefeated?'#a8e6ff':'#ffb0a0');return true}
   return false}
 function updateWarp(dt){warp.t+=dt;
   if(!warp.moved&&warp.t>=.35){warp.moved=true;P.x=warp.x;P.y=warp.y;P.dir=warp.dir;P.inv=Math.max(P.inv,.8);shots=[];hazards=[];ghosts=[];parts=[];nums=[];drops=drops.filter(d=>(d.x>1500)===inRoom());snapCam();
-    const l=boars.find(b=>b.lord);if(l&&inRoom()){Object.assign(l,newLord());say(CFG.lord.name.split(',')[0]+' AWAKENS','#ff9b54')}}
+    const l=boars.find(b=>b.lord);if(l&&inVault()&&!l.dead){if(!window.Together?.linked)Object.assign(l,newLord());if(l.hp>=l.max)say(CFG.lord.name.split(',')[0]+' AWAKENS','#ff9b54')}}
   if(warp.t>=.7)warp=null}
 function newLord(){return{...newBoar(2200,100),lord:true,r:17,...f1hp(CFG.lord.hp),state:'intro',t:1.8,phase:1,face:'r',chain:0,last:''}}
 function updateLord(b,dt){
-  const C=CFG.lord;if(b.dead||!inRoom())return;
+  const C=CFG.lord;if(b.dead||!inVault())return;
   b.inv=Math.max(0,b.inv-dt);b.flash=Math.max(0,b.flash-dt);knock(b,dt);
   if(P.dead){b.state='intro';b.t=1;return}
   b.t-=dt;const p2=b.phase===2,dx=P.x-b.x,dy=P.y-b.y,d=Math.hypot(dx,dy)||1;
@@ -423,10 +425,13 @@ function hurtLord(b,dmg,kb,ang,big){
   if(b.dead||b.state==='roar')return;
   const C=CFG.lord;dmg=Math.round(dmg*atkMul()+rand(-1,2));b.hp-=dmg;b.inv=CFG.boar.iframes;b.flash=.1;b.kx=Math.cos(ang)*kb*.06;b.ky=Math.sin(ang)*kb*.06;
   num(b.x,b.y-40,''+dmg,big?'#ffd45e':'#fff8e7',big);sparks(b.x,b.y-16,big?18:9,['#fff','#ffd45e','#ff7a3a'],big?140:90);hitstop=big?.085:.045;shake=Math.max(shake,big?4:2);sfx.hit();
-  if(b.hp>0)return;
-  b.hp=0;b.dead=true;floor1BossDefeated=true;hazards=[];shots=[];for(const o of[-18,0,18])shatter(b.x+o,b.y-18);sfx.die();sfx.up();
-  inv.sigil=1;coins+=C.col;num(P.x,P.y-42,'+'+C.col+' MARKS','#ffd45e');num(P.x,P.y+12,'+1 CINDER SIGIL','#ff9b54');
-  gain(C.xp);banner={s:'FLOOR 1 CLEARED',t:-1.5,small:true,col:'#ffd45e'};save();
+  if(b.hp<=0)lordWon(b)}
+/* what a win over Cinderhorn brings. Its own function, because a friend may land the last blow (together.js). Helping friends again pays less */
+function lordWon(b){
+  const C=CFG.lord,again=floor1BossDefeated,marks=again?120:C.col;
+  b.hp=0;b.dead=true;b.rt=1e6;floor1BossDefeated=true;hazards=[];shots=[];for(const o of[-18,0,18])shatter(b.x+o,b.y-18);sfx.die();sfx.up();
+  coins+=marks;num(P.x,P.y-42,'+'+marks+' MARKS','#ffd45e');if(!inv.sigil){inv.sigil=1;num(P.x,P.y+12,'+1 CINDER SIGIL','#ff9b54')}
+  gain(again?C.xp/4:C.xp);banner={s:'FLOOR 1 CLEARED',t:-1.5,small:true,col:'#ffd45e'};save();
 }
 const LORD_ROWS=["..h..............h..","..hh............hh..","...hh..aaaaaa..hh...","....hhaAAAAAAahh....","......aAAAAAAa......","......aeeaaeea......","......aaaaaaaa......","...aaaaammmmaaaaa...","..aAAAaaaaaaaaAAAa..",".aAAAaaaaccaaaaAAAa.",".aAAaaaacCCcaaaaAAa.",".aaa.aaacCCcaaa.aaa.",".aaa.aaaaccaaaa.aaa.","aAAa.mmmmggmmmm.aAAa","aAAa..aaaaaaaa..aAAa","aaaa..aaa..aaa..aaaa"];
 const LORD_LEGS=[["......aaa..aaa......",".....aaaa..aaaa.....",".....mmmm..mmmm....."],[".....aaa....aaa.....","....aaaa....aaaa....","....mmmm....mmmm...."]];
@@ -455,7 +460,7 @@ function drawLordTells(){
   g.restore();
 }
 function drawLordBar(){
-  if(!inRoom()||P.dead||!started)return;const b=boars.find(o=>o.lord);if(!b||b.dead)return;
+  if(!inVault()||P.dead||!started)return;const b=boars.find(o=>o.lord);if(!b||b.dead)return;
   const{x,w}=hudBoss(tw(CFG.lord.name)<Math.min(170,VW-220)?CFG.lord.name:'CINDERHORN',b.hp/b.max,b.phase===2?'#ff7a3a':'#dc4b3e',b.phase===2?'#ffd45e':'#ff8a7a',b.phase===2?'#c0392b':'#8c3a30');R(g,'#2b1a22',x+w/2,14,1,5)}
 
 function updateClearing(){const now=inClearing();if(now===wasIn)return;wasIn=now;shots=[];

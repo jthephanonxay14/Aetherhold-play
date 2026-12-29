@@ -21,9 +21,9 @@ if(!/^#together(=[A-Za-z]{4})?$/.test(location.hash)){
     document.body.appendChild(row);const t=setInterval(()=>{if(started){row.remove();clearInterval(t)}},100)}
   return{on:false,open,get asking(){return asking&&!started}}}
 /* TUNING. SHARE: how close you must be to a kill to get your own loot and XP. FULL: players in one game */
-const SHARE=340,SEND=1/20,O='#2b1a22',TEAL='#7fe8dc',VERSION=7,FULL=4;
+const SHARE=340,SEND=1/20,O='#2b1a22',TEAL='#7fe8dc',VERSION=8,FULL=4;
 /* what a hit may change on a foe, and what else the friends need to see of it */
-const FIELDS=['steel','grit','calm','go'],SEE=['casting','phase','grp','dur','pounce','anim'];
+const FIELDS=['steel','grit','calm','go'],SEE=['casting','phase','grp','dur','pounce','anim','ang'];
 const COL={swordsman:'#dfe6f2',archer:'#a5e27a',mage:'#c9a0ff',healer:'#ffd45e'},TINT=['#7fe8dc','#ffb45e','#c9a0ff','#a5e27a'];      // one color per player
 /* links: the lines. A friend has one, the host has one for each friend: {id, pc, ch, fast, talk, key, ok, away, until, quiet, art}.
    mates: the other players, by number. The host is always 0 */
@@ -42,23 +42,24 @@ const base={update,updateBoar,hurtBoar,hurtPlayer,spawnWorld,respawn,drawHUD,use
 /* party.js adds to these: what to do with a message, and what goes along with the position */
 const on={},extra=[];
 
-/* ---------- the foes of Floor 1. Cinderhorn and the rare beast stay out of it ---------- */
-const only=()=>{boars=boars.filter(b=>!b.lord&&!b.rare);let i=0;for(const b of boars)if(!b.prop)b.tid=b.boss?900:i++};
+/* ---------- the foes of Floor 1. The rare beast stays out of it. Cinderhorn is always there for a group, also when somebody has beaten it before ---------- */
+const only=()=>{boars=boars.filter(b=>!b.rare);if(!boars.some(b=>b.lord))boars.push(newLord());let i=0;for(const b of boars)if(!b.prop)b.tid=b.boss?900:b.lord?901:i++};
+const inVaultAt=p=>p.x>1500&&p.x<2900&&p.y<500;
 spawnWorld=function(){base.spawnWorld();only()};
 /* waking up in town must not bring every foe back for the others */
 respawn=function(){const keep=boars;base.respawn();if(linked())boars=keep;window.Skills?.swap&&(P.hp=P.max)};
 const closed=()=>{menu=null;say('ONLY WHEN YOU PLAY SOLO, FOR NOW','#ffb0a0')};
-useVault=function(){if(nearDoor()){closed();return true}return base.useVault()};
+useVault=function(){if(nearStairs()&&!warp){closed();return true}return base.useVault()};
 Classes.goUp=closed;
 /* four players meet more foes than two, so each of those is worth a little less. A new character who comes along to the Thorn Depths learns from it, but does not jump many levels at once */
 gain=function(x){return base.gain(place==='deep'?Math.max(1,Math.round(x*Math.min(1,P.lv/8)*(mates.size>2?.65:mates.size>1?.8:1))):x)};
 
 /* ---------- foes and their target ---------- */
-const reach=(p,b)=>p&&!p.dead&&(b.f2?!floor2.safeAt(p.x,p.y):b.boss?inHollow(p.x,p.y):fields(p.x,p.y));
+const reach=(p,b)=>p&&!p.dead&&(b.f2?!floor2.safeAt(p.x,p.y):b.lord?inVaultAt(p):b.boss?inHollow(p.x,p.y):fields(p.x,p.y));
 /* the nearest player, but a foe does not change its mind for a few steps, and never in the middle of an attack. Gives a friend, or null for this player */
 function target(b){
   const l=near().filter(m=>reach(m,b));if(!l.length)return null;const mine=reach(P,b),all=mine?[null,...l]:l,old=b.at_===undefined?undefined:all.find(m=>(m?m.id:me)===b.at_);
-  if(old!==undefined&&['windup','charge','tell','lunge','tellCharge'].includes(b.state))return old;
+  if(old!==undefined&&['windup','charge','tell','lunge','tellCharge','tellCleave'].includes(b.state))return old;
   const far=m=>Math.hypot((m||P).x-b.x,(m||P).y-b.y)*(m===old?1:1.3);return all.reduce((a,m)=>far(m)<far(a)?m:a)}
 /* every foe on every floor goes through here. fn is the foe's own code */
 function act(b,dt,fn){
@@ -67,11 +68,27 @@ function act(b,dt,fn){
   if(!host())return fn(b,dt);
   if(b.f2&&!shared(b))b.tid=nextId++;if(!shared(b))return fn(b,dt);
   if(b.boss&&!b.dead&&b.state==='idle'&&b.hp>=b.max){b.grp=1+.75*near().length;b.hp=b.max=Math.round(tough(b.raw,1)*b.grp)}      // more players, more health
-  const m=target(b),mine=P,F=floor2.state,a=shots,n=a.length,c=F.shots,k=c.length,was=b.state;b.at_=m?m.id:me;
+  if(b.lord)lordTime(b,dt);
+  const m=target(b),mine=P,F=floor2.state,a=shots,n=a.length,c=F.shots,k=c.length,was=b.state,z=hazards,zn=z.length;b.at_=m?m.id:me;
   if(m)P=m;
   try{fn(b,dt)}finally{P=mine}
   if(shots===a)for(const o of a.slice(n))send({k:'shot',o});if(F.shots===c)for(const o of c.slice(k))send({k:'shot',deep:1,o});
+  if(hazards===z)for(const o of z.slice(zn))send({k:'ember',o});
+  if(b.lord&&!b.dead&&reach(m||mine,b))burn(b,m||mine,was);
   if(b.boss&&!b.dead&&b.aggro)splash(b,m||mine,was)}
+/* Cinderhorn: more health with more players, whole again when nobody is left standing in there, and back again a while after a win */
+function lordTime(b,dt){const n=everyone().filter(p=>inVaultAt(p)&&!p.dead).length;
+  if(n){b.off=0;if(!b.dead&&b.hp>=b.max&&b.state==='intro'){b.grp=1+.75*near().length;b.hp=b.max=Math.round(tough(b.raw,1)*b.grp)}return}
+  b.off=(b.off||0)+dt;if(b.off>(b.dead?30:4)&&(b.dead||b.hp<b.max||b.phase>1)){Attacks.cancel(b);b.queue=null;b.casting=null;Object.assign(b,newLord(),{off:0,dead:false});hazards=[]}}
+/* its own code only knows one player, like Grimtusk's */
+function burn(b,aim,was){const C=CFG.lord,hard=b.phase===2?C.p2.dmg:1,done=was!==b.state;
+  for(const p of everyone()){if(p===aim||p.dead||p.inv>0||!inVaultAt(p))continue;const dx=p.x-b.x,dy=p.y-b.y,d=Math.hypot(dx,dy);let v=0;
+    if(done&&was==='tellCleave'){if(d<C.cleave.r+p.r&&(d<14||angDiff(Math.atan2(dy,dx),b.ang)<=C.cleave.half))v=C.cleave.dmg}
+    else if(done&&was==='tellSlam'){if(d<C.slam.r+p.r)v=C.slam.dmg}
+    else if(done&&was==='tellRing'){if(d>C.slam.r-p.r&&d<C.ring.r+p.r)v=C.ring.dmg}
+    else if(b.state==='charge'){if(d<b.r+p.r+3)v=C.charge.dmg}
+    else if(!['intro','roar'].includes(b.state)&&d<b.r+p.r-4)v=C.contact;
+    if(v)strike(p,Math.round(v*hard),b.x,b.y)}}
 /* Grimtusk's own code only knows one player. This lets his blows reach the others too */
 function splash(b,aim,was){for(const p of everyone()){if(p===aim||p.dead||p.inv>0)continue;const d=Math.hypot(p.x-b.x,p.y-b.y),C=CFG.boss;let v=0;
   if(was==='tellSlam'&&b.state==='recover'){if(d<C.slam.radius+p.r)v=C.slam.dmg}else if(b.state==='charge'){if(d<b.r+p.r+3)v=C.charge.dmg}else if(d<b.r+p.r-4)v=C.contact;
@@ -116,8 +133,10 @@ function struck(m){const b=byId(m.id);if(!b||b.dead)return;const d=clamp(fin(m.d
   if(b.hp<=0){fell(b);send({k:'kill',id:b.tid,q:seq})}}
 /* somebody else finished it: your own loot, XP and quest count, if you were near. Also while you lie on the ground and wait for help */
 function fell(b){if(b.dead)return;b.hp=0;delete b.fx;cancel(b);
+  if(b.state==='gone'){b.dead=true;return}                                 // sent away by watch.js, not killed
   if(b.prop){b.dead=true;return}
-  const got=(!P.dead||api.down)&&Math.hypot(P.x-b.x,P.y-b.y)<SHARE*(b.boss?1.6:1);
+  const got=(!P.dead||api.down)&&Math.hypot(P.x-b.x,P.y-b.y)<SHARE*(b.boss||b.lord?1.6:1);
+  if(b.lord){if(got&&inVaultAt(P))lordWon(b);else{b.dead=true;shatter(b.x,b.y-18);sfx.die()}return}
   if(b.f2){if(got)floor2.slain(b);else{b.dead=true;b.rt=45;shatter(b.x,b.y-9);sfx.die()}return}
   if(b.boss){if(got)bossWon(b);else{b.dead=true;b.rt=bossRt=CFG.boss.respawn;shatter(b.x,b.y-14);sfx.die()}return}
   b.dead=true;b.rt=b.spit?CFG.spitter.respawn:CFG.boar.respawn;shatter(b.x,b.y-7);sfx.die();if(!got)return;
@@ -150,6 +169,7 @@ function puppet(q,n){let b=byId(q[0]);
   if(n<=b.kq)return;                                                       // kq: it was killed after this was written
   const was=b.state;b.tx=fin(q[1],b.x);b.ty=fin(q[2],b.y);b.max=Math.max(1,fin(q[4],1));b.hp=clamp(fin(q[3]),0,b.max);b.state=String(q[5]);b.t=fin(q[6]);b.face=q[7]==='l'?'l':'r';
   const dead=!!q[8];if(dead&&!b.dead)fell(b);if(b.dead&&!dead){b.x=b.tx;b.y=b.ty;b.kx=b.ky=0;sparks(b.x,b.y-7,20,['#bdf6ff','#fff'])}b.dead=dead;b.rt=fin(q[9]);
+  if(b.lord&&fin(q[17]?.[1])===2&&b.phase===1&&!dead){hazards=[];if(inVaultAt(P)){shake=8;say('CINDERHORN IGNITES','#ff7a3a')}}
   if(b.boss){bossRt=dead?b.rt:0;if(was==='tellSlam'&&b.state==='recover'){slamFx={x:b.x,y:b.y,t:0};shake=7;beep(70,.4,'square',.08,-30)}}
   b.aggro=!!q[10];b.cx=fin(q[11]);b.cy=fin(q[12]);const f=unpack(q[14]);if(f)b.fx=f;else delete b.fx;FIELDS.forEach((k,i)=>{b[k]=q[15]?.[i]??undefined});SEE.forEach((k,i)=>{b[k]=q[17]?.[i]??undefined});if(b.anim===undefined)b.anim=0;if(q[18]){b.hx=fin(q[18][0]);b.hy=fin(q[18][1])}}
 /* what a friend says to all is passed on by the host, with their number on it */
@@ -173,6 +193,7 @@ function hear(l,raw){let m;try{m=JSON.parse(raw)}catch(e){return}if(!m||typeof m
   else if(m.k==='kill'&&from){const b=byId(m.id);if(b){b.kq=fin(m.q);fell(b)}}
   else if(m.k==='hurt'&&from)hurtPlayer(clamp(fin(m.d),0,500),fin(m.x),fin(m.y));
   else if(m.k==='shot'&&from){const o=m.o||{},s={x:fin(o.x),y:fin(o.y),vx:fin(o.vx),vy:fin(o.vy),t:fin(o.t)};if(o.dmg)s.dmg=fin(o.dmg);if(o.life)s.life=fin(o.life);if(o.boss)s.boss=true;(m.deep?floor2.state.shots:shots).push(s)}
+  else if(m.k==='ember'&&from){const o=m.o||{};hazards.push({x:fin(o.x),y:fin(o.y),t:fin(o.t),tell:clamp(fin(o.tell,1),.3,4),r:clamp(fin(o.r,22),4,80),dmg:clamp(fin(o.dmg),0,200)})}
   else if(m.k==='zone'&&from&&m.o)add({...m.o,owner:byId(m.id)});
   else if(m.k==='cancel'&&from){const b=byId(m.id);if(b)cancel(b)}
   else if(m.k==='arrow'){const o=m.o||{},a=mates.get(id);if(a&&here(a))flying.push({x:fin(o.x),y:fin(o.y),a:fin(o.a),v:clamp(fin(o.v,300),50,600),left:clamp(fin(o.range,120),0,300),orb:!!o.orb,col:/^#[0-9a-f]{3,6}$/i.test(o.col)?o.col:'#fff'})}
@@ -184,7 +205,7 @@ const pictures=new Map(),rawArt=new Map();
 function world(dt){
   const talk=dialog,hp=P.hp;dialog=null;
   if(place==='deep'){floor2.step(dt);Depths.tick(dt)}
-  else{for(const b of boars){const d=Skills.tick(b,dt);if(d!==null)updateBoar(b,d)}updateShots(dt);updateHazards(dt);Attacks.update(dt)}
+  else{for(const b of boars){const d=Skills.tick(b,dt);if(d!==null)updateBoar(b,d)}updateShots(dt);updateHazards(dt);Attacks.update(dt);Watch.tick(dt)}
   if(talk&&(talk.scene||P.hp>=hp))dialog=talk;else if(P.hp<hp&&menu)menu=null}
 function pump(){
   const now=performance.now(),dt=Math.min(1.2,(now-last)/1000);last=now;if(!playing)return;
@@ -205,7 +226,7 @@ function pump(){
   flying=flying.filter(o=>{const s=Math.min(o.left,o.v*dt);o.x+=Math.cos(o.a)*s;o.y+=Math.sin(o.a)*s;return(o.left-=s)>0});
   flush();if((now-lastSend)/1000>=SEND){lastSend=now;beat()}}
 update=function(dt){
-  stepped=false;base.update(dt);if(!floor2.state.on&&boars.some(b=>b.rare||b.lord))only();
+  stepped=false;base.update(dt);if(!floor2.state.on&&(boars.some(b=>b.rare)||!boars.some(b=>b.tid===901)))only();
   api.step?.(dt);
   if(!linked())return;if(stepped)owed=Math.max(-.05,owed-dt);
   for(const o of Classes.arrows)if(!told.has(o)){told.add(o);send({k:'arrow',o:{x:r1(o.x),y:r1(o.y),a:r2(o.a),v:o.v,range:o.range,orb:!!o.orb,col:o.col}})}

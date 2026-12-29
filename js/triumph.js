@@ -7,7 +7,7 @@ window.Triumph=(function(){
 const f2=window.floor2,O='#2b1a22';
 /* look: the camera scene for the first meeting (Cinderhorn and Mossjaw have one of their own already) */
 const WHO={
-  grimtusk:{name:'OLD GRIMTUSK',title:'TERROR OF THE BOAR FIELDS',col:'#ffb45e',look:true,next:()=>'THE DOOR IN THE NORTH HOLLOW IS OPEN'},
+  grimtusk:{name:'OLD GRIMTUSK',title:'TERROR OF THE BOAR FIELDS',col:'#ffb45e',look:true,next:()=>floor1BossDefeated?'THE HOLLOW IS QUIET, FOR NOW':'SOMEWHERE, AN OLD SEAL BREAKS. ASK MARIBEL'},
   cinder:{name:'CINDERHORN',title:'WARDEN OF THE FIRST FLOOR',col:'#ff7a3a',next:()=>'THE STAIRS TO FLOOR 2 ARE OPEN'},
   field:{name:'GRAVEHORN',title:'THE ANTLERED HUSK',col:'#a5e27a',look:true,next:()=>f2.save().elites.length>=3?'THE BOSS DOOR IS OPEN':'THE BOSS DOOR STILL WANTS 3 ELITE SEALS'},
   queen:{name:'THE BRIAR SOVEREIGN',title:'RULER OF THE SECOND FLOOR',col:'#ff8ab0',look:true,next:()=>'THE STAIRS TO FLOOR 3 ARE OPEN'},
@@ -21,7 +21,7 @@ const WHO={
 const CARD=2.4,WAIT=1.35;                                   // seconds: the card, and the pause between the last blow and the screen
 let S={met:[],best:{}},fight=null,card=null,win=null,shown=null;
 const who=b=>b.boss?'grimtusk':b.lord?'cinder':b.boss2||(Returns.HUNTS[b.elite]?b.elite:null);
-const engaged=b=>b.lord?inRoom()&&!warp:b.aggro;
+const engaged=b=>b.lord?inVault()&&!warp:b.aggro;
 const quiet=()=>!menu&&!dialog&&!warp&&!f2.state.fade&&!P.dead;
 const clock_=s=>(s/60|0)+':'+String(s%60|0).padStart(2,'0');
 
