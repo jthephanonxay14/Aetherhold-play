@@ -54,9 +54,12 @@ const KEEP=[...f2.chests.filter(c=>c.t),...f2.stones,...f2.sites,...f2.tablets,f
 const TRACK=[Side.spots.wreck,Side.spots.fork1,Side.spots.fork2,...Side.spots.cold,f2.hermit];
 function scatter(n,box,gap,ok){const out=[];for(let i=0;i<6000&&out.length<n;i++){const u=box[0]+rnd()*(box[2]-box[0]),v=box[1]+rnd()*(box[3]-box[1]),o={x:Math.round(wx(u)),y:Math.round(wy(v))};
   if(blocked(o.x,o.y,15)||f2.safeAt(o.x,o.y)||KEEP.some(k=>dist(k,o)<44)||TRACK.some(k=>dist(k,o)<60)||out.some(k=>dist(k,o)<gap)||!ok(u,v))continue;out.push(o)}return out}
-const PODS=scatter(24,[3,42,32,92],110,(u,v)=>{const d=lineDist(u,v);return d>1.2&&d<6}).map(o=>({...o,s:'idle',t:0}));
+/* the new land has its own dice, so the old pods and slabs stay where they were */
+const farRoad=(x,y)=>Math.min(...f2.roads.flatMap(p=>p.slice(1).map((b,i)=>segDist(x,y,p[i],b))));
+function more(...a){const was=gs;gs=90121;const l=scatter(...a);gs=was;return l}
+const PODS=scatter(24,[3,42,32,92],110,(u,v)=>{const d=lineDist(u,v);return d>1.2&&d<6}).concat(more(22,[-35,42,-2,104],110,(u,v)=>{const d=farRoad(u,v);return d>1.4&&d<7})).map(o=>({...o,s:'idle',t:0}));
 const HALLS=[[73,58,87,74],[66,43,75,51],[78,42,87,51],[88,48,94,57],[89,62,94.5,73],[82,77,93.5,87],[72,76,79,81]];
-const SLABS=scatter(18,[64,42,95,90],90,(u,v)=>lineDist(u,v)>2.4&&HALLS.some(([a,b,c,d])=>u>a+1&&u<c-1&&v>b+1&&v<d-1)).map(o=>({...o,s:'whole',t:0}));
+const SLABS=scatter(18,[64,42,95,90],90,(u,v)=>lineDist(u,v)>2.4&&HALLS.some(([a,b,c,d])=>u>a+1&&u<c-1&&v>b+1&&v<d-1)).concat(more(10,[96,39,110,94],90,(u,v)=>farRoad(u,v)>2&&Outland.HALLS.some(([a,b,c,d])=>u>a+1&&u<c-1&&v>b+1&&v<d-1))).map(o=>({...o,s:'whole',t:0}));
 const POD_R=34,POD_DMG=26,SLAB_DMG=44;
 let pools=[],holes=[],safe=null;
 /* hazard damage to an enemy: counts as yours, but must not shake the screen or freeze the game */
@@ -109,7 +112,8 @@ function shade(cx,cy){
   if(window.Depths?.inside()){Depths.shade(cx,cy);return}
   if(!outside()||dark<.02)return;
   const L=fightLights();L.push([f2.bossAt.x,f2.bossAt.y,232],[Side.spots.hollow.x,Side.spots.hollow.y,212],[f2.door2.x,f2.door2.y-10,72]);
-  for(const o of f2.stones)if(o.id==='home'||f2.save().elites.includes(o.id))L.push([o.x,o.y-24,64]);
+  for(const[a,b]of Outland.glow)L.push([wx(a),wy(b)-14,44]);
+  for(const o of f2.stones)if(f2.awake(o))L.push([o.x,o.y-24,64]);
   for(const n of f2.nodes)if(n.cd<=0&&(n.type==='moonbloom'||n.type==='glowcap'))L.push([n.x,n.y-5,24]);
   L.push([sec('grave').x,sec('grave').y-6,found('grave')?52:24]);
   darken(cx,cy,.68*dark,'#060a18',L);if(dark>.4)eyes()}

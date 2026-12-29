@@ -2,7 +2,9 @@
 /* floor2.js: Floor 2, the Overgrown Woods. Loaded after game.js with <script defer>.
    It hooks into the existing game from outside; no Floor 1 file is changed. */
 (function(){
-const GROW=1.35,W=130,H=152,X0=-3500,MW=W*T,MH=H*T; // 2080 x 2432 px, stored far west of Floor 1
+/* the old land is 130 x 152 tiles from X0 and never moved. outland.js adds tiles around it, so tiles count from I0 (below 0) to I1. XL = its left edge */
+const OL=window.Outland,OLDW=130,OLDH=152,I0=-OL.ADD.left,I1=OLDW+OL.ADD.right,W=I1-I0,H=OLDH+OL.ADD.down;
+const GROW=1.35,X0=-3500,XL=X0+I0*T,MW=W*T,MH=H*T;
 /* layout tables use design tiles; these spread them outward from the village centre (48,70) */
 const mapX=x=>65+(x-48)*GROW,mapY=y=>95+(y-70)*GROW,unX=x=>48+(x-65)/GROW,unY=y=>70+(y-95)/GROW;
 const AR={x0:-6000,x1:-5520,y0:0,y1:320};           // floor boss arena
@@ -20,7 +22,7 @@ const BOSSES={
   queen:{name:'THE BRIAR SOVEREIGN',short:'SOVEREIGN',hp:6200,r:18,speed:38,contact:26,col:900,xp:1800,pool:['cleave','slam','roots','volley']}};
 
 /* ---------- save ---------- */
-const blank=()=>({chests:[],fieldBoss:false,floor2BossDefeated:false,quests:{},board:{},
+const blank=()=>({chests:[],fieldBoss:false,floor2BossDefeated:false,quests:{},board:{},stones:[],
   elites:[],points:0,train:{might:0,guard:0,vit:0},gear:{edge:0,coat:0},story:{},ambush:[],tablets:[],scholar:'none',doorSeen:false});
 function load2(){try{return{...blank(),...JSON.parse(localStorage.getItem(KEY))}}catch(e){return blank()}}
 let S=load2();
@@ -45,14 +47,16 @@ const PATHS2=[
   [[48,108],[48,70]],[[48,70],[34,70],[18,66],[10,52],[6,44]],[[18,66],[12,84],[8,90]],[[18,66],[26,50]],[[12,84],[21,79]],
   [[48,70],[62,70],[78,66],[84,50],[90,44]],[[78,66],[82,84],[87,75]],[[82,84],[72,88]],[[84,50],[72,46]],
   [[48,70],[48,60],[44,46],[48,32],[48,6]],[[44,46],[24,28],[10,11]],[[48,32],[70,22],[87,13]]];
-const tdist=(x,y)=>Math.min(...PATHS2.flatMap(p=>p.slice(1).map((b,i)=>segDist(x,y,p[i],b))));
+const ROADS=[...PATHS2,...OL.PATHS];                 // every path; PATHS2 is only the old land
+const lineTo=l=>(x,y)=>{let m=1e9;for(const p of l)for(let i=1;i<p.length;i++)m=Math.min(m,segDist(x,y,p[i-1],p[i]));return m};
+const tdist=lineTo(PATHS2),newDist=lineTo(OL.PATHS);
 const SAFE=[{x:36,y:96,w:24,h:15,name:'SOUTH CAMP'},{x:unX(45.5),y:unY(79.5),w:40/GROW,h:39/GROW,name:'MOSSBELL VILLAGE'},{x:18,y:71,w:7,h:6,name:'HERMIT\'S CAMP'},{x:64,y:72,w:7,h:6,name:'SCHOLAR\'S TENT'}];
 const safeAt=(x,y)=>{const room=roomAt(x);if(room)return room;if(window.Hollows?.at(x))return Hollows.safe(x,y);if(x<-70000)return window.Floor5?.safe(x,y);if(x<-50000)return window.Floor4?.safe(x,y);if(x<-30000)return window.Labyrinth?.safe(x,y);if(x<-12000)return window.Floor3?.safe(x,y);if(x<=-6200)return window.Depths?.safe(x,y);const tx=unX((x-X0)/T),ty=unY(y/T);return SAFE.find(s=>tx>=s.x&&tx<s.x+s.w&&ty>=s.y&&ty<s.y+s.h)};
 const BOSS_AT={x:wx(48),y:wy(19)},DOOR2={x:wx(48),y:wy(5)+8},GATE={x:wx(48),y:wy(108)+8},BOARD2={x:wx(52),y:wy(66)};
 const LANES=[[55,88,55,95],[75,88,75,95],[54,108,54,110],[52,110,65,110],[75,106,75,108],[65,108,75,108],[71,115,71,116],[52,115,52,116],[59,115,59,116],[52,116,71,116]];
 function areaName(){
   if(inArena())return'BRIAR THRONE';if(inDeep())return window.Depths?.name()||'THORN DEPTHS';if(inHigh())return high_()?.name()||'FLOOR 3';const s=safeAt(P.x,P.y);if(s)return s.name;
-  const tx=unX((P.x-X0)/T),ty=unY(P.y/T);return ty<38?'NORTH DEEP WOODS':tx<34?'WEST THICKET':tx>62?'EAST RUINS':'OVERGROWN TRAIL'}
+  const tx=unX((P.x-X0)/T),ty=unY(P.y/T);return ty<38?'NORTH DEEP WOODS':ty>111.5?'SOUTH MEADOWS':tx<0?'THE WOLFWOOD':tx>95.5?'OUTER RUINS':tx<34?'WEST THICKET':tx>62?'EAST RUINS':'OVERGROWN TRAIL'}
 
 /* chests: hidden ones only show when you are close; guarded ones stay locked while the guards live */
 const CHESTS=[
@@ -68,6 +72,7 @@ const CACHE_T=180;
   thornleaf:i%3===0?2:0,briarsteel:i%3===1?2:0,elderbark:i%3===2?2:0}));
 /* gear materials in the one-time chests */
 for(const[id,m]of Object.entries({w1:{thornleaf:4},w2:{elderbark:3},w3:{briarsteel:3,elderbark:3},w4:{briarsteel:4},e1:{briarsteel:4,elderbark:4},e2:{briarsteel:3},e3:{elderbark:4},e4:{briarsteel:3},n1:{briarsteel:4,elderbark:4},n2:{elderbark:4,moonbloom:2}}))Object.assign(CHESTS.find(c=>c.id===id),m);
+const OLDC=CHESTS.length;CHESTS.push(...OL.CHESTS);OL.CAMPS.forEach(([t],i)=>CHESTS.push({id:'c'+i,t,common:true,cd:0,col:55+i%3*15,potion:i%3===0?1:0,glowcap:i%4===1?2:0,ironbark:i%4===2?3:0,thornleaf:i%4===3?3:0,briarsteel:i%3===1?2:0,elderbark:i%3===2?2:0}));
 for(const c of CHESTS){c.x=wx(c.t[0])+8;c.y=wy(c.t[1])+10}
 const taken=c=>c.common?c.cd>0:S.chests.includes(c.id);
 
@@ -77,12 +82,14 @@ const ROAM=[['wolf',27.676,57.546],['wolf',28.093,62.963],['spore',14,56],['wolf
   ['golem',76,58],['spore',86,56],['golem',80,76],['spore',69,79],['wolf',68,60],['golem',93.231,61.991],['spore',76,44],
   ['wolf',44,48],['wolf',52,44],['spore',30,30],['golem',22,24],['wolf',38,34],['spore',64,26],['golem',72.167,14.815],['wolf',60,34],['spore',16,16],
   ['wolf',8,38],['spore',19,29],['golem',40,8],['wolf',56,9],['spore',22,6],['golem',76,6],['wolf',90,34],['spore',82,42],['wolf',42,22],['spore',56,20],['golem',8,8],['wolf',92,8],['golem',28,12],['wolf',70,32]];
+/* the new land's foes: single ones, and the camps, each around its cache */
+const ROAM_=[...OL.ROAM,...OL.CAMPS.flatMap(([[x,y],l])=>l.map((t,i)=>[t,x+Math.cos(.6+i*TAU/l.length)*4.6,y+Math.sin(.6+i*TAU/l.length)*3.8]))];
 const NODES=[['glowcap',8,48],['glowcap',13,60],['glowcap',22,66],['glowcap',5,76],['glowcap',16,86],['glowcap',27,74],['glowcap',24,44],['glowcap',11,66],['glowcap',30,62],
   ['ironbark',12,46],['ironbark',20,58],['ironbark',7,64],['ironbark',14,78],['ironbark',25,88],['ironbark',30,68],['ironbark',18,50],['ironbark',9,84]]
   .concat([['thornleaf',15,50],['thornleaf',23,62],['thornleaf',7,70],['thornleaf',17,90],['thornleaf',28,58],['thornleaf',11,86],['thornleaf',26,82],['thornleaf',6,52],
   ['moonbloom',4,66],['moonbloom',12,92],['moonbloom',4,84],['moonbloom',29,46],['moonbloom',8,28],['moonbloom',20,38],
   ['briarsteel',93,52],['briarsteel',70,54],['briarsteel',94,74],['briarsteel',68,86],
-  ['elderbark',34,14],['elderbark',64,16],['elderbark',92,30],['elderbark',8,20],['elderbark',58,40],['glowcap',36,44],['glowcap',68,34],['ironbark',40,28]])
+  ['elderbark',34,14],['elderbark',64,16],['elderbark',92,30],['elderbark',8,20],['elderbark',58,40],['glowcap',36,44],['glowcap',68,34],['ironbark',40,28]],OL.NODES)
   .map(([type,tx,ty])=>({type,x:wx(tx)+8,y:wy(ty)+10,cd:0}));
 
 /* smooth noise 0..1, fixed for every player. Used for ragged edges, worn floors and tree clumps */
@@ -91,14 +98,18 @@ function vn(x,y){const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a)
   return(hash2(i,j)*(1-u)+hash2(i+1,j)*u)*(1-v)+(hash2(i,j+1)*(1-u)+hash2(i+1,j+1)*u)*v}
 /* old rooms of the East Ruins, in design tiles: x0, y0, x1, y1 */
 const HALLS=[[73,58,87,74],[66,43,75,51],[78,42,87,51],[88,48,94,57],[66,55,71,63],[89,62,94.5,73],[82,77,93.5,87],[69,83,79,92.5],[72,76,79,81],[62.5,88.6,68.5,92.6]];
-const SEGS=PATHS2.flatMap(p=>p.slice(1).map((b,i)=>[...p[i],...b]));
-function pathDist(x,y){let m=1e9;for(const[a,b,c,d]of SEGS){const vx=c-a,vy=d-b,k=clamp(((x-a)*vx+(y-b)*vy)/(vx*vx+vy*vy),0,1),q=(a+vx*k-x)**2+(b+vy*k-y)**2;if(q<m)m=q}return Math.sqrt(m)}
+const ALLH=[...HALLS,...OL.HALLS];
+const SEGS=ROADS.flatMap(p=>p.slice(1).map((b,i)=>[...p[i],...b]));
+/* only paths close by matter, so nearly all of them can be skipped at once. 9 = far away */
+const BOX=SEGS.map(([a,b,c,d])=>[Math.min(a,c)-2,Math.min(b,d)-2,Math.max(a,c)+2,Math.max(b,d)+2]);
+function pathDist(x,y){let m=81;for(let n=0;n<SEGS.length;n++){const B=BOX[n];if(x<B[0]||y<B[1]||x>B[2]||y>B[3])continue;const[a,b,c,d]=SEGS[n],vx=c-a,vy=d-b,k=clamp(((x-a)*vx+(y-b)*vy)/(vx*vx+vy*vy),0,1),q=(a+vx*k-x)**2+(b+vy*k-y)**2;if(q<m)m=q}return Math.sqrt(m)}
 /* what the ground is at any point (map tiles, fractions allowed), so edges can be drawn per pixel instead of per tile.
-   0 grass, 1 path, 2 village cobble, 3 ruin floor, 4 deep grass, 5 arena, 6 between the two grasses, 7 ruin wall base */
+   0 grass, 1 path, 2 village cobble, 3 ruin floor, 4 deep grass, 5 arena, 6 between the two grasses, 7 ruin wall base, 8 meadow, 9 fallen leaves */
 function kindAt(i,j,grain=0){
   const x=unX(i),y=unY(j);let k=0;
   const n=y-38-Math.sin(x*.33)*1.5-Math.sin(x*.12+2)*2.4+grain*2.2;k=n<-1.6?4:n<1.6?6:0;
-  if(x>61&&y>40&&y<94)for(const[a,b,c,d]of HALLS){const e=Math.min(x-a,c-x,y-b,d-y);if(e<0)continue;
+  if(!k){const u=y-111-Math.sin(x*.21)*1.8-(vn(i*.3,j*.3)-.5)*5+grain*2,v=x+Math.sin(y*.24)*2+(vn(i*.3+9,j*.3)-.5)*5+grain*2;k=u>0?8:v<0?9:0}
+  if(x>61&&y>39&&y<94)for(const[a,b,c,d]of ALLH){const e=Math.min(x-a,c-x,y-b,d-y);if(e<0)continue;
     const worn=vn(i*.42,j*.42)+vn(i*1.3+9,j*1.3)*.35+grain*.12;       // low = grass has taken it back
     if(e<.55?worn>.5:worn>.42-Math.min(e,3)*.05)k=e<.55?7:3;break}
   const rag=(vn(i*1.1,j*1.1)-.5)*.5+grain*.12;
@@ -108,7 +119,7 @@ function kindAt(i,j,grain=0){
   if(i>=TOWN.x0-1&&i<TOWN.x1&&j>=TOWN.y0-1&&j<TOWN.y1&&LANES.some(([a,b,c,d])=>Math.abs(i+.5-clamp(i+.5,a,c))<1&&Math.abs(j+.5-clamp(j+.5,b,d))<1))k=2;
   return k}
 const MAP=new Uint8Array(W*H);
-for(let j=0;j<H;j++)for(let i=0;i<W;i++)MAP[j*W+i]=kindAt(i,j);
+for(let j=0;j<H;j++)for(let i=I0;i<I1;i++)MAP[j*W+i-I0]=kindAt(i,j);
 function tile(base,specks,line){const[c,x]=mk(16,16);R(x,base,0,0,16,16);for(let i=0;i<18;i++)R(x,specks[i%specks.length],rnd()*15|0,rnd()*15|0,rnd()<.3?2:1,1);
   if(line){R(x,line,0,0,16,1);R(x,line,0,8,16,1);R(x,line,4,0,1,8);R(x,line,11,8,1,8)}return c}
 const many=(n,...a)=>Array.from({length:n},()=>tile(...a));
@@ -116,18 +127,21 @@ const TILES=[many(5,'#3f6b36',['#356030','#4c7d3d','#5d8f45']),many(4,'#8a7048',
   many(3,'#9c9178',['#8b8069','#b0a58a'],'#776d5c'),many(4,'#6f7266',['#5f6357','#83877a','#5a7a44'],'#4d5047'),
   many(5,'#2d5130',['#254528','#38633a','#4a7440']),many(3,'#3a2f3c',['#2f2532','#4a3c4c','#5a3a48'],'#241c28'),
   many(4,'#365e33',['#2d5130','#42703a','#4f8040']),many(3,'#8d9084',['#7b7e72','#a3a698','#6a8a50'],'#5a5e52')];
+const dice=gs;                                       // the two grounds of the new land must not move the dice of the old trees
+TILES.push(many(11,'#5b8a3c',['#4f7d35','#6f9f49','#83b257']),many(5,'#66602f',['#585428','#8a6a30','#a8702f','#756c38']));gs=dice;
+[['#fff3d6',4,5],['#ffd45e',11,9],['#f2a7b8',7,12]].forEach(([c,a,b],i)=>{const x=TILES[8][8+i].getContext('2d');R(x,c,a-1,b,3,1);R(x,c,a,b-1,1,3);R(x,'#c98a35',a,b,1,1)});
 /* a tile where two kinds of ground meet is painted once, pixel by pixel, then kept. All other tiles use TILES as they are */
 const variant=(i,j,v)=>v[(((i*73856093)^(j*19349663))>>>0)%v.length];
 const PIX=new Map(),pixels=c=>PIX.get(c)||PIX.set(c,new Uint32Array(c.getContext('2d').getImageData(0,0,16,16).data.buffer)).get(c);
 const RIM={1:0xff38556b,2:0xff4a5a68,3:0xff3a4440,7:0xff3a4440},EDGE=new Map(),KS=new Uint8Array(16*17);
 function groundTile(i,j){
-  const plain=variant(i,j,TILES[MAP[j*W+i]]),key=j*W+i;let c=EDGE.get(key);if(c!==undefined)return c||plain;
+  const key=j*W+i-I0,plain=variant(i,j,TILES[MAP[key]]);let c=EDGE.get(key);if(c!==undefined)return c||plain;
   let same=true;const k0=MAP[key];for(let b=0;b<4&&same;b++)for(let a=0;a<4;a++)if(kindAt(i+a/3-.5,j+b/3-.5)!==k0){same=false;break}
   if(EDGE.size>4000)EDGE.clear();
   if(same){EDGE.set(key,null);return plain}
   for(let q=0;q<17;q++)for(let p=0;p<16;p++)KS[q*16+p]=kindAt(i+p/16-.5,j+(q-1)/16-.5,hash2(i*16+p>>1,j*16+q-1>>1)-.5);
   let x;[c,x]=mk(16,16);const im=x.createImageData(16,16),out=new Uint32Array(im.data.buffer);
-  for(let n=0;n<256;n++){const k=KS[n+16],up=KS[n],soft=up===0||up===4||up===6;out[n]=RIM[k]&&soft?RIM[k]:pixels(variant(i,j,TILES[k]))[n]}
+  for(let n=0;n<256;n++){const k=KS[n+16],up=KS[n],soft=up===0||up===4||up===6||up>7;out[n]=RIM[k]&&soft?RIM[k]:pixels(variant(i,j,TILES[k]))[n]}
   x.putImageData(im,0,0);EDGE.set(key,c);return c}
 
 /* props + solids live in a grid so only nearby ones are ever touched */
@@ -151,7 +165,7 @@ const HERMIT_AT=[21,73],SCHOLAR_AT=[67,74];
 const TABLETS=[['t1',80,48],['t2',91,68],['t3',76,90]].map(([id,tx,ty])=>({id,x:wx(tx)+8,y:wy(ty)+10,t:[tx,ty]}));
 const SITES=[['a1',86,54],['a2',74,80],['a3',68,48]].map(([id,tx,ty])=>({id,x:wx(tx)+8,y:wy(ty)+8,t:[tx,ty]}));
 /* waystones: the village one is always there; the field ones wake when their keeper falls */
-const STONES=[{id:'home',name:'MOSSBELL VILLAGE',t:[44.3,72.2]},{id:'thornfang',name:'WEST THICKET STONE',t:[5,58]},{id:'palecap',name:'DEEP WOODS STONE',t:[59,27]}].map(o=>({...o,x:wx(o.t[0])+8,y:wy(o.t[1])+10}));
+const STONES=[{id:'home',name:'MOSSBELL VILLAGE',t:[44.3,72.2]},{id:'thornfang',name:'WEST THICKET STONE',t:[5,58]},{id:'palecap',name:'DEEP WOODS STONE',t:[59,27]},...OL.STONES].map(o=>({...o,x:wx(o.t[0])+8,y:wy(o.t[1])+10}));
 const ELITES={
   thornfang:{type:'wolf',name:'THORNFANG',t:[8,56],hp:2100,dmg:46,speed:74,xp:600,scale:2},
   mireback:{type:'golem',name:'OLD MIREBACK',t:[90,82],hp:3000,dmg:62,speed:30,xp:800,scale:2.1,group:'x1'},
@@ -162,26 +176,44 @@ const QUEST_FOES={
   alpha2:{type:'wolf',name:'ALPHA WOLF',t:[76,60],hp:1200,dmg:42,speed:72,xp:250,scale:1.7},
   alpha3:{type:'wolf',name:'ALPHA WOLF',t:[28,32],hp:1200,dmg:42,speed:72,xp:250,scale:1.7},
   mother:{type:'wolf',name:'THE PACK MOTHER',t:[18,16],hp:3300,dmg:54,speed:76,xp:900,scale:2.4}};
+/* a stone is awake: the village one always, two when their keeper has fallen, those of the new land once touched */
+const awake=o=>o.id==='home'||S.elites.includes(o.id)||S.stones.includes(o.id);
 /* breakables: crates are solid until smashed, brambles are not */
 const BREAK=[...[[36,69],[13,68],[24,57],[67,66],[80,70],[86,64],[75,50],[88,48],[70,84],[80,88],[46,38],[42,54],[62,26],[22,26],[50,100],[46,99]].map(t=>['crate',...t]),
   ...[[31,69],[22,62],[15,56],[9,80],[16,80],[28,80],[9,46],[24,48],[44,52],[52,40],[40,40],[20,20],[76,18],[66,28],[36,22],[56,52]].map(t=>['bush',...t])];
 const clear=[...PATROLS.flatMap(p=>p[1].map(([x,y])=>[x,y,2.6])),[...HERMIT_AT,4.5],[...SCHOLAR_AT,4.5],...TABLETS.map(o=>[...o.t,2]),...SITES.map(o=>[...o.t,3.5]),
-  ...STONES.map(o=>[...o.t,2.6]),...Object.values(ELITES).map(o=>[...o.t,4]),...Object.values(QUEST_FOES).map(o=>[...o.t,3.5]),...BREAK.map(b=>[b[1],b[2],1.6]),[48,101,11],[48,70,14],[48,19,12],[48,6,4],...CHESTS.map(c=>[...c.t,3.4]),...NODES.map(n=>[(n.x-X0)/T,n.y/T,1.8]),...ROAM.map(r=>[r[1],r[2],2.5]),...Object.values(GUARD_AT).map(p=>[...p,1.5])];
+  ...STONES.slice(0,3).map(o=>[...o.t,2.6]),...Object.values(ELITES).map(o=>[...o.t,4]),...Object.values(QUEST_FOES).map(o=>[...o.t,3.5]),...BREAK.map(b=>[b[1],b[2],1.6]),[48,101,11],[48,70,14],[48,19,12],[48,6,4],...CHESTS.slice(0,OLDC).map(c=>[...c.t,3.4]),...NODES.slice(0,-OL.NODES.length).map(n=>[(n.x-X0)/T,n.y/T,1.8]),...ROAM.map(r=>[r[1],r[2],2.5]),...Object.values(GUARD_AT).map(p=>[...p,1.5])];
 /* faint tree-free trails lead to every chest, so hidden ones can always be reached */
-const TRAILS=[...CHESTS,...STONES,...TABLETS,...SITES,{t:HERMIT_AT},{t:SCHOLAR_AT},...Object.values(ELITES),...Object.values(QUEST_FOES)].map(c=>{const[x,y]=c.t;let best=null,bd=1e9;for(const p of PATHS2)for(let i=1;i<p.length;i++)for(let k=0;k<=1;k+=.05){const q=[p[i-1][0]+(p[i][0]-p[i-1][0])*k,p[i-1][1]+(p[i][1]-p[i-1][1])*k],d=Math.hypot(q[0]-x,q[1]-y);if(d<bd){bd=d;best=q}}return[[x,y],best]});
-const trailDist=(x,y)=>Math.min(...TRAILS.map(([a,b])=>segDist(x,y,a,b)));
-for(let j=1;j<H;j+=2)for(let i=1;i<W;i+=2){
-  const u=i+(rnd()-.5)*.5,v=j+(rnd()-.5)*.5,x=unX(u),y=unY(v),edge=i<4||i>W-5||j<3||j>H-4;
+const trails=(l,roads)=>l.map(c=>{const[x,y]=c.t;let best=null,bd=1e9;for(const p of roads)for(let i=1;i<p.length;i++)for(let k=0;k<=1;k+=.05){const q=[p[i-1][0]+(p[i][0]-p[i-1][0])*k,p[i-1][1]+(p[i][1]-p[i-1][1])*k],d=Math.hypot(q[0]-x,q[1]-y);if(d<bd){bd=d;best=q}}return[[x,y],best]});
+const TRAILS=trails([...CHESTS.slice(0,OLDC),...STONES.slice(0,3),...TABLETS,...SITES,{t:HERMIT_AT},{t:SCHOLAR_AT},...Object.values(ELITES),...Object.values(QUEST_FOES)],PATHS2);
+const trailDist=lineTo(TRAILS);
+/* the same three rules for the new land */
+const NEWT=lineTo(trails([...OL.CHESTS,...OL.STONES,...OL.CAMPS.map(([t])=>({t})),...OL.NODES.map(([,a,b])=>({t:[a,b]})),...OL.SIGHTS.map(o=>({t:o.t}))],ROADS));
+const clear2=[...OL.CHESTS.map(c=>[...c.t,3.6]),...OL.STONES.map(o=>[...o.t,3]),...OL.CAMPS.map(([t])=>[...t,6]),...OL.NODES.map(([,a,b])=>[a,b,2]),...ROAM_.map(([,a,b])=>[a,b,2.4]),...OL.BREAK.map(([,a,b])=>[a,b,1.6]),...OL.SIGHTS.map(o=>[...o.t,3.4])];
+const open2=(x,y)=>newDist(x,y)<1.9||NEWT(x,y)<1.3||clear2.some(([a,b,r])=>Math.hypot(x-a,y-b)<r);
+/* the old land. Its outer rows used to be a closed wall of trees: they are thinned out now, in a way that leaves every other tree where it was */
+for(let j=1;j<OLDH;j+=2)for(let i=1;i<OLDW;i+=2){
+  const u=i+(rnd()-.5)*.5,v=j+(rnd()-.5)*.5,x=unX(u),y=unY(v),edge=i<4||i>OLDW-5||j<3||j>OLDH-4;
   const ruins=y>40&&y<94&&x>62,base_=y>40&&y<94&&x<34?.68:y<38?.56:ruins?.2:.4,
     clump=vn(u*.17+40,v*.17),dens=edge?1:ruins&&HALLS.some(([a,b,c,d])=>x>a-.5&&x<c+.5&&y>b-.5&&y<d+1)?.03:clump>.5?Math.min(.96,base_*1.75):base_*.3;   // groves and clearings
   if(rnd()>dens)continue;
   if(u>TOWN.x0-3&&u<TOWN.x1+3&&v>TOWN.y0-3&&v<TOWN.y1+3)continue;
   if(!edge&&(PATROLS.some(([,r])=>r.slice(1).some((b,k)=>segDist(x,y,r[k],b)<1.3))||tdist(x,y)<1.8||trailDist(x,y)<1.4||clear.some(([a,b,r])=>Math.hypot(x-a,y-b)<r)))continue;
   if(edge&&(Math.abs(x-48)<3&&y<8||Math.abs(x-48)<5&&y>102))continue;
-  prop2([OAK,GNARL,DARK,PINE][rnd()*4|0],X0+u*T,v*T+8,12,9,true)}
+  const kind=[OAK,GNARL,DARK,PINE][rnd()*4|0];
+  if(j>=3&&(edge&&(hash2(i,j)>base_*.7||trailDist(x,y)<1.4||clear.some(([a,b,r])=>Math.hypot(x-a,y-b)<r))||open2(x,y)))continue;
+  prop2(kind,X0+u*T,v*T+8,12,9,true)}
+/* the new land, with its own dice so the old one stays the same */
+{let q=440129;const r_=()=>(q=(q*16807)%2147483647)/2147483647;
+for(let j=1;j<H;j+=2)for(let i=I0+2;i<I1;i+=2){if(i>0&&i<OLDW&&j<OLDH)continue;
+  const u=i+(r_()-.5)*.5,v=j+(r_()-.5)*.5,x=unX(u),y=unY(v),edge=i<I0+4||i>I1-5||j<3||j>H-4,clump=vn(u*.17+40,v*.17),a=r_(),b=r_();
+  const d=y<38?.56:y>111?.2:x<0?.62:x>94?.2:.4;
+  if(!edge&&(a>(clump>.5?Math.min(.96,d*1.75):d*.3)||open2(x,y)||tdist(x,y)<1.8||trailDist(x,y)<1.4||clear.some(([a,b,r])=>Math.hypot(x-a,y-b)<r)||x>94&&ALLH.some(([a,b,c,d])=>x>a-.5&&x<c+.5&&y>b-.5&&y<d+1)))continue;
+  prop2((x<0&&y>39&&y<111?[OL.GOLD,OL.RUST,GNARL,OL.GOLD]:y>111?[OAK,PINE,PINE,OL.GOLD]:[OAK,GNARL,DARK,PINE])[b*4|0],X0+u*T,v*T+8,12,9,true)}}
+for(const o of OL.SIGHTS)prop2(o.img,wx(o.t[0])+8,wy(o.t[1])+8,o.w,o.h);
 /* broken walls stand along the edges of the old rooms, with a few fallen stones beside them */
-const roomFor=(tx,ty)=>!(tdist(tx,ty)<2.2||trailDist(tx,ty)<2||clear.some(([a,b,r])=>Math.hypot(tx-a,ty-b)<r));
-for(const[a,b,c,d]of HALLS.slice(0,-1)){const wall=(tx,ty)=>{if(vn(tx*.55+7,ty*.55)<.36||!roomFor(tx,ty))return;prop2(RUIN,wx(tx),wy(ty)+8,30,11);if(rnd()<.18&&roomFor(tx+1.6,ty+1.4))prop2(ROCK,wx(tx+1.6),wy(ty+1.4),22,11)};
+const roomFor=(tx,ty)=>!(tdist(tx,ty)<2.2||trailDist(tx,ty)<2||open2(tx,ty)||newDist(tx,ty)<2.4||clear.some(([a,b,r])=>Math.hypot(tx-a,ty-b)<r));
+for(const[a,b,c,d]of[...HALLS.slice(0,-1),...OL.HALLS]){const wall=(tx,ty)=>{if(vn(tx*.55+7,ty*.55)<.36||!roomFor(tx,ty))return;prop2(RUIN,wx(tx),wy(ty)+8,30,11);if(rnd()<.18&&roomFor(tx+1.6,ty+1.4))prop2(ROCK,wx(tx+1.6),wy(ty+1.4),22,11)};
   for(let x=a+.6;x<c;x+=1.55){wall(x,b+.2);wall(x,d-.2)}for(let y=b+1.6;y<d-1;y+=1.3){wall(a+.3,y);wall(c-.3,y)}}
 
 for(const[x,y]of[[42,100],[55,101]])prop2(TENT,wx(x),wy(y),34,12);
@@ -210,12 +242,14 @@ for(let y=TOWN.y0+1;y<TOWN.y1;y++)if(Math.abs(y-95)>2.5){tprop(FV,TOWN.x0,y,6,16
 for(const o of STONES)solid(o.x-8,o.y-9,16,9);
 
 /* minimap and world map images */
-const COLR=['#4a7a3e','#c2a670','#d3c6aa','#9a9c90','#335a36','#3a2f3c','#3e6a3a','#b9bbae'];
+const COLR=['#4a7a3e','#c2a670','#d3c6aa','#9a9c90','#335a36','#3a2f3c','#3e6a3a','#b9bbae','#6a9a48','#7a6f38'];
 const[MAPIMG,mx_]=mk(W*3,H*3);
-for(let y=0;y<H*3;y++)for(let x=0;x<W*3;x++)R(mx_,COLR[kindAt(x/3-.33,y/3-.33)],x,y,1,1);
+{const im=mx_.createImageData(W*3,H*3),out=new Uint32Array(im.data.buffer),rgb=COLR.map(c=>{const v=parseInt(c.slice(1),16);return(0xff000000|(v&255)<<16|v&0xff00|v>>16)>>>0});
+for(let y=0;y<H*3;y++)for(let x=0;x<W*3;x++)out[y*W*3+x]=rgb[kindAt(x/3-.33+I0,y/3-.33)];mx_.putImageData(im,0,0)}
 /* trees melt into soft groves; of everything else only buildings, fences and tents are worth showing */
-for(const list of GP.values())for(const p of list)if(p.tree)disc(mx_,unY(p.y/T)<38?'#2b4d30':'#3d6835',(p.x-X0)/T*3|0,(p.y-12)/T*3|0,3,3);
-for(const list of GP.values())for(const p of list){const x=(p.x-X0)/T*3|0,y=p.y/T*3|0;
+for(const list of GP.values())for(const p of list)if(p.tree)disc(mx_,unY(p.y/T)<38?'#2b4d30':p.img===OL.GOLD||p.img===OL.RUST?'#94602e':'#3d6835',(p.x-XL)/T*3|0,(p.y-12)/T*3|0,3,3);
+for(const list of GP.values())for(const p of list){const x=(p.x-XL)/T*3|0,y=p.y/T*3|0;
+  if(OL.SIGHTS.some(o=>o.img===p.img)){const w=p.img.width/T*2|0;R(mx_,'#2b1a22',x-(w>>1)-1,y-5,w+2,6);R(mx_,'#c3beba',x-(w>>1),y-4,w,4);continue}
   if(p.img===FH||p.img===FV)R(mx_,'#8a6238',x-1,y-2,3,3);
   else if(p.img===TENT)R(mx_,'#b5503c',x-3,y-5,6,5);
   else if(p.img.height>40&&!p.tree){const w=p.img.width/T*3|0;R(mx_,'#5a3526',x-(w>>1)-1,y-12,w+2,13);R(mx_,'#a8604a',x-(w>>1),y-11,w,11)}}
@@ -396,11 +430,11 @@ function spot(list,x,y,gap=GAP){const ok=(a,b)=>!blocked(a,b,10)&&!safeAt(a,b)&&
   return gap>40?spot(list,x,y,gap-24):[x,y]}
 function populate(){const list=[];
   for(const[id,D]of Object.entries(ELITES))if(!S.elites.includes(id))list.push(foe(id,D));
-  for(const[types,route]of PATROLS)types.forEach((t,i)=>{const e=newPatrol(t,route,i,types.length),room=q=>Math.min(1e4,...list.map(o=>Math.hypot(o.x-q.x,o.y-q.y)));
+  for(const[types,route]of[...PATROLS,...OL.PATROLS])types.forEach((t,i)=>{const e=newPatrol(t,route,i,types.length),room=q=>Math.min(1e4,...list.map(o=>Math.hypot(o.x-q.x,o.y-q.y)));
     if(room(e)<GAP){const k=e.route.reduce((b,q,j)=>room(q)>room(e.route[b])?j:b,0);e.x=e.hx=e.route[k].x;e.y=e.hy=e.route[k].y;e.wp=k<4?k+1:3;e.leg=k<4?1:-1}list.push(e)});
   for(const c of CHESTS)if(c.guard&&!S.chests.includes(c.id))c.guard.forEach((t,i)=>{const a=1.9+i*TAU/c.guard.length;const at=GUARD_AT[c.id+i];list.push(newEnemy(t,...(at?spot(list,wx(at[0])+8,wy(at[1])+8,80):spot(list,c.x+Math.cos(a)*72,c.y+Math.sin(a)*56,80)),c.id))});
-  for(const[t,x,y]of ROAM)list.push(newEnemy(t,...spot(list,wx(x)+8,wy(y)+8)));
-  for(const b of BREAK)list.push(newProp(...b));
+  for(const[t,x,y]of[...ROAM,...ROAM_])list.push(newEnemy(t,...spot(list,wx(x)+8,wy(y)+8)));
+  for(const b of[...BREAK,...OL.BREAK])list.push(newProp(...b));
   if(!S.fieldBoss)list.push(newBoss2('field',BOSS_AT.x,BOSS_AT.y));return list}
 const engaged=()=>F.enemies.reduce((n,o)=>n+(o.aggro&&!o.dead&&!o.boss2?1:0),0);
 const guarded=c=>!!c.guard&&F.enemies.some(e=>e.group===c.id&&!e.dead);
@@ -547,7 +581,7 @@ function openChest(c){
   if(c.common)c.cd=CACHE_T;else S.chests.push(c.id);const sq=S.quests.scout;if(sq&&sq.s==='active')sq.n=Math.max(sq.n,S.chests.length-(c.common?0:1))+1;save2();coins+=c.col;num(c.x,c.y-30,'+'+c.col+' MARKS','#ffd45e');
   for(const k of['potion','gpotion','glowcap','ironbark','relic','thornleaf','moonbloom','briarsteel','elderbark','hushsilver','lampsilk','mistpelt'])if(c[k]){inv[k]=(inv[k]||0)+c[k];num(c.x,c.y-20-Math.random()*20,'+'+c[k]+' '+ITEMS[k].name,'#fff3d6')}
   if(c.xp)gain(c.xp);sparks(c.x,c.y-10,26,['#ffd45e','#fff'],100);sfx.up();save()}
-const stoneNear=()=>STONES.find(o=>(o.id==='home'||S.elites.includes(o.id))&&Math.hypot(P.x-o.x,P.y-o.y)<24);
+const stoneNear=()=>STONES.find(o=>(awake(o)||o.wake)&&Math.hypot(P.x-o.x,P.y-o.y)<24);
 const tabletNear=()=>S.scholar==='active'&&TABLETS.find(o=>!S.tablets.includes(o.id)&&Math.hypot(P.x-o.x,P.y-o.y)<22);
 const hermitNear=()=>Math.hypot(P.x-HERMIT.x,P.y-HERMIT.y)<28,scholarNear=()=>Math.hypot(P.x-SCHOLAR.x,P.y-SCHOLAR.y)<28;
 function warpTo(o){menu=null;fade(()=>place(o.x,o.y+16,'down'))}
@@ -562,7 +596,7 @@ function f2Interact(){
   const n=folkNear();if(n){if(n.line)startTalk(n,[window.Hearth?.line(n)||n.line]);else talk2(n);return}
   if(hermitNear()){talkHermit();return}if(scholarNear()){talkScholar();return}
   const tb=tabletNear();if(tb){S.tablets.push(tb.id);save2();sfx.up();banner={s:'RUNE TABLET '+S.tablets.length+'/3',t:0,small:true,col:'#a8e6ff'};return}
-  const st=stoneNear();if(st){P.state='idle';if(st.id!=='home')warpTo(STONES[0]);else openMenu('f2way');return}
+  const st=stoneNear();if(st){P.state='idle';if(!awake(st)){S.stones.push(st.id);save2();save();sfx.up();sparks(st.x,st.y-30,30,['#7fe3f0','#fff'],90);banner={s:st.name+' IS AWAKE',t:0,small:true,col:'#7fe3f0'}}else if(st.id!=='home')warpTo(STONES[0]);else openMenu('f2way');return}
   const c=chestNear();if(c){openChest(c);return}
   const nd=nodeNear();if(nd){gather(nd);return}
 
@@ -580,7 +614,7 @@ function camTarget(x,y){
   if(x<-12000&&window.Floor3)return Floor3.cam(x,y);
   if(x<=-6200&&window.Depths)return Depths.cam(x,y);
   if(x<-4500)return[VW>=512?(AR.x0+AR.x1)/2-VW/2:clamp(x-VW/2,AR.x0-16,AR.x1+16-VW),VH>=420?160-VH/2:clamp(y-VH/2,AR.y0-48,AR.y1+56-VH)];
-  return[clamp(x-VW/2,X0,X0+MW-VW),clamp(y-VH/2,0,MH-VH)]}
+  return[clamp(x-VW/2,XL,XL+MW-VW),clamp(y-VH/2,0,MH-VH)]}
 function camSnap(){[cam.x,cam.y]=camTarget(P.x,P.y)}
 /* foes, their shots and their warnings. Its own function, because playing together keeps them going while one player has a menu open */
 function foesStep(dt){
@@ -624,7 +658,7 @@ function tiles(cx,cy){
   if(inDeep())window.Depths?.ground();
   else if(inHigh())high_()?.ground();
   else if(inArena()){for(let j=Math.max(0,Math.floor((cy-AR.y0)/T));j<Math.min(20,Math.ceil((cy+VH-AR.y0)/T));j++)for(let i=Math.max(0,Math.floor((cx-AR.x0)/T));i<Math.min(30,Math.ceil((cx+VW-AR.x0)/T));i++){g.drawImage(TILES[5][(i*7+j*3)%3],AR.x0+i*T,AR.y0+j*T);n++}}
-  else for(let j=Math.max(0,Math.floor(cy/T));j<=Math.min(H-1,Math.floor((cy+VH)/T));j++)for(let i=Math.max(0,Math.floor((cx-X0)/T));i<=Math.min(W-1,Math.floor((cx+VW-X0)/T));i++){
+  else for(let j=Math.max(0,Math.floor(cy/T));j<=Math.min(H-1,Math.floor((cy+VH)/T));j++)for(let i=Math.max(I0,Math.floor((cx-X0)/T));i<=Math.min(I1-1,Math.floor((cx+VW-X0)/T));i++){
     g.drawImage(groundTile(i,j),X0+i*T,j*T);n++}
   F.drawnTiles=n}
 function chestArt(c,open){const x=c.x,y=c.y,O='#2b1a22';shadow(x,y,10,3);R(g,O,x-10,y-12,21,13);R(g,'#8c5a32',x-9,y-11,19,11);R(g,'#f0b541',x-9,y-6,19,2);
@@ -712,8 +746,8 @@ function render2(){
     for(const n of[HERMIT,SCHOLAR])if(seen(n.x,n.y))list.push({y:n.y,d:()=>{shadow(n.x,n.y,6);const im=n.sprite.down[0];g.drawImage(n.sprite[n.dir||'down'][0],Math.round(n.x-im.width/2),Math.round(n.y-im.height+2));
       const mark=n===HERMIT?atStep('herbs','hermit'):atStep('ambush','scholar')||S.scholar==='none'||(S.scholar==='active'&&S.tablets.length>=3);if(mark)ctext(n===SCHOLAR&&S.scholar==='none'?'!':'?',n.x,n.y-36,'#ffd45e','#2b1a22',2)}});
     for(const o of TABLETS)if(S.scholar==='active'&&!S.tablets.includes(o.id)&&seen(o.x,o.y))list.push({y:o.y,d:()=>{shadow(o.x,o.y,9,3);R(g,'#2b1a22',o.x-7,o.y-18,15,18);R(g,'#8f9288',o.x-6,o.y-17,13,16);for(let i=0;i<3;i++)R(g,(time*3|0)%3===i?'#d8fff6':'#4fd0c0',o.x-4,o.y-14+i*4,9-i*2,2)}});
-    for(const o of STONES)if(seen(o.x,o.y))list.push({y:o.y,d:()=>{const lit=o.id==='home'||S.elites.includes(o.id);shadow(o.x,o.y,10,3);g.drawImage(WAY,Math.round(o.x-WAY.width/2),Math.round(o.y-WAY.height+1));
-      if(lit){g.globalAlpha=.25+Math.sin(time*2.5)*.1;disc(g,'#7fe3f0',o.x,o.y-33,9,9);g.globalAlpha=1}else ctext('DORMANT',o.x,o.y-48,'#c3beba')}});
+    for(const o of STONES)if(seen(o.x,o.y))list.push({y:o.y,d:()=>{const lit=awake(o);shadow(o.x,o.y,10,3);g.drawImage(WAY,Math.round(o.x-WAY.width/2),Math.round(o.y-WAY.height+1));
+      if(lit){g.globalAlpha=.25+Math.sin(time*2.5)*.1;disc(g,'#7fe3f0',o.x,o.y-33,9,9);g.globalAlpha=1}else ctext(o.wake?'ASLEEP':'DORMANT',o.x,o.y-48,'#c3beba')}});
     if(atStep('ambush','ambush'))for(const a of SITES)if(!S.ambush.includes(a.id)&&F.ambushLive!==a.id&&seen(a.x,a.y))ctext('?',a.x,a.y-14+Math.round(Math.sin(time*4)*2),'#ff8a7a','#2b1a22',2);
     if(seen(GATE.x,GATE.y))list.push({y:GATE.y,d:()=>arch(GATE.x,GATE.y,true,'#ffd45e')});
     if(seen(DOOR2.x,DOOR2.y))list.push({y:DOOR2.y,d:()=>{arch(DOOR2.x,DOOR2.y,doorReady(),'#ff5a7a');window.Seals?.sockets()}})}
@@ -734,7 +768,7 @@ function render2(){
     if(arena){if(close(ARENA_EXIT,30,-8))prompt2(S.floor2BossDefeated?K_+'LEAVE':'SEALED',ARENA_EXIT.x,ARENA_EXIT.y-52);if(S.floor2BossDefeated&&close(ARENA_STAIRS,32))prompt2(K_+'FLOOR 3',ARENA_STAIRS.x,ARENA_STAIRS.y+8)}
     else if(!deep){const n=folkNear(),c=chestNear(),nd=nodeNear();
       const st=stoneNear(),tb=tabletNear(),p_=hermitNear()?HERMIT:scholarNear()?SCHOLAR:null,door=doorNear();
-      if(door)prompt2('['+useKeyName()+'] ENTER',door.x,door.y+9);else if(n||p_){const q=n||p_;prompt2(K_+'TALK',q.x,q.y-48)}else if(tb)prompt2(K_+'READ',tb.x,tb.y-32);else if(st)prompt2(K_+(st.id==='home'?'WAYSTONE':'TO VILLAGE'),st.x,st.y-52);else if(c)prompt2(guarded(c)?'LOCKED':K_+'OPEN',c.x,c.y-36);else if(nd)prompt2(K_+'GATHER',nd.x,nd.y-28);
+      if(door)prompt2('['+useKeyName()+'] ENTER',door.x,door.y+9);else if(n||p_){const q=n||p_;prompt2(K_+'TALK',q.x,q.y-48)}else if(tb)prompt2(K_+'READ',tb.x,tb.y-32);else if(st)prompt2(K_+(!awake(st)?'WAKE THE STONE':st.id==='home'?'WAYSTONE':'TO VILLAGE'),st.x,st.y-52);else if(c)prompt2(guarded(c)?'LOCKED':K_+'OPEN',c.x,c.y-36);else if(nd)prompt2(K_+'GATHER',nd.x,nd.y-28);
       else if(close(BOARD2,30,6))prompt2(K_+'QUESTS',BOARD2.x,BOARD2.y-52);else if(close(GATE))prompt2(K_+'FLOOR 1',GATE.x,GATE.y+6);else if(close(DOOR2))prompt2(K_+(doorReady()?'ENTER':'EXAMINE'),DOOR2.x,DOOR2.y+6)}}
   window.Skills?.draw();window.Side?.draw();window.Wilds?.draw();window.Depths?.draw();window.Floor3?.draw();window.Returns?.draw();window.Labyrinth?.draw();window.Floor4?.draw();window.Floor5?.draw();window.Hollows?.draw();window.Guide?.draw();
   g.setTransform(1,0,0,1,0,0);Attacks.screenFlash();
@@ -750,13 +784,13 @@ function bossBar(){const b=F.enemies.find(e=>e.boss2&&e.aggro&&!e.dead);if(!b||P
 /* ---------- HUD, map, menus ---------- */
 const MARKS_={people:'#ffd45e',stone:'#7fe3f0',foe:'#ff5747',gate:'#c98af0',quest:'#a5e27a'};
 function mapView(x,y,w,h,big){if(inDeep())return window.Depths?.map(x,y,w,h);if(inHigh())return high_()?.map(x,y,w,h);g.drawImage(MAPIMG,x,y,w,h);window.Chart?.cover(2,x,y,w,h);if(inArena()||roomAt(P.x))return;const met=o=>!window.Chart||Chart.known(2,o.x,o.y);
-  const dot=(o,c,n)=>{const px=x+(o.x-X0)/MW*w,py=y+o.y/MH*h;R(g,'#2b1a22',px-n,py-n,n*2+1,n*2+1);R(g,c,px-n+1,py-n+1,n*2-1,n*2-1)};
+  const dot=(o,c,n)=>{const px=x+(o.x-XL)/MW*w,py=y+o.y/MH*h;R(g,'#2b1a22',px-n,py-n,n*2+1,n*2+1);R(g,c,px-n+1,py-n+1,n*2-1,n*2-1)};
   /* only what helps you decide where to go. Ordinary enemies are left out on purpose */
   const C=MARKS_,n=big?2:1;for(const o of[FOLK[2],HERMIT,SCHOLAR,...ROOMS.map(r=>r.door)])if(met(o))dot(o,C.people,n);if(met(GATE))dot(GATE,C.gate,2);if(met(DOOR2))dot(DOOR2,C.gate,2);
-  for(const o of STONES)if((o.id==='home'||S.elites.includes(o.id))&&met(o))dot(o,C.stone,n);
+  for(const o of STONES)if((awake(o)||o.wake&&big)&&met(o))dot(o,C.stone,n);
   if(big){for(const e of F.enemies)if(!e.dead&&(e.boss2||e.elite)&&met(e))dot(e,C.foe,e.boss2?3:2);
-    const t=window.Guide?.mode!=='off'&&window.Guide?.goal();if(t&&t.x>X0&&t.x<X0+MW)dot(t,C.quest,3);
-    const tag=(o,m)=>{if(m&&met(o))ctext(m,x+(o.x-X0)/MW*w,y+o.y/MH*h-10,'#ffd45e','#2b1a22')};for(const o of[FOLK[2],HERMIT,SCHOLAR])tag(o,mark(o)||(o===HERMIT?atStep('herbs','hermit')?'?':'':o!==SCHOLAR?'':S.scholar==='none'?'!':atStep('ambush','scholar')||S.scholar==='active'&&S.tablets.length>=3?'?':''));for(const r of ROOMS)tag(r.door,roomFolk(r).map(mark).find(v=>v))}
+    const t=window.Guide?.mode!=='off'&&window.Guide?.goal();if(t&&t.x>XL&&t.x<XL+MW)dot(t,C.quest,3);
+    const tag=(o,m)=>{if(m&&met(o))ctext(m,x+(o.x-XL)/MW*w,y+o.y/MH*h-10,'#ffd45e','#2b1a22')};for(const o of[FOLK[2],HERMIT,SCHOLAR])tag(o,mark(o)||(o===HERMIT?atStep('herbs','hermit')?'?':'':o!==SCHOLAR?'':S.scholar==='none'?'!':atStep('ambush','scholar')||S.scholar==='active'&&S.tablets.length>=3?'?':''));for(const r of ROOMS)tag(r.door,roomFolk(r).map(mark).find(v=>v))}
   dot(P,'#fff',big?3:2)}
 function hud2(){
   const lines=[];
@@ -775,10 +809,10 @@ function menu2(){
   if(menu==='map'&&inHigh())return high_()?.bigMap();
   if(menu==='f2cook')return window.Hearth?.kitchen();
   if(menu==='f2swap')return window.Camp?.swap();
-  if(menu==='map'){g.globalAlpha=.75;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;const h=VH-24,w=Math.round(h*W/H),x=(VW-w)/2|0,y=16;
+  if(menu==='map'){g.globalAlpha=.75;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;const h=Math.min(VH-24,Math.floor((VW-160)*H/W)),w=Math.round(h*W/H),x=(VW-w)/2|0,y=16;
     panel(x-4,y-4,w+8,h+8);mapView(x,y,w,h,true);ctext('FLOOR 2: OVERGROWN WOODS',VW/2,3,'#ffd45e','#2b1a22');
-    const name=(s,tx,ty)=>(!window.Chart||Chart.known(2,X0+mapX(tx)*T,mapY(ty)*T))&&ctext(s,x+w*mapX(tx)/W,y+h*mapY(ty)/H,'#fff8e7','#1c2a1c');
-    name('NORTH DEEP WOODS',69,3);name('WEST THICKET',15,37.5);name('EAST RUINS',80,37.5);name('MOSSBELL',48,54.6);name('SOUTH CAMP',66,102);
+    const name=(s,tx,ty)=>(!window.Chart||Chart.known(2,X0+mapX(tx)*T,mapY(ty)*T))&&ctext(s,x+w*(mapX(tx)-I0)/W,y+h*mapY(ty)/H,'#fff8e7','#1c2a1c');for(const n of OL.NAMES)name(...n);
+    name('NORTH DEEP WOODS',69,3);name('WEST THICKET',15,37.5);name('EAST RUINS',80,37.5);name('MOSSBELL',48,54.6);name('SOUTH CAMP',48,102);
     panel(x+w+6,y+2,68,104);
     [['#fff','YOU'],[MARKS_.quest,'YOUR QUEST'],[MARKS_.people,'PEOPLE'],[MARKS_.stone,'WAYSTONE'],[MARKS_.foe,'STRONG FOE'],[MARKS_.gate,'GATE']].forEach(([c,l],i)=>{const kx=x+w+12,ky=y+8+i*12;R(g,'#2b1a22',kx-1,ky-1,7,7);R(g,c,kx,ky,5,5);text(l,kx+10,ky,'#5a3526',null)});
     text('! NEW QUEST',x+w+12,y+80,'#b5503c',null);text('? TURN IN',x+w+12,y+88,'#b5503c',null);text('DARK: NOT SEEN',x+w+12,y+96,'#8a7661',null);
@@ -792,11 +826,11 @@ function menu2(){
       if(lv<2)text(lv?costText(HONE):costText(f.cost)+', '+f.col+' MARKS',x+16,ry+27,'#8a5a10',null);
       if(lv<2)button(x+228,ry+4,56,14,lv?'UPGRADE':'FORGE',()=>lv?hone(k):forge(k))});
     button(x+10,y+125,138,15,'YOUR ARMOR',()=>openMenu('armory'));button(x+152,y+125,138,15,'YOUR WEAPONS',()=>openMenu('weapons'));ctext(note||(window.Floor3?.known?'HUSHSILVER WORK: SEE YOUR ARMOR AND YOUR WEAPONS':'MATERIALS SHOW: HELD / NEEDED'),VW/2,y+147,'#b5503c',null);return}
-  if(menu==='f2way'){const[x,y]=frameMenu('WAYSTONE',220,(window.Floor4?.known?158:136)+(window.Floor5?.known?22:0));const open=STONES.slice(1).filter(o=>S.elites.includes(o.id));
+  if(menu==='f2way'){const open=STONES.slice(1).filter(awake),up=[window.Floor3,window.Floor4,window.Floor5].filter(o=>o?.known).length+(window.Returns?1:0),all=open.length+up,[x,y]=frameMenu('WAYSTONE',220,46+all*22);
     open.forEach((o,i)=>button(x+20,y+30+i*22,180,17,o.name,()=>warpTo(o)));
     let n=open.length;if(window.Floor3?.known)button(x+20,y+30+n++*22,180,17,'LANTERN CAMP, FLOOR 3',()=>{menu=null;fade(Floor3.wake)});if(window.Floor4?.known)button(x+20,y+30+n++*22,180,17,'THE FIRST LANDING, FLOOR 4',()=>{menu=null;fade(Floor4.wake)});if(window.Floor5?.known)button(x+20,y+30+n++*22,180,17,'LAMPLIGHT YARD, FLOOR 5',()=>{menu=null;fade(Floor5.wake)});
     if(window.Returns)button(x+20,y+30+n++*22,180,17,'FIRSTLIGHT, FLOOR 1',Returns.down);
-    if(!open.length)ctext('OTHER STONES WAKE WHEN THEIR KEEPERS FALL',VW/2,y+(window.Floor4?.known?144:122)+(window.Floor5?.known?22:0),'#8a5a10',null);return}
+    if(!open.length)ctext('OTHER STONES SLEEP OUT IN THE WOODS',VW/2,y+34+all*22,'#8a5a10',null);return}
   const high=inHigh(),[x,y]=frameMenu(high?'TRAINING POST':'QUEST BOARD',300,186);if(high)F.tab=2;      // the post in Lantern Camp only trains
   else['HUNTS','STORY','TRAINING'].forEach((t,i)=>button(x+10+i*94,y+27,92,13,t,()=>{F.tab=i;note=''},(F.tab||0)===i));
   if(F.tab===1){Object.entries(STORY).forEach(([id,Q],i)=>{const ry=y+43+i*42,q=stOf(id),st=Q.steps[q.step];R(g,'#e3c48a',x+10,ry,280,39);
@@ -826,7 +860,7 @@ blocked=function(x,y,r){
   if(x<-12000)return!window.Floor3||Floor3.blocked(x,y,r);
   if(x<=-6200)return!window.Depths||Depths.blocked(x,y,r);
   if(x<-4500)return x-r<AR.x0||x+r>AR.x1||y-r<AR.y0+4||y+r*.5>AR.y1-2;
-  if(x-r<X0+14||x+r>X0+MW-14||y-r<14||y+r*.5>MH-10)return true;
+  if(x-r<XL+14||x+r>XL+MW-14||y-r<14||y+r*.5>MH-10)return true;
   const i=Math.floor(x/CELL),j=Math.floor(y/CELL),l=GS.get(ck(i,j));
   if(F.on&&F.enemies.some(e=>e.prop==='crate'&&!e.dead&&x+r>e.x-7&&x-r<e.x+7&&y+r*.6>e.y-9&&y-r*.6<e.y))return true;
   return!!l&&l.some(s=>x+r>s.x&&x-r<s.x+s.w&&y+r*.6>s.y&&y-r*.6<s.y+s.h)};
@@ -865,13 +899,13 @@ wipe=function(){leave();F.fade=null;base.wipe();S=blank();save2()};
 
 /* handle used by save.js (and handy in the console) */
 const spot_=(x,y)=>({x:Math.round(x),y:Math.round(y)});
-window.floor2={guard:()=>F.on?armorBonus():0,gather,nodeArt,door2:DOOR2,bossAt:BOSS_AT,eliteAt:id=>({x:wx(ELITES[id].t[0])+8,y:wy(ELITES[id].t[1])+8}),STORY,BOARD_LIST,BOARD2,state:F,save:()=>S,chests:CHESTS,nodes:NODES,folk:FOLK,smith:SMITH,size:{w:MW,h:MH,x0:X0},mapX,mapY,enter,safeAt,paths:PATHS2,patrols:PATROLS,stones:STONES,sites:SITES,tablets:TABLETS,hermit:HERMIT,scholar:SCHOLAR,bump,
+window.floor2={guard:()=>F.on?armorBonus():0,gather,nodeArt,door2:DOOR2,bossAt:BOSS_AT,eliteAt:id=>({x:wx(ELITES[id].t[0])+8,y:wy(ELITES[id].t[1])+8}),STORY,BOARD_LIST,BOARD2,state:F,save:()=>S,chests:CHESTS,nodes:NODES,folk:FOLK,smith:SMITH,size:{w:MW,h:MH,x0:X0,left:XL},awake,roads:ROADS,halls:ALLH,mapX,mapY,enter,safeAt,paths:PATHS2,patrols:PATROLS,stones:STONES,sites:SITES,tablets:TABLETS,hermit:HERMIT,scholar:SCHOLAR,bump,
   /* used by side.js: open up a spot, add a safe area (design tiles), add a solid */
   clearing(x,y,r){const gone=(m,far)=>{for(let i=Math.floor((x-r)/CELL)-1;i<=Math.floor((x+r)/CELL)+1;i++)for(let j=Math.floor((y-r)/CELL)-1;j<=Math.floor((y+r)/CELL)+1;j++){const l=m.get(ck(i,j));if(l)m.set(ck(i,j),l.filter(far))}};
     gone(GP,p=>!(p.tree||p.img===RUIN||p.img===ROCK)||Math.hypot(p.x-x,p.y-y)>=r);gone(GS,s=>!['12,9','30,11','22,11'].includes(s.w+','+s.h)||Math.hypot(s.x+s.w/2-x,s.y+s.h-y)>=r)},
   addSafe(x,y,w,h,name){SAFE.push({x,y,w,h,name})},solid,
   refresh(){if(F.on)setVit(maxBonus(),true)},rooms:ROOMS,walkers:WALKERS,town:TOWN,useDoor,leave,
-  load(d){S={...blank(),...d};save2()},
+  load(d){S={...blank(),...d};if(!Array.isArray(S.stones))S.stones=[];save2()},
   goto(x,y){if(!F.on)enter();if(x<-4500&&x>-8000&&!(x<=-6200&&window.Depths?.safe(x,y)))[x,y]=[GATE.x,GATE.y-20];place(x,y,'down');F.area=areaName()},
   canDoor:()=>F.on&&!!(exitNear()||(!roomAt(P.x)&&doorNear())),
   where:()=>({zone:areaName(),interior:roomAt(P.x)?.id||null}),

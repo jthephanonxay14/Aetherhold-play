@@ -5,8 +5,8 @@
    A place counts as seen within SIGHT tiles. One bit per square of N x N tiles. */
 window.Chart=(function(){
 const N=5,SIGHT=12,LEAST=44,DARK='#16211f',f2=window.floor2;
-const F={1:{x0:OUT.x0,y0:-EXT,W:MCOLS,H:MROWS},2:{x0:-3500,y0:0,W:130,H:152}};
-for(const k in F){const f=F[k];f.nx=Math.ceil(f.W/N);f.ny=Math.ceil(f.H/N);[f.im,f.c]=mk(f.nx,f.ny)}
+const F={1:{x0:OUT.x0,y0:-EXT,W:MCOLS,H:MROWS},2:{x0:f2.size.left,y0:0,W:f2.size.w/T,H:f2.size.h/T,n:7}};      // n: tiles per square, where it is not N
+for(const k in F){const f=F[k];f.n=f.n||N;f.nx=Math.ceil(f.W/f.n);f.ny=Math.ceil(f.H/f.n);[f.im,f.c]=mk(f.nx,f.ny)}
 let wait=0,small=false,view=null;
 const blank=f=>f.rows=Array(f.ny).fill(0),bit=(f,i,j)=>i>=0&&j>=0&&i<f.nx&&j<f.ny&&!!(f.rows[j]>>>i&1);
 const paint=f=>{f.c.clearRect(0,0,f.nx,f.ny);for(let j=0;j<f.ny;j++)for(let i=0;i<f.nx;i++)if(!bit(f,i,j))R(f.c,DARK,i,j)};
@@ -16,11 +16,11 @@ const all=f=>{f.rows=f.rows.map(()=>f.nx>31?-1:2**f.nx-1|0);paint(f)};
 /* which of the two floors is around you, or 0 */
 const on=()=>!f2.state.on?P.x<1500?1:0:P.x>-4500?2:0;
 function look(){const k=on();if(!k)return;const f=F[k],tx=(P.x-f.x0)/T,ty=(P.y-f.y0)/T;let n=0;
-  for(let j=0;j<f.ny;j++)for(let i=0;i<f.nx;i++)if(!bit(f,i,j)&&Math.hypot((i+.5)*N-tx,(j+.5)*N-ty)<SIGHT){f.rows[j]|=1<<i;n++}if(n)paint(f)}
+  for(let j=0;j<f.ny;j++)for(let i=0;i<f.nx;i++)if(!bit(f,i,j)&&Math.hypot((i+.5)*f.n-tx,(j+.5)*f.n-ty)<SIGHT){f.rows[j]|=1<<i;n++}if(n)paint(f)}
 const base={update};update=function(dt){base.update(dt);if((wait-=dt)<=0){wait=.25;look()}};
-const known=(k,x,y)=>bit(F[k],Math.floor((x-F[k].x0)/T/N),Math.floor((y-F[k].y0)/T/N));
+const known=(k,x,y)=>bit(F[k],Math.floor((x-F[k].x0)/T/F[k].n),Math.floor((y-F[k].y0)/T/F[k].n));
 /* darkness over what you have not seen, on a map picture of w x h */
-function cover(k,x,y,w,h){const f=F[k];g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.drawImage(f.im,x,y,f.nx*N/f.W*w,f.ny*N/f.H*h);g.restore()}
+function cover(k,x,y,w,h){const f=F[k];g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.drawImage(f.im,x,y,f.nx*f.n/f.W*w,f.ny*f.n/f.H*h);g.restore()}
 
 /* ---------- the small map ---------- */
 /* the square around everything seen, in tiles. It moves there softly */
@@ -34,13 +34,15 @@ function draw(x,y,n,whole){
   if(!f2.state.on&&inKeep()&&window.Watch){Watch.mini(x,y,n);return}
   const k=!f2.state.on?1:P.x>-6200||P.x<=-8000&&P.x>-12000?2:0,o=!k&&outside();
   if(!k&&!o){R(g,DARK,x,y,n,n);whole(x,y,n,n);return}
-  const c=k?null:o.chart(),f=k?F[k]:c,[a,b,s]=k?fit(k,f.W,f.H,N,f.rows,f.nx):fit(o,c.W,c.H,c.n,c.rows,c.nx),z=n/s;
+  const c=k?null:o.chart(),f=k?F[k]:c,[a,b,s]=k?fit(k,f.W,f.H,f.n,f.rows,f.nx):fit(o,c.W,c.H,c.n,c.rows,c.nx),z=n/s;
   g.save();g.beginPath();g.rect(x,y,n,n);g.clip();R(g,DARK,x,y,n,n);small=true;const X=x-a*z,Y=y-b*z,w=f.W*z,h=f.H*z;
   try{if(k===1){g.drawImage(MINI,X,Y,w,h);cover(1,X,Y,w,h);mapDots(X,Y,z,false);friends(X,Y,z)}else whole(X,Y,w,h)}finally{small=false;g.restore()}}
 
 function load(d,old){start();view=null;
-  for(const k of[1,2]){const l=d?.['f'+k],f=F[k];if(Array.isArray(l)){f.rows=f.rows.map((r,j)=>r|(Number.isInteger(l[j])?l[j]:0));paint(f)}
+  for(const k of[1,2]){let l=d?.['f'+k];const f=F[k];
+    if(k===2&&Array.isArray(l)&&!d.wide){const o=Array(f.ny).fill(0);l.forEach((r,j)=>{if(Number.isInteger(r))for(let i=0;i<26;i++)if(r>>>i&1)o[Math.floor((j*5+2.5)/f.n)]|=1<<Math.floor((i*5+2.5+Outland.ADD.left)/f.n)});l=o}      /* from before Floor 2 grew */
+    if(Array.isArray(l)){f.rows=f.rows.map((r,j)=>r|(Number.isInteger(l[j])?l[j]:0));paint(f)}
     else if(old&&(old.floor2?.floor2BossDefeated||k===1&&old.main?.floor1BossDefeated))all(f)}}      // a save from before this map: whoever has beaten the floor knows it
 start();
-return{draw,cover,known,load,reset:()=>load(null),save:()=>({f1:F[1].rows.map(v=>v>>>0),f2:F[2].rows.map(v=>v>>>0)}),get small(){return small},look};
+return{draw,cover,known,load,reset:()=>load(null),save:()=>({f1:F[1].rows.map(v=>v>>>0),f2:F[2].rows.map(v=>v>>>0),wide:1}),get small(){return small},look};
 })();

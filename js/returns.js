@@ -7,7 +7,7 @@ window.Returns=(function(){
 const f2=window.floor2,O='#2b1a22',X2=f2.size.x0,at2=(x,y)=>({x:X2+x*T,y:y*T});
 const blank=()=>({hunts:[],chests:[],seen:[]});
 let S=blank(),spotted=null;                                           // spotted: where the Floor 1 beast is today
-const on1=()=>!f2.state.on&&!inRoom(),on2=()=>f2.state.on&&P.x<-1000&&P.x>-3520;
+const on1=()=>!f2.state.on&&!inRoom(),on2=()=>f2.state.on&&P.x<-1000&&P.x>-4500;
 const near=(o,r)=>Math.hypot(P.x-o.x,P.y-o.y)<r,tell=(s,col='#ffd45e')=>{banner={s,t:-.6,small:true,col}};
 const open=()=>!!window.Floor3?.known,done=id=>S.hunts.includes(id);
 function reward(marks,xp,items){coins+=marks;num(P.x,P.y-42,'+'+marks+' MARKS','#ffd45e');Object.entries(items).forEach(([k,n],i)=>{inv[k]=(inv[k]||0)+n;num(P.x,P.y+8+i*9,'+'+n+' '+ITEMS[k].name,'#fff3d6')});sfx.up();if(xp)gain(xp);save()}

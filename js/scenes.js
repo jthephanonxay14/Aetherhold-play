@@ -17,7 +17,7 @@ function play(list,done){
   if(steps||!list.length)return false;
   steps=list;end=done||null;i=0;dialog=STAND_IN;P.state='idle';P.buffer=0;P.kx=P.ky=0;begin_();return true}
 function aimCam(x,y){let cx=x-VW/2,cy=y-VH/2;const f=window.floor2;
-  if(f?.state.on&&x>-4500){cx=clamp(cx,f.size.x0,f.size.x0+f.size.w-VW);cy=clamp(cy,0,f.size.h-VH)}return[cx,cy]}
+  if(f?.state.on&&x>-4500){cx=clamp(cx,f.size.left,f.size.left+f.size.w-VW);cy=clamp(cy,0,f.size.h-VH)}return[cx,cy]}
 function advance(){const s=cur();if(!s||!s.say)return;if(typed<s.say[1].length)typed=s.say[1].length;else{sfx.talk();next()}}
 
 const base={update,press,drawHUD,openMenu};
