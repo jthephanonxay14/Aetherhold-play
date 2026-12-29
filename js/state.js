@@ -54,7 +54,14 @@ const FONT={A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"11010
 FONT["["]="1110101011";FONT["]"]="1101010111";
 const gw=ch=>(FONT[ch]||FONT['?']).length/5;
 const tw=s=>[...s.toUpperCase()].reduce((a,c)=>a+gw(c)+1,-1);
+/* on the screen every line of text is painted once and then kept as a picture. Letters were half the drawing time of a frame when each pixel was drawn on its own */
+const LINES_=new Map();
 function text(s,x,y,col='#fff8e7',sh='#2a1b1f',sc=1,ctx=g){
+  if(ctx===g){s=''+s;if(!s)return;const k=s+'|'+col+'|'+sh+'|'+sc;let c=LINES_.get(k);
+    if(!c){const[a,b]=mk(tw(s)*sc+2,5*sc+2);glyphs(s,0,0,col,sh,sc,b);c=a;if(LINES_.size>500)LINES_.delete(LINES_.keys().next().value);LINES_.set(k,c)}
+    g.drawImage(c,Math.round(x),Math.round(y));return}
+  glyphs(s,x,y,col,sh,sc,ctx)}
+function glyphs(s,x,y,col,sh,sc,ctx){
   for(const pass of sh?[[1,sh],[0,col]]:[[0,col]]){
     let cx=Math.round(x); ctx.fillStyle=pass[1];
     for(const ch of s.toUpperCase()){const b=FONT[ch]||FONT['?'],w=b.length/5;
@@ -64,9 +71,9 @@ function text(s,x,y,col='#fff8e7',sh='#2a1b1f',sc=1,ctx=g){
 }
 const ctext=(s,x,y,c,sh,sc=1)=>text(s,x-tw(s)*sc/2,y,c,sh,sc);
 /* ================= audio ================= */
-let AC=null;
+let AC=null,volume=1;      // 0 to 1, from the slider in Pause and Settings
 function beep(f,d=.08,type='square',vol=.04,slide=0){
-  if(!AC||muted)return;const t=AC.currentTime,o=AC.createOscillator(),v=AC.createGain();
+  if(!AC||muted||volume<=0)return;vol=Math.max(.0011,vol*volume);const t=AC.currentTime,o=AC.createOscillator(),v=AC.createGain();
   o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);
   v.gain.setValueAtTime(vol,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(AC.destination);o.start(t);o.stop(t+d);
 }

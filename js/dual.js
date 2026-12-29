@@ -11,7 +11,7 @@ const ONE=CFG.combo,TWO=[
   {w:.07,a:.09,r:.17,dmg:14,kb:110,reach:28,arc:1.35,lunge:50},
   {w:.10,a:.10,r:.20,dmg:18,kb:140,reach:30,arc:1.5,lunge:70},
   {w:.13,a:.10,r:.30,dmg:26,kb:270,reach:38,arc:.6,lunge:130}];
-const duel=location.hash==='#dual',trial=duel||/^#(floor3|labyrinth|home|floor4|underfall|crossbows|orbit|ribbon)$/.test(location.hash);      // #floor3 is a look at Floor 3, see startTrial there
+const duel=location.hash==='#dual',trial=duel||/^#(floor3|labyrinth|home|floor4|underfall|floor5|belltower|crossbows|orbit|ribbon|silk|drill)$/.test(location.hash);      // #floor3 is a look at Floor 3, see startTrial there
 if(trial)Storage.prototype.setItem=Storage.prototype.removeItem=Storage.prototype.clear=()=>{};      // the real save cannot be touched, not even by NEW GAME
 let S={open:false,on:false},act=null,ready=0,cuts=[];
 /* two different swords, always. Equip holds which one is in which hand */
@@ -53,7 +53,7 @@ const RUN={
 function cast(id,a){act={id,n:0};P.state='dual';P.t=0;P.aim=a;P.dir=face(a);P.buffer=0;sfx.charge()}
 
 /* ---------- drawing ---------- */
-const STEEL={mistsaber:['#a9f0ea','#4fc8bc'],streamsword:['#9fd8ff','#4a90d8'],edge:['#ffc4d6','#ff5f98'],fang:['#ff8a6a','#ffd0b8'],ironleaf:['#a8ec8c','#e0ffd0'],starter:['#d3e6f4','#fff']},steel=id=>STEEL[id]||STEEL.starter;
+const STEEL={mistsaber:['#a9f0ea','#4fc8bc'],streamsword:['#9fd8ff','#4a90d8'],dusksword:['#d0c4ff','#8a72e0'],edge:['#ffc4d6','#ff5f98'],fang:['#ff8a6a','#ffd0b8'],ironleaf:['#a8ec8c','#e0ffd0'],starter:['#d3e6f4','#fff']},steel=id=>STEEL[id]||STEEL.starter;
 /* one blade from the hand at x, y. pal: [steel, edge] */
 function blade(x,y,a,pal,glow){const c=Math.cos(a),s=Math.sin(a);
   if(glow){g.globalAlpha=.35;for(let i=3;i<13;i+=2)R(g,glow,x+c*i-1,y+s*i-1,4,4);g.globalAlpha=1}
@@ -120,7 +120,7 @@ function fx(){
     for(let i=-n;i<=-n+2*n*head;i+=2){const w=Math.max(1,Math.round((1-Math.abs(i)/n)*4*(1-k)));R(g,'#fff',q.x+c*i-w/2,q.y+s*i-w/2,w,w)}}
   g.globalAlpha=1}
 /* crossed swords, for the hotbar and the skills menu */
-function icon_(x,y){const c_=id=>({mistsaber:'#3fb8ac',streamsword:'#3f8fd0',edge:'#e0588a',fang:'#d9533f',ironleaf:'#5fae4a'}[id]||'#7fa8c4');for(const[f,c,h]of[[-1,c_(Equip.second()),'#c98a2a'],[1,c_(Equip.weaponId()),'#c98a2a']]){for(let i=0;i<11;i++)R(g,c,x+f*(i-5)-1,y+4-i,2,2);R(g,h,x-f*5-1,y+1,2,2);R(g,h,x-f*2-1,y+4,2,2);R(g,'#6b3f2a',x-f*6-1,y+5,2,2)}}
+function icon_(x,y){const c_=id=>({mistsaber:'#3fb8ac',streamsword:'#3f8fd0',dusksword:'#7a62d0',edge:'#e0588a',fang:'#d9533f',ironleaf:'#5fae4a'}[id]||'#7fa8c4');for(const[f,c,h]of[[-1,c_(Equip.second()),'#c98a2a'],[1,c_(Equip.weaponId()),'#c98a2a']]){for(let i=0;i<11;i++)R(g,c,x+f*(i-5)-1,y+4-i,2,2);R(g,h,x-f*5-1,y+1,2,2);R(g,h,x-f*2-1,y+4,2,2);R(g,'#6b3f2a',x-f*6-1,y+5,2,2)}}
 
 /* ---------- hooks ---------- */
 updatePlayer=function(dt){

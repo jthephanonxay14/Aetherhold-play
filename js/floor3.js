@@ -6,7 +6,7 @@
 window.Floor3=(function(){
 const f2=window.floor2,X0=-20000,W=120,H=170,O='#2b1a22',CELL=8,GW=W*T/CELL,GH=H*T/CELL;
 const px=x=>X0+x*T,at=(x,y)=>({x:px(x),y:y*T}),near=(o,r)=>Math.hypot(P.x-o.x,P.y-o.y)<r,mix=(a,b,k)=>a+(b-a)*k;
-const inside=()=>f2.state.on&&P.x<-12000&&P.x>-50000,outdoors=()=>inside()&&P.x>-30000;      // inside: anywhere on Floor 3. outdoors: not in the labyrinth (labyrinth.js)
+const inside=()=>f2.state.on&&P.x<-12000&&P.x>-50000,outdoors=()=>inside()&&P.x>-21000;      // inside: anywhere on Floor 3. outdoors: not in the labyrinth (labyrinth.js)
 const say=(s,col='#ffd45e')=>{banner={s,t:0,small:true,col}};
 const blank=()=>({boss:false,elites:[],stones:[],seen:[],map:[]});
 let S=blank();
@@ -144,6 +144,7 @@ function build(){
     TREES.push(tree(x,y,hsh(i,j)))}
   /* a few stand free inside the wider places: you walk around them */
   for(const[x,y]of[[92,148],[21,111],[101,99],[90,97],[109,109],[26,96],[19,89],[51,115],[59,43.5],[70.5,40],[25,30.5],[35,22],[94,29.5],[104,22]]){const p=at(x,y);if(read(G,p.x,p.y)<-1.2){TREES.push(tree(p.x,p.y,hsh(x|0,y|0)));solid(p.x-21,p.y-15,42,15)}}
+  if(window.Hollows){const p=Hollows.trunk;TREES.push(tree(p.x,p.y,.5));solid(p.x-21,p.y-15,42,15)}      // the one that is not only a trunk, see hollows.js
   for(const t of TREES)put(GP,t.x,t.y,t);
   /* undergrowth: only for looks */
   for(let j=0;j<H;j+=2)for(let i=0;i<W;i+=2){const x=px(i+hsh(i,j+7)*2),y=(j+hsh(i+7,j)*2)*T,e=read(G,x,y),k=hsh(i+3,j+11);if(e>1.3||e<-9||ridge((x-X0)/T,y/T)>-.6||read(C,x,y)<1.3||!clearOf(x,y,26))continue;
@@ -249,7 +250,7 @@ function arrive(){f2.state.enemies=f2.state.enemies.filter(e=>!e.f3);fallen=0;ga
 /* ---------- travel and things to use ---------- */
 const enter=()=>{f2.place(px(60),160*T,'up');f2.state.area=name_();banner={s:'FLOOR 3: THE HUSHWOOD',t:-1,small:true,col:'#a8e6ff'};save()};
 const wake=()=>{if(!f2.state.on)f2.enter();f2.place(STONES[0].x,STONES[0].y+16,'down')};
-const warp=o=>{if(o.id==='first')return Returns.down();menu=null;f2.fade(()=>o.id==='village'?f2.goto(o.x,o.y):f2.place(o.x,o.y+16,'down'))};
+const warp=o=>{if(o.id==='first')return Returns.down();menu=null;if(o.id==='landing')return f2.fade(Floor4.wake);if(o.id==='yard')return f2.fade(Floor5.wake);f2.fade(()=>o.id==='village'?f2.goto(o.x,o.y):f2.place(o.x,o.y+16,'down'))};
 let gate=1,fallen=0,thick=-1,area='',wait=0;
 function spot(){
   const c_=Errands.spot()||Camp.spot();if(c_)return c_;
@@ -262,7 +263,7 @@ function spot(){
   return null}
 
 /* ---------- goals: a place to reach, never a chest ---------- */
-const quests=()=>[...main(),...Errands.quests()];
+const quests=()=>window.Hollows?.inside()?Hollows.quests():[...main(),...Errands.quests(),...window.Hollows?.outer(3)||[]];
 function main(){const s=S.boss;if(s&&S.seen.includes('door')||Labyrinth.inside())return Labyrinth.quests();return[s?{id:'f3:door',name:'THE LABYRINTH DOOR',note:'FIND IT NORTH OF THE PASS',row:'FIND THE DOOR',to:()=>P.y>45*T?at(64,45):{x:DOOR.x,y:DOOR.y+14}}
   :{id:'f3:pass',name:'THE GREYSPINE PASS',note:near(HOME,260)?'DEFEAT MOSSJAW':'FIND THE WAY NORTH',to:()=>f2.state.enemies.find(e=>e.boss2==='warden'&&!e.dead)||HOME}]}
 const rows=()=>quests().filter(q=>!q.still).map(q=>[q.row||'FIND THE PASS','',false,q.id]);
@@ -368,8 +369,8 @@ function bigMap(){buttons=[];const h=VH-24,w=Math.round(h*W/H),x=(VW-w)/2|0,y=16
   panel(x+w+6,y+2,68,80);[['#fff','YOU'],['#a5e27a','YOUR GOAL'],['#7fe3f0','WAYSTONE'],['#ff5747','STRONG FOE'],['#c98af0','STAIRS, DOOR']].forEach(([c,l],i)=>{const a=x+w+12,b=y+8+i*12;R(g,O,a-1,b-1,7,7);R(g,c,a,b,5,5);text(l,a+10,b,'#5a3526',null)});text('DARK: NOT SEEN',x+w+12,y+70,'#8a7661',null);
   button(x+w+12,y+h-16,50,13,'CLOSE',()=>openMenu('map'))}
 drawMenu=function(){if(menu!=='f3way')return base.drawMenu();
-  buttons=[];const list=[...STONES.filter(awake),{id:'village',name:'MOSSBELL, FLOOR 2',x:f2.stones[0].x,y:f2.stones[0].y+16},{id:'first',name:'FIRSTLIGHT, FLOOR 1',x:0,y:0},...(window.Floor4?.known?[{id:'landing',name:'THE FIRST LANDING, FLOOR 4',x:0,y:0}]:[])],[x,y]=frameMenu('WAYSTONE',220,window.Floor4?.known?166:146);
-  list.forEach((o,i)=>{const on=near(o,30);button(x+20,y+30+i*20,180,16,on?o.name+' - YOU ARE HERE':o.name,()=>{if(!on)warp(o)})});ctext('LANTERN CAMP HAS A FORGE, A SHOP AND A FIRE',VW/2,y+(window.Floor4?.known?154:134),'#8a5a10',null)};
+  buttons=[];const list=[...STONES.filter(awake),{id:'village',name:'MOSSBELL, FLOOR 2',x:f2.stones[0].x,y:f2.stones[0].y+16},{id:'first',name:'FIRSTLIGHT, FLOOR 1',x:0,y:0},...(window.Floor4?.known?[{id:'landing',name:'THE FIRST LANDING, FLOOR 4',x:0,y:0}]:[]),...(window.Floor5?.known?[{id:'yard',name:'LAMPLIGHT YARD, FLOOR 5',x:0,y:0}]:[])],[x,y]=frameMenu('WAYSTONE',220,46+list.length*20);
+  list.forEach((o,i)=>{const on=near(o,30);button(x+20,y+30+i*20,180,16,on?o.name+' - YOU ARE HERE':o.name,()=>{if(!on)warp(o)})});ctext('LANTERN CAMP HAS A FORGE, A SHOP AND A FIRE',VW/2,y+34+list.length*20,'#8a5a10',null)};
 
 /* ---------- save: one optional block, every field with a default ---------- */
 const words=(v,ok)=>Array.isArray(v)?[...new Set(v.filter(ok))]:[];

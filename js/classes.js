@@ -8,22 +8,23 @@ const O='#2b1a22',f2=window.floor2;
 const BOW={min:.13,full:.7,recover:.2,walk:.5,tap:10,max:34,kbTap:70,kbMax:190,speedTap:270,speedMax:400,rangeTap:115,rangeMax:165};
 const STAFF={cast:.2,recover:.32,walk:.55,dmg:15,r:20,speed:230,range:135,kb:80};
 const MACE={dmg:.8,heal:.01,last:.02};           // share of the sword's combo damage; share of max HP healed by a swing that lands, and by the third one
+const BOLD={swordsman:1.3,healer:1.35};          // swings against bosses and named foes: whoever has to stand that close should not be the slowest
 const LIST={
-  swordsman:{name:'SWORDSMAN',weapon:'SWORD',hurt:1,lines:['UP CLOSE. A THREE-HIT COMBO,','DASHES AND WIDE SWEEPS.'],note:'HITS HARDEST UP CLOSE'},
+  swordsman:{name:'SWORDSMAN',weapon:'SWORD',hurt:.9,lines:['UP CLOSE. A THREE-HIT COMBO,','DASHES AND WIDE SWEEPS.'],note:'TAKES 10% LESS DAMAGE'},
   archer:{name:'ARCHER',weapon:'BOW',hurt:1.15,lines:['FROM AFAR. HOLD ATTACK TO DRAW,','LET GO TO SHOOT.'],note:'TAKES 15% MORE DAMAGE'},
   mage:{name:'MAGE',weapon:'STAFF',hurt:1.2,lines:['HOLD ATTACK TO THROW ORBS THAT','BURST. SPELLS HIT WHOLE GROUPS.'],note:'TAKES 20% MORE DAMAGE'},
   healer:{name:'HEALER',weapon:'MACE',hurt:1,lines:['UP CLOSE. EVERY SWING THAT HITS','HEALS YOU. SHIELDS AND CIRCLES.'],note:'SWINGS HIT 20% LIGHTER'}};
 /* weapon colours: handle, its bands, and the glowing part */
-const LOOK={starterbow:['#a8713f','#d9b27c'],reedbow:['#5d8f3e','#c8f0a0'],tuskbow:['#7a3f2c','#fff3d6'],thornbow:['#5a3468','#ff8ab0'],mistbow:['#7f98ab','#7fe8dc'],heronbow:['#5f7f9c','#ffffff'],
-  starterstaff:['#a8713f','#d9b27c','#6fb8e8'],mossstaff:['#6b5a34','#a8ec8c','#8fe06a'],tuskstaff:['#7a3f2c','#fff3d6','#ff8a4a'],thornstaff:['#4a3468','#ff8ab0','#ff9ad0'],lampstaff:['#6f889b','#dff2fa','#ffc25a'],glassstaff:['#2f6f80','#a9e8e4','#6fd0f0'],
-  startermace:['#a8713f','#d9b27c','#6fb8e8'],bellmace:['#8a5230','#ffe9a0','#ffd45e'],tuskmace:['#5a4038','#fff3d6','#ff8a4a'],thornmace:['#4f6b3a','#a8ec8c','#ff7ab8'],watchmace:['#6f889b','#dff2fa','#7fe8dc'],lilymace:['#3f7a52','#c8f0a0','#ffd45e']};
+const LOOK={starterbow:['#a8713f','#d9b27c'],reedbow:['#5d8f3e','#c8f0a0'],tuskbow:['#7a3f2c','#fff3d6'],thornbow:['#5a3468','#ff8ab0'],mistbow:['#7f98ab','#7fe8dc'],heronbow:['#5f7f9c','#ffffff'],duskbow:['#4a4478','#ffd45e'],
+  starterstaff:['#a8713f','#d9b27c','#6fb8e8'],mossstaff:['#6b5a34','#a8ec8c','#8fe06a'],tuskstaff:['#7a3f2c','#fff3d6','#ff8a4a'],thornstaff:['#4a3468','#ff8ab0','#ff9ad0'],lampstaff:['#6f889b','#dff2fa','#ffc25a'],glassstaff:['#2f6f80','#a9e8e4','#6fd0f0'],duskstaff:['#3f3a62','#ffd45e','#ffb04a'],
+  startermace:['#a8713f','#d9b27c','#6fb8e8'],bellmace:['#8a5230','#ffe9a0','#ffd45e'],tuskmace:['#5a4038','#fff3d6','#ff8a4a'],thornmace:['#4f6b3a','#a8ec8c','#ff7ab8'],watchmace:['#6f889b','#dff2fa','#7fe8dc'],lilymace:['#3f7a52','#c8f0a0','#ffd45e'],duskmace:['#4a4478','#ffd45e','#ffd45e']};
 const inHand=()=>Equip.weaponId(),T=t=>!!window.Equip?.trait(t);
 /* small pieces on a bow: [place along the limb, how far out, colour] */
-const DECO={reedbow:[-6,-3,3,6].map(u=>[u,2,'#a8ec8c']),tuskbow:[-9,-8,-7,7,8,9].map(u=>[u,1,'#fff3d6']),thornbow:[-7,-5,-2,2,5,7].map(u=>[u,2,'#ff8ab0']),mistbow:[-8,-4,0,4,8].map(u=>[u,u?1:2,'#e8fbff']),heronbow:[[-9,3,'#fff'],[-8,4,'#dfe8f4'],[-6,3,'#fff'],[-5,2,'#8fa8c4'],[5,2,'#8fa8c4'],[6,3,'#fff'],[8,4,'#dfe8f4'],[9,3,'#fff']]};
+const DECO={reedbow:[-6,-3,3,6].map(u=>[u,2,'#a8ec8c']),tuskbow:[-9,-8,-7,7,8,9].map(u=>[u,1,'#fff3d6']),thornbow:[-7,-5,-2,2,5,7].map(u=>[u,2,'#ff8ab0']),mistbow:[-8,-4,0,4,8].map(u=>[u,u?1:2,'#e8fbff']),heronbow:[[-9,3,'#fff'],[-8,4,'#dfe8f4'],[-6,3,'#fff'],[-5,2,'#8fa8c4'],[5,2,'#8fa8c4'],[6,3,'#fff'],[8,4,'#dfe8f4'],[9,3,'#fff']],duskbow:[[-9,2,'#ffd45e'],[-4,2,'#8f86c8'],[-3,3,'#ffe9a0'],[3,3,'#ffe9a0'],[4,2,'#8f86c8'],[9,2,'#ffd45e']]};
 const blank=()=>({id:'swordsman',picked:false,locked:false});
-let echoes=[],waved=null;      // second bursts of the Riverglass Staff; the swing that last sent a wave
+let echoes=[],waved=null,spent=[],embers=[],ready=false,struck=-9,answered=null,shotN=0;      // second bursts of the Riverglass Staff; the swing that last sent a wave
 let S=blank(),arrows=[],rains=[],bolts=[],circles=[],shield=null,drewFull=false,chimed=false,lastSwing=null,fulls=0;
-const quiet=()=>{arrows=[];rains=[];bolts=[];circles=[];shield=null;echoes=[]};
+const quiet=()=>{arrows=[];rains=[];bolts=[];circles=[];shield=null;echoes=[];spent=[];embers=[];ready=false;struck=-9};
 const is=id=>S.id===id,bow=()=>is('archer'),own=()=>!is('swordsman'),ranged=()=>bow()||is('mage'),onF2=()=>f2.state.on;
 
 const aClass=()=>(bow()?'AN ':'A ')+LIST[S.id].name;
@@ -44,6 +45,9 @@ const HEAD={
   /* a drop of river water in an open ring */
   glassstaff(g,x,y,a,G,r){for(const[c,b]of[[O,1],['#a9e8e4',0]])for(let d=-.6;d<3.8;d+=.3)R(g,c,Math.round(x+Math.cos(d)*(r+1))-1-b,Math.round(y+Math.sin(d)*(r+1))-1-b,2+b*2,2+b*2);const q=Math.max(1,r-2);R(g,O,x-1,y-q-3,3,3);disc(g,O,x,y,q+1);R(g,G,x,y-q-2,1,3);disc(g,G,x,y,q);R(g,'#fff',x-1,y-1,1,2)},
   lilymace(g,x,y,a,G,r){for(const[c,b]of[[O,1],['#ffb8cc',0]])for(let i=-2;i<=2;i++){const d=a+i*.62;for(let k=0;k<r+3;k++)R(g,c,Math.round(x+Math.cos(d)*k)-1-b,Math.round(y+Math.sin(d)*k)-1-b,3+b*2-(k>r?1:0),3+b*2-(k>r?1:0))}for(let i=-1;i<=1;i++){const d=a+i*.5;for(let k=0;k<r+1;k++)R(g,'#fff0f4',Math.round(x+Math.cos(d)*k)-1,Math.round(y+Math.sin(d)*k)-1,2,2)}disc(g,G,x,y,1)},
+  /* a street lamp's hood with the flame still in it, and a small bell upside down on its handle */
+  duskstaff(g,x,y,a,G,r){for(let i=0;i<=r;i++){R(g,O,x-i-2,y-r-2+i,i*2+5,2)}for(let i=0;i<=r;i++)R(g,i>r-2?'#ffd45e':'#5d5290',x-i-1,y-r-1+i,i*2+3,1);disc(g,O,x,y+2,Math.max(2,r-1));disc(g,G,x,y+2,Math.max(1,r-2));R(g,'#fff2c4',x-1,y+1,2,3)},
+  duskmace(g,x,y,a,G,r){const c=Math.cos(a),s=Math.sin(a);for(const[k,b]of[[O,1],['#c98a2a',0]])for(let i=-2;i<=r+3;i++){const w=i<1?r-1:i>r+1?r+2:r;for(let u=-w;u<=w;u++)R(g,!b&&u<-w/3?G:!b&&i>r+1?'#7a4f2a':k,Math.round(x+c*i-s*u)-b,Math.round(y+s*i+c*u)-b,1+b*2+(b?0:1),1+b*2+(b?0:1))}R(g,'#fff6d8',Math.round(x-s*-(r-1)),Math.round(y+c*-(r-1)),1,2)},
   watchmace(g,x,y,a,G,r){for(const[c,b]of[[O,1],['#c3d8e4',0]])for(let i=0;i<4;i++){const d=a+i*TAU/4+TAU/8;for(let k=r;k<r+3;k++)R(g,c,Math.round(x+Math.cos(d)*k)-1-b,Math.round(y+Math.sin(d)*k)-1-b,3+b*2,3+b*2)}disc(g,O,x,y,r+1);disc(g,'#7f98ab',x,y,r);disc(g,G,x,y,Math.max(1,r-1));R(g,'#fff',x-1,y-1,1,1)},
   bellmace(g,x,y,a,G,r){disc(g,O,x,y,r+3);disc(g,G,x,y,r+2);disc(g,'#c98a2a',x,y,r);disc(g,'#fff6c2',x,y,Math.max(1,r-2));R(g,'#fff',x-r,y-r,2,2)},
   tuskmace(g,x,y,a,G,r){for(const d of[-1.2,0,1.2])for(const[c,b]of[[O,1],['#fff3d6',0]])for(let i=r;i<r+4;i++)R(g,c,x+Math.cos(a+d)*i-1-b,y+Math.sin(a+d)*i-1-b,2+b*2,2+b*2);disc(g,O,x,y,r+1);disc(g,'#6a5048',x,y,r);R(g,G,x-1,y-1,2,2)},
@@ -73,13 +77,19 @@ function shoot(o){arrows.push({v:300,range:150,kb:90,pierce:0,...o,x:P.x+Math.co
 /* every hit from this file. Marks the foe as shot, so golems answer */
 function zap(e,dmg,kb,a,o={}){if(o.soft)return soft(e,()=>zap(e,dmg,kb,a,{...o,soft:false}));e.shot=3;Skills.strike(e,dmg,kb,a,o.type,o.dur,!!o.big);if(o.leech&&!e.prop)heal(o.leech)}
 /* a small quick hit: it hurts, but does not stop what the foe is doing. Otherwise fast weapons would keep every foe frozen */
-function soft(e,fn){const was=[e.state,e.t,e.chain],inv=e.inv,h=hitstop,stop=Attacks.cancel;if(e.hp>0)Attacks.cancel=()=>{};try{fn()}finally{Attacks.cancel=stop}
+let easy=0;
+function soft(e,fn){const was=[e.state,e.t,e.chain],inv=e.inv,h=hitstop,stop=Attacks.cancel;if(e.hp>0)Attacks.cancel=()=>{};easy++;try{fn()}finally{Attacks.cancel=stop;easy--}
   if(e.dead){stop(e);return}if(!e.prop&&e.state!=='roar'&&was[0]!=='idle')[e.state,e.t,e.chain]=was;e.inv=inv;hitstop=Math.max(h,Math.min(hitstop,.014))}
 /* swing: a mace blow, not a skill */
-function heal(k,swing){if(P.dead)return;if(T(swing?'mend':'bloom'))k*=swing?1.5:1.2;if(T('overflow'))spill(P.max*k-(P.max-P.hp));if(P.hp>=P.max)return;const h=Math.min(Math.max(1,Math.round(P.max*k)),P.max-P.hp);P.hp+=h;num(P.x,P.y-24,'+'+h,'#8fdc5a',false)}
+function heal(k,swing){if(P.dead)return;if(swing&&answered&&answered===P.hitSet)k*=2;if(T(swing?'mend':'bloom'))k*=swing?1.5:1.2;window.Mastery?.healed(k);if(T('overflow'))spill(P.max*k-(P.max-P.hp));if(P.hp>=P.max)return;const h=Math.min(Math.max(1,Math.round(P.max*k)),P.max-P.hp);P.hp+=h;num(P.x,P.y-24,'+'+h,'#8fdc5a',false)}
 /* Waterlily Mace: what would be wasted becomes a shield, up to 12% of max HP. A bigger one from Guarding Light is left alone */
 function spill(n){if(n<=0)return;const top=Math.max(shield?.n||0,Math.round(P.max*.12)),v=Math.min(top,Math.round((shield?.n||0)+n));shield={n:v,max:Math.max(shield?.max||0,Math.round(P.max*.12)),t:Math.max(shield?.t||0,6)}}
-function boom(o){if(o.ripple)echoes.push({t:.32,o:{...o,ripple:0,well:0,x:o.x,y:o.y,dmg:o.ripple,r:o.r*.8,kb:20}});const hp=o.well&&boars.reduce((n,b)=>n+b.hp,0);boom_(o);if(o.well&&boars.reduce((n,b)=>n+b.hp,0)<hp)P.sta=Math.min(100,P.sta+4);return false}
+/* Gutterlight Bow: every fourth full arrow that hits falls down near the foe. Walk over it, and the next draw is full at once */
+function drop(o,e){o.drop=false;if(++shotN%4)return;for(let i=0;i<12;i++){const a=o.a+Math.PI+rand(-1.3,1.3),r=e.r+rand(26,46),x=e.x+Math.cos(a)*r,y=e.y+Math.sin(a)*r*.8;if(blocked(x,y,5)||zoneOf(x,y)!==o.home)continue;spent.push({x,y,t:7});if(spent.length>3)spent.shift();return}}
+function pickUp(dt){for(const s of spent)if(Math.hypot(P.x-s.x,P.y-s.y)<14&&(window.Styles?.on()||!ready)){s.t=0;if(window.Styles?.on())Styles.fetch();else ready=true;beep(880,.12,'triangle',.05,300);sparks(s.x,s.y-4,9,['#ffd45e','#fff'],60)}spent=spent.filter(s=>(s.t-=dt)>0)}
+/* Lamplight Staff: small fires where the orbs burst. They hurt, but stop nobody */
+function burn(q,dt){if((q.k-=dt)<=0){q.k+=.5;for(const e of[...boars])if(!e.dead&&!e.prop&&Math.hypot(e.x-q.x,e.y-q.y)<q.r+e.r*.7&&zoneOf(e.x,e.y)===q.home)zap(e,1,0,0,{soft:true})}return(q.t-=dt)>0}
+function boom(o){if(o.linger){embers.push({x:o.x,y:o.y+6,r:17,t:1.3,k:.5,home:o.home});if(embers.length>4)embers.shift()}if(o.ripple)echoes.push({t:.32,o:{...o,ripple:0,well:0,x:o.x,y:o.y,dmg:o.ripple,r:o.r*.8,kb:20}});const hp=o.well&&boars.reduce((n,b)=>n+b.hp,0);boom_(o);if(o.well&&boars.reduce((n,b)=>n+b.hp,0)<hp)P.sta=Math.min(100,P.sta+4);return false}
 function boom_(o){sparks(o.x,o.y,o.r>25?26:10,[o.col,'#fff'],o.r*3.2);bolts.push({ring:o.r,x:o.x,y:o.y+4,col:o.col,t:0,dur:.22});if(o.r>25){shake=Math.max(shake,4);beep(120,.25,'square',.06,-60)}else beep(520,.07,'triangle',.03,-250);
   for(const e of[...boars])if(!e.dead&&Math.hypot(e.x-o.x,chestY(e)-o.y)<o.r+e.r&&zoneOf(e.x,e.y)===o.home)zap(e,o.dmg,o.kb,Math.atan2(chestY(e)-o.y,e.x-o.x),o);return false}
 const chestY=e=>e.y-(e.boss||e.lord||e.boss2?16:8);
@@ -87,7 +97,7 @@ function fly(o,dt){const n=Math.ceil(o.v*dt/3),st=o.v*dt/n;
   for(let i=0;i<n;i++){o.x+=Math.cos(o.a)*st;o.y+=Math.sin(o.a)*st;o.gone+=st;
     const e=boars.find(b=>!b.dead&&!o.hit.has(b)&&Math.hypot(b.x-o.x,chestY(b)-o.y)<b.r+4);
     if(e&&o.r)return boom(o);
-    if(e){o.hit.add(e);zap(e,o.dmg,o.kb,o.a,o);if(o.pierce--<=0)return false}
+    if(e){o.hit.add(e);zap(e,o.dmg,o.kb,o.a,o);if(o.drop&&!e.prop)drop(o,e);if(o.pierce--<=0)return false}
     if(blocked(o.x,o.y+7,1)||zoneOf(o.x,o.y+8)!==o.home){if(o.r)return boom(o);sparks(o.x,o.y,5,['#d9b27c','#fff'],45);return false}
     if(o.gone>=o.range){if(o.r)return boom(o);dust(o.x,o.y+6,2);return false}}
   return true}
@@ -125,15 +135,15 @@ function tend(c,dt){c.t-=dt;if(Math.hypot(P.x-c.x,P.y-c.y)>400)return false;
 
 /* ---------- the bow: hold to draw, let go to shoot ---------- */
 const power=()=>clamp((P.t-BOW.min)/(BOW.full*(T('quick')?.85:1)-BOW.min),0,1);
-function nock(){P.state='draw';P.t=0;P.buffer=0;chimed=false;P.aim=aimMouse();P.dir=face(P.aim);beep(200,.12,'triangle',.025,120)}
+function nock(){P.state='draw';P.t=ready?BOW.full:0;ready=false;P.buffer=0;chimed=false;P.aim=aimMouse();P.dir=face(P.aim);beep(200,.12,'triangle',.025,120)}
 function loose(){const k=power(),full=k>=1,mix=(a,b)=>a+(b-a)*k;P.aim=aimMouse();P.dir=face(P.aim);
-  shoot({a:P.aim,dmg:mix(BOW.tap,BOW.max)*(!full&&T('snap')?1.3:1),v:mix(BOW.speedTap,BOW.speedMax),range:mix(BOW.rangeTap,BOW.rangeMax),kb:mix(BOW.kbTap,BOW.kbMax),big:full,pierce:full?T('pierce')?2:1:0,...(full&&T('chill')?{type:'slow',dur:1.5}:{}),col:full?'#ffd45e':null});
+  shoot({a:P.aim,dmg:mix(BOW.tap,BOW.max)*(!full&&T('snap')?1.3:1),v:mix(BOW.speedTap,BOW.speedMax),range:mix(BOW.rangeTap,BOW.rangeMax),kb:mix(BOW.kbTap,BOW.kbMax),big:full,pierce:full?T('pierce')?2:1:0,...(full&&T('chill')?{type:'slow',dur:1.5}:{}),col:full?'#ffd45e':null,drop:full&&T('fetch')});
   if(full&&T('twin')&&++fulls%3===0)shoot({a:P.aim+.09,dmg:BOW.max*.5,v:BOW.speedMax,range:BOW.rangeMax,kb:BOW.kbTap,col:'#7fe8dc'});
   if(full){drewFull=true;shake=Math.max(shake,2)}
   P.state='loose';P.t=0;P.buffer=0;beep(full?620:480,.09,'triangle',.06,-300)}
 /* ---------- the staff: hold to keep casting ---------- */
 function conjure(){P.state='cast';P.t=0;P.buffer=0;P.aim=aimMouse();P.dir=face(P.aim);beep(420,.16,'sine',.03,300)}
-function orb(){P.aim=aimMouse();P.dir=face(P.aim);shoot({a:P.aim,dmg:STAFF.dmg,v:STAFF.speed,range:STAFF.range,kb:STAFF.kb,r:STAFF.r*(T('wide')?1.25:1),orb:3,col:T('well')?'#ffc25a':'#a58bff',well:T('well'),ripple:T('ripple')?2.5:0});P.state='loose';P.t=0;beep(760,.1,'triangle',.045,-300)}
+function orb(){P.aim=aimMouse();P.dir=face(P.aim);shoot({a:P.aim,dmg:STAFF.dmg,v:STAFF.speed,range:STAFF.range,kb:STAFF.kb,r:STAFF.r*(T('wide')?1.25:1),orb:3,col:T('well')?'#ffc25a':'#a58bff',well:T('well'),ripple:T('ripple')?2.5:0,linger:T('linger')});P.state='loose';P.t=0;beep(760,.1,'triangle',.045,-300)}
 const base={attack,updatePlayer,hurtPlayer,hurtBoar,interact,useVault,press,drawMenu,wipe,respawn,update};
 attack=function(){if(!ranged())return base.attack();
   if(P.dead||dialog)return;if(P.state==='idle'||P.state==='walk')(bow()?nock:conjure)();else if(P.state==='loose')P.buffer=.3};
@@ -152,12 +162,15 @@ updatePlayer=function(dt){
     else if(P.t>=STAFF.recover){if(held('attack')||P.buffer>0)conjure();else P.state='idle'}}
   else if(P.state==='loose'&&P.t>=BOW.recover){if(held('attack')||P.buffer>0)nock();else P.state='idle'}};
 /* a shield is lent to your HP for the length of the hit, so armor still counts and it can save your life */
-hurtPlayer=function(dmg,x,y){dmg=Math.round(dmg*LIST[S.id].hurt*(T('sturdy')?.94:1));if(!shield)return base.hurtPlayer(dmg,x,y);
+hurtPlayer=function(dmg,x,y){dmg=Math.round(dmg*LIST[S.id].hurt*(T('sturdy')?.94:1));if(P.inv<=0&&dmg>1&&T('answer')){if(time-struck>5)beep(520,.5,'sine',.05,-6);struck=time}if(!shield)return base.hurtPlayer(dmg,x,y);
   const all=P.hp+shield.n;P.hp=all;base.hurtPlayer(dmg,x,y);const left=Math.max(0,shield.n-(all-P.hp));P.hp=Math.max(0,P.hp-left);
   if(left<shield.n)beep(900,.1,'triangle',.05,-200);shield.n=left;if(!left||P.dead)shield=null};
+/* Founder's Mace: a blow you took rings on for five seconds, and goes into your next swing that lands */
+function answer(){if(!T('answer')||time-struck>5)return false;struck=-9;beep(262,.9,'sine',.07,-4);sparks(P.x+Math.cos(P.aim)*18,P.y-8+Math.sin(P.aim)*18,16,['#ffd45e','#fff'],110);return true}
 /* the mace hits lighter than the sword, and each swing that lands mends you once */
 hurtBoar=function(b,dmg,kb,...r){
-  if(is('healer')&&P.state==='attack'&&dmg>1&&kb>0&&!b.prop){dmg*=MACE.dmg;if(lastSwing!==P.hitSet){lastSwing=P.hitSet;heal(P.step===2?MACE.last:MACE.heal,true)}}
+  if(BOLD[S.id]&&P.state==='attack'&&dmg>1&&kb>0&&(b.boss||b.lord||b.boss2||b.elite)&&!window.Dual?.on())dmg*=BOLD[S.id];
+  if(is('healer')&&P.state==='attack'&&dmg>1&&kb>0&&!b.prop){dmg*=MACE.dmg;if(answered!==P.hitSet&&answer())answered=P.hitSet;if(answered===P.hitSet)dmg*=2;if(lastSwing!==P.hitSet){lastSwing=P.hitSet;heal(P.step===2?MACE.last:MACE.heal,true)}}
   const toll=is('healer')&&P.state==='attack'&&P.step===2&&dmg>1&&!b.prop&&T('toll'),out=base.hurtBoar(b,dmg,kb,...r);if(toll&&!b.dead)Skills.apply(b,'slow',1.5);return out};
 
 /* ---------- hooks ---------- */
@@ -166,7 +179,7 @@ update=function(dt){base.update(dt);
   bolts=bolts.filter(b=>(b.t+=dt)<b.dur);
   if(menu||dialog||hitstop>0)return;
   if(shield&&(shield.t-=dt)<=0)shield=null;circles=circles.filter(c=>tend(c,dt));
-  arrows=arrows.filter(o=>fly(o,dt));echoes=echoes.filter(q=>(q.t-=dt)>0||boom(q.o));rains=rains.filter(q=>fall(q,dt))};
+  if(spent.length)pickUp(dt);embers=embers.filter(q=>burn(q,dt));arrows=arrows.filter(o=>fly(o,dt));echoes=echoes.filter(q=>(q.t-=dt)>0||boom(q.o));rains=rains.filter(q=>fall(q,dt))};
 interact=function(){if(!dialog&&!P.dead&&!warp&&atRack()){P.state='idle';if(S.locked)num(P.x,P.y-28,'YOUR PATH IS SET','#a8e6ff',false);else openMenu('class');return}base.interact()};
 let climb=null;                                            // what GO UP does: the stairs, or the Firstlight waystone
 useVault=function(){
@@ -224,11 +237,15 @@ function bowIcon(id,x,y){const[w,hi]=LOOK[id];
   R(g,O,x-8,y-1,16,3);R(g,'#c98f56',x-7,y,13,1);R(g,'#e8edf4',x+5,y-1,3,3);R(g,'#fff',x-8,y-1,2,3)}
 function weaponIcon(id,x,y){const who=Equip.WEAPONS[id].cls;
   if(who==='archer')return bowIcon(id,x,y);
-  if(who==='swordsman'){const c={starter:'#d8dde6',ironleaf:'#8cd46a',fang:'#ff8a6a',edge:'#ff8ab0',mistsaber:'#7fe8dc',streamsword:'#6fb8f0'}[id];for(let i=0;i<13;i++)R(g,O,x-8+i,y+4-i,5,4);for(let i=0;i<13;i++)R(g,i>10?'#fff':c,x-7+i,y+5-i,3,2);R(g,'#c9a24a',x-8,y+2,3,2);R(g,'#c9a24a',x-5,y+5,4,2);R(g,'#8a4a38',x-9,y+7,3,3);return}
+  if(who==='swordsman'){const c={starter:'#d8dde6',ironleaf:'#8cd46a',fang:'#ff8a6a',edge:'#ff8ab0',mistsaber:'#7fe8dc',streamsword:'#6fb8f0',dusksword:'#b9a8ff'}[id];for(let i=0;i<13;i++)R(g,O,x-8+i,y+4-i,5,4);for(let i=0;i<13;i++)R(g,i>10?'#fff':c,x-7+i,y+5-i,3,2);R(g,'#c9a24a',x-8,y+2,3,2);R(g,'#c9a24a',x-5,y+5,4,2);R(g,'#8a4a38',x-9,y+7,3,3);return}
   const[w,hi]=LOOK[id];for(let i=0;i<12;i++)R(g,O,x-9+i,y+5-i,4,4);for(let i=0;i<12;i++)R(g,i<2?hi:w,x-8+i,y+6-i,2,2);
   if(who==='mage'){R(g,O,x-1,y-3,5,5);R(g,'#f0b541',x,y-2,3,3);head(id,x+5,y-5,0,HEAD[id]?4:5)}else head(id,x+3,y-4,-Math.PI/4,3)}
 /* world layer, called by Skills.draw */
 function fx(){
+  for(const q of embers){const k=Math.min(1,q.t*2);g.globalAlpha=.3*k;disc(g,'#ff9b3a',q.x,q.y,q.r,q.r*.7|0);g.globalAlpha=k;for(let i=0;i<7;i++){const a=i*2.4,r=q.r*Math.sqrt(i/7)*.85,h=3+Math.sin(time*11+i*2)*2;R(g,'#ff7a3a',q.x+Math.cos(a)*r-1,q.y+Math.sin(a)*r*.7-h,3,h+1);R(g,'#ffe08a',q.x+Math.cos(a)*r,q.y+Math.sin(a)*r*.7-h+2,1,h-1)}g.globalAlpha=1}
+  for(const s of spent){if(s.t<1.6&&(time*8|0)%2)continue;g.globalAlpha=.3+.12*Math.sin(time*5);disc(g,'#ffd45e',s.x,s.y,9,6);g.globalAlpha=1;shaft(s.x+4,s.y+1-Math.abs(Math.sin(time*3))*2,.5,'#ffd45e')}
+  if(ready&&!P.dead)for(let i=0;i<3;i++){const a=time*4+i*TAU/3;R(g,'#ffd45e',P.x+Math.cos(a)*11,P.y-9+Math.sin(a)*7,2,2)}
+  if(!P.dead&&T('answer')&&time-struck<5)for(let a=0;a<TAU;a+=.5)R(g,'#ffd45e',P.x+Math.cos(a)*(10+Math.sin(time*9)*1.5),P.y-9+Math.sin(a)*(11+Math.sin(time*9)*1.5),1,1);
   for(const c of circles){const k=Math.min(1,c.t);g.globalAlpha=.2*k;disc(g,'#ffe9a0',c.x,c.y,c.r,c.r*.8|0);g.globalAlpha=.85*k;for(let a=0;a<TAU;a+=.14)R(g,'#ffd45e',c.x+Math.cos(a+time*.3)*c.r,c.y+Math.sin(a+time*.3)*c.r*.8,2,2);
     for(let i=0;i<8;i++){const u=(time*.6+i*.125)%1;g.globalAlpha=(1-u)*k;R(g,i%2?'#fff':'#a5e27a',c.x+Math.sin(i*2.6)*c.r*.7,c.y+Math.cos(i*1.9)*c.r*.5-u*22,2,2)}g.globalAlpha=1}
   if(shield&&!P.dead){const k=shield.n/shield.max;g.globalAlpha=shield.t<1.5&&(time*8|0)%2?.2:.35+.4*k;for(let a=0;a<TAU;a+=.2)R(g,(a*5|0)%3?'#ffe9a0':'#fff',P.x-1+Math.cos(a+time)*13,P.y-9+Math.sin(a+time)*15,2,2);g.globalAlpha=1}
@@ -252,11 +269,11 @@ function load(d){S=blank();quiet();drewFull=false;if(d&&LIST[d.id]){S.id=d.id;S.
 /* what Maribel tells a new climber */
 const tip=()=>{const A=K('attack'),B=K('skill'),D=K('dodge');return{swordsman:`${A} to swing, three in a row. ${B} for Comet Lunge. ${D} to roll.`,archer:`Hold ${A} to draw, let go to shoot. ${B} for Longshot. ${D} to roll.`,
   mage:`Hold ${A} to throw orbs. ${B} for Ember Burst. ${D} to roll.`,healer:`${A} to swing. Every hit mends you. ${B} for Dawn Smite. ${D} to roll.`}[S.id]};
-return{LIST,BOW,STAFF,MACE,RACK,zap,spot,zoneOf,bow,own,ranged,is,pick,shoot,rain,star,chain,mark,blink,guard,sanctum,heal,tip,draw,rest,weaponIcon,fx,load,reset:()=>load(null),save:()=>({...S}),
+return{get softly(){return easy>0},answer,get spent(){return spent},get embers(){return embers},LIST,BOW,STAFF,MACE,RACK,zap,spot,zoneOf,bow,own,ranged,is,pick,shoot,rain,star,chain,mark,blink,guard,sanctum,heal,tip,draw,rest,weaponIcon,fx,load,reset:()=>load(null),save:()=>({...S}),
   get shield(){return shield&&shield.n},near:(o,r)=>arrows.some(a=>Math.hypot(a.x-o.x,a.y+6-o.y)<r),
   /* every way up from Floor 1 goes through here, so the class always locks */
   goUp(fn){if(S.locked)return fn();climb=fn;menu=null;openMenu('classlock')},
   get id(){return S.id},get locked(){return S.locked},get picked(){return S.picked},get drewFull(){return drewFull},get arrows(){return arrows},
   /* spells that glow in the dark: [x, y, radius] */
-  get lights(){return[...arrows.map(o=>[o.x,o.y,22]),...bolts.map(b=>[b.x2??b.x,b.y2??b.y,(b.ring||14)+14]),...rains.map(q=>[q.x,q.y,q.r+8]),...circles.map(c=>[c.x,c.y,c.r+14])]}};
+  get lights(){return[...embers.map(q=>[q.x,q.y,32]),...spent.map(s=>[s.x,s.y,22]),...arrows.map(o=>[o.x,o.y,22]),...bolts.map(b=>[b.x2??b.x,b.y2??b.y,(b.ring||14)+14]),...rains.map(q=>[q.x,q.y,q.r+8]),...circles.map(c=>[c.x,c.y,c.r+14])]}};
 })();

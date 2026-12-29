@@ -7,7 +7,7 @@
    All positions are in Floor 3 tiles. */
 window.Errands=(function(){
 const f2=window.floor2,O='#2b1a22',X0=-20000,at=(x,y)=>({x:X0+x*T,y:y*T}),near=(o,r)=>Math.hypot(P.x-o.x,P.y-o.y)<r;
-const[SMITH,TRADER]=Camp.folk,on=()=>Floor3.inside()&&P.x>-30000;
+const[SMITH,TRADER]=Camp.folk,on=()=>Floor3.inside()&&P.x>-21000;
 const blank=()=>({vein:{s:'none',got:[]},lights:{s:'none',free:null},scale:{s:'none'}});
 let S=blank();
 const say=(s,col='#ffd45e')=>{banner={s,t:0,small:true,col}},is=(q,...l)=>l.includes(S[q].s);

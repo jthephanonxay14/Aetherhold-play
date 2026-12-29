@@ -6,22 +6,22 @@
 window.Floor4=(function(){
 const f2=window.floor2,X0=-60000,W=150,H=140,O='#2b1a22',CELL=8,GW=W*T/CELL,GH=H*T/CELL,STR=GW+1;
 const px=x=>X0+x*T,at=(x,y)=>({x:px(x),y:y*T}),near=(o,r)=>Math.hypot(P.x-o.x,P.y-o.y)<r,mix=(a,b,k)=>a+(b-a)*k;
-const inside=()=>f2.state.on&&P.x<-50000,outdoors=()=>inside()&&P.x>-62000,under=()=>inside()&&P.x<=-62000;
+const inside=()=>f2.state.on&&P.x<-50000&&P.x>-70000,outdoors=()=>inside()&&P.x>-62000,under=()=>inside()&&P.x<=-62000;
 const say=(s,col='#ffd45e')=>{banner={s,t:0,small:true,col}};
-const blank=()=>({boss:false,found:false,elites:[],stones:[],seen:[],map:[]});
+const blank=()=>({boss:false,drum:false,found:false,secrets:[],elites:[],stones:[],seen:[],map:[]});
 let S=blank();
 const hsh=(i,j)=>{let n=Math.imul(i,374761393)+Math.imul(j,668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296};
 function vn(x,y){const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b);return mix(mix(hsh(i,j),hsh(i+1,j),u),mix(hsh(i,j+1),hsh(i+1,j+1),u),v)}
 
 /* ---------- layout: crossings, and the canyons between them. An edge that is not listed is solid cliff ---------- */
 const N={L:[75,125],a:[75,109],b:[54,107],d:[34,114],e:[16,104],c:[98,110],k:[120,115],kk:[138,105],f:[36,94],g:[58,90],h:[80,92],i:[102,92],l:[124,95],r:[14,83],q:[34,75],p:[54,72],o:[76,74],n:[98,74],m:[118,77],y:[138,82],
-  s:[14,61],t:[32,56],u:[54,54],v:[74,56],w:[94,56],x:[114,57],z:[136,59],sink:[34,38],ff:[14,38],dd:[55,34],cc:[74,38],bb:[94,36],aa:[114,38],zz:[136,36],gg:[16,18],ii:[58,16],jj:[80,18],mm:[102,15],ll:[126,16],s1:[110,103],s2:[85,28],s3:[44,46],mill:[122,125.4],cn:[110.5,87],rt:[126.6,54.4]};
-const EDGES=['L-a','a-b','a-c','a-h','b-d','b-g','d-e','d-f','e-r','c-k','c-i','k-kk','k-l','f-q','g-p','g-h','h-o','i-n','l-m','l-y','r-s','q-p','p-u','o-n','o-v','n-w','n-m','m-x','y-z','s-t','s-ff','t-sink','t-u','u-dd','u-v','v-cc','w-x','w-bb','z-zz','x-aa','ff-gg','dd-ii','cc-jj','bb-aa','aa-ll','zz-ll','ii-jj','jj-mm','i-s1','cc-s2','u-s3','k-mill','i-cn','z-rt'].map(s=>s.split('-'));
+  s:[14,61],t:[32,56],u:[54,54],v:[74,56],w:[94,56],x:[114,57],z:[136,59],sink:[34,38],ff:[14,38],dd:[55,34],cc:[74,38],bb:[94,36],aa:[114,38],zz:[136,36],gg:[16,18],ii:[58,16],jj:[80,18],mm:[102,15],ll:[126,16],s1:[110,103],s2:[85,28],s3:[44,46],mill:[122,125.4],cn:[110.5,87],rt:[126.6,54.4],dr:[48,126]};
+const EDGES=['L-a','a-b','a-c','a-h','b-d','b-g','d-e','d-f','e-r','c-k','c-i','k-kk','k-l','f-q','g-p','g-h','h-o','i-n','l-m','l-y','r-s','q-p','p-u','o-n','o-v','n-w','n-m','m-x','y-z','s-t','s-ff','t-sink','t-u','u-dd','u-v','v-cc','w-x','w-bb','z-zz','x-aa','ff-gg','dd-ii','cc-jj','bb-aa','aa-ll','zz-ll','ii-jj','jj-mm','i-s1','cc-s2','u-s3','k-mill','i-cn','z-rt','b-dr'].map(s=>s.split('-'));
 const SINK=N.sink,MOUTH=34.3,DOOR=at(34,23.2),behind=(x,y)=>y<MOUTH&&y>19&&Math.abs(x-SINK[0])<4;          // tiles: the part nobody can see before they have walked into it
 /* how far each crossing is from the sink, so that every canyon can flow the right way */
 const FAR={sink:0};for(let n=0;n<EDGES.length;n++)for(const[a,b]of EDGES){const l=Math.hypot(N[a][0]-N[b][0],N[a][1]-N[b][1]);if(FAR[b]!==undefined)FAR[a]=Math.min(FAR[a]??1e9,FAR[b]+l);if(FAR[a]!==undefined)FAR[b]=Math.min(FAR[b]??1e9,FAR[a]+l)}
 /* no stream in the clearings at the end of these */
-const QUIET=['mill','cn','rt'];
+const QUIET=['mill','cn','rt','dr'];
 const RIVERS=EDGES.map(([a,b],i)=>{if(FAR[a]<FAR[b])[a,b]=[b,a];const A=N[a],B=N[b],l=Math.hypot(B[0]-A[0],B[1]-A[1]),nx=-(B[1]-A[1])/l,ny=(B[0]-A[0])/l,m=(hsh(i,5)<.5?-1:1)*(b==='sink'||a==='L'||b==='L'?1:1.7+hsh(i,2)*1.5),w=2.6+hsh(i,3)*.5,wet=!QUIET.includes(a)&&Math.abs(FAR[a]-FAR[b]-l)<.001,dp=b==='sink'||hsh(i,8)<.62?1:0;
   return{a,b,w,wet,deep:wet?dp:0,sw:wet?dp?1.05:.8:0,pts:[A,[mix(A[0],B[0],.3)+nx*m,mix(A[1],B[1],.3)+ny*m],[mix(A[0],B[0],.7)-nx*m,mix(A[1],B[1],.7)-ny*m],B]}});
 const SEGS=RIVERS.flatMap(r=>r.pts.slice(1).map((q,i)=>{const[a,b]=r.pts[i],l=Math.hypot(q[0]-a,q[1]-b);return{a,b,p:q[0],q:q[1],w:r.w,deep:r.deep,sw:r.sw,fx:(q[0]-a)/l,fy:(q[1]-b)/l}}));
@@ -32,9 +32,11 @@ const along=(r,k)=>{let d=k*(r.pts.length-1),i=Math.min(r.pts.length-2,d|0);d-=i
 const from=(p,x,y,k=1)=>Math.hypot(Math.max(0,Math.abs(p.x-x)-(p.half||0)),(p.y-y)*k);
 /* open places. dry = stony ground in the middle, this many tiles wide; pool = deep in the middle */
 const PLACES=[{id:'camp',name:'THE FIRST LANDING',n:'L',r:7.4,half:4,dry:6.2},{id:'split',name:'SPLITSTONE',n:'o',r:6,dry:3.2,moat:1},{id:'high',name:'THE HIGH STEPS',n:'aa',r:6,dry:3.2,moat:1},{id:'needle',name:'NEEDLE POOL',n:'kk',r:6.6,pool:1},{id:'heron',name:'THE HERONRY',n:'mm',r:6.8,pool:1},
-  {id:'veil',name:'THE WHITE VEIL',n:'gg',r:5.6,pool:1},{id:'boat',name:'THE LOST ROWBOAT',n:'e',r:5.2,pool:1},{id:'red',name:'REDLEAF BEND',n:'rt',r:5},{id:'garden',name:'THE HANGING GARDEN',n:'ii',r:4.8},{id:'hand',name:'THE OPEN HAND',n:'q',r:4.8},{id:'cairn',name:'THREE CAIRNS',n:'cn',r:4.6},{id:'mill',name:'THE OLD MILLRACE',n:'mill',r:7.2,half:5},
+  {id:'veil',name:'THE WHITE VEIL',n:'gg',r:5.6,pool:1},{id:'boat',name:'THE LOST ROWBOAT',n:'e',r:5.2,pool:1},{id:'red',name:'REDLEAF BEND',n:'rt',r:5},{id:'garden',name:'THE HANGING GARDEN',n:'ii',r:4.8},{id:'hand',name:'THE OPEN HAND',n:'q',r:4.8},{id:'cairn',name:'THREE CAIRNS',n:'cn',r:4.6},{id:'mill',name:'THE OLD MILLRACE',n:'mill',r:7.2,half:5},{id:'drum',name:'THE DRUM HOLLOW',n:'dr',r:8.6,half:3},
   {n:'z',r:4.4},{n:'i',r:4},
   {n:'sink',r:3.4},{n:'s1',r:3},{n:'s2',r:3},{n:'s3',r:3},{n:'t',r:4},{n:'w',r:4.8,pool:1},{n:'d',r:4.2},{n:'bb',r:4.4},{n:'u',r:4.2},{n:'l',r:4.8,pool:1}].map(p=>({...p,x:N[p.n][0],y:N[p.n][1]}));
+/* Boomwell's hollow (brook.js): a bowl of trodden clay with four standing stones */
+const DRUM=PLACES.find(p=>p.id==='drum'),DRUMSTONES=[[42.2,123.2],[53.8,123.2],[42.2,130],[53.8,130]],LOG=[126.3,14.9],SEAT=[60.6,17.4];
 /* pools lie at the foot of the northern wall, so the rest of the place is dry ground to stand and fight on */
 const poolAt=(p,x,y)=>Math.hypot((x-p.x)*.8,y-(p.y-p.r*.46))-p.r*.46;
 /* plank bridges: x, y the middle, ax, ay the way across, l half the length. One over every stream just above each crossing */
@@ -45,7 +47,7 @@ const spans=(b,x,y)=>{const p=x-b.x,q=y-b.y;return Math.abs(p*b.ax+q*b.ay)<b.l&&
 /* the places of the side quests (gorge.js). They are part of the floor and always there: a mill yard, a ring of cairns, an old landing, a clearing under a red tree */
 const YARD={x:N.mill[0],y:N.mill[1]+.4,w:10.4,h:5.9},CAIRNS=[[107.9,86.4],[110.5,84.3],[113.1,86.6]],TREE=[126.6,53.6],BOAT=[16,102.6],GRASS=[{x:110.5,y:86.8,r:4,k:'ring'},{x:126.6,y:54.2,r:4.8,k:'red'}];
 const yardEdge=(x,y)=>Math.max(Math.abs(x-YARD.x)-YARD.w,Math.abs(y-YARD.y)-YARD.h);
-const STAIRS=at(75,130.6),FIRE_AT=at(79.5,125.5),STALL=at(83,122.6),ANVIL=at(67.4,125);
+const STAIRS=at(75,130.6),FIRE_AT=at(79.5,125.5),STALL=at(83,122.6),ANVIL=at(67.4,125),HESSA=at(82.2,123.6),GARRICK=at(70,125.6);
 const STONES=[{id:'camp',name:'THE FIRST LANDING',...at(70.4,121.6)},{id:'split',name:'SPLITSTONE',...at(76,73)},{id:'high',name:'THE HIGH STEPS',...at(114,37)}],awake=o=>o.id==='camp'||S.stones.includes(o.id);
 const CHESTS=[{id:'r1',...at(19.6,19.6),hidden:true,col:760,gpotion:3,hushsilver:5,xp:900},{id:'r2',...at(111.4,104.2),hidden:true,col:620,potion:3,lampsilk:4,elderbark:4,xp:700},{id:'r3',...at(86.4,29),hidden:true,col:680,gpotion:1,mistpelt:5,xp:800},{id:'r4',...at(42.6,47),hidden:true,col:640,moonbloom:4,briarsteel:5,xp:700},
   {id:'r5',...at(141.4,107),col:820,gpotion:2,hushsilver:5,xp:900},{id:'r6',...at(105.6,17.4),col:860,gpotion:2,lampsilk:5,xp:900}];
@@ -133,9 +135,11 @@ function pillar(v){const h=v?24:46,[c,x]=mk(20,h);R(x,O,0,h-9,20,9);R(x,ASH[1],1
 function lowwall(v){const[c,x]=mk(48,22);for(let i=0;i<6;i++){const h=v===0?16:Math.max(5,16-Math.abs(i-(v===1?0:5))*2.6-hsh(i,v)*2)|0;R(x,O,i*8-1,21-h,10,h+1);R(x,i%2?ASH[1]:ASH[2],i*8,22-h,7,h-1);R(x,ASH[4],i*8,22-h,7,2);R(x,ASH[0],i*8,15,7,1)}for(let i=0;i<8;i++)R(x,LEAF[i%4],hsh(i,v+5)*42,13+hsh(i,v+6)*7,5,2);return c}
 function mooring(){const[c,x]=mk(12,26);R(x,O,3,0,6,26);R(x,'#7a5236',4,1,4,24);R(x,'#a87848',4,1,1,24);R(x,'#a87848',4,1,4,2);R(x,O,2,8,8,5);R(x,'#d8c08a',2,9,8,1);R(x,'#b89a62',2,11,8,1);return c}
 function coil(){const[c,x]=mk(18,10);disc(x,O,9,5,8,4);disc(x,'#b89a62',9,5,7,3);disc(x,'#d8c08a',9,4,5,2);disc(x,'#5c3c28',9,5,2,1);return c}
+/* a tall stone, polished where something keeps licking it */
+function menhir(v){const[c,x]=mk(28,46);for(let y=0;y<44;y++){const w=Math.round(12+Math.min(10,y*.5)+Math.sin(y*.5+v*2)*1.2),a=Math.round(14-w/2+(v?1:-1)*(44-y)*.04);R(x,O,a-1,1+y,w+2,1);R(x,ASH[y%9===0?1:2],a,1+y,w,1);R(x,ASH[4],a,1+y,3,1);R(x,ASH[0],a+w-4,1+y,4,1)}R(x,O,8,0,11,2);for(let i=0;i<3;i++){const y=14+i*8;R(x,ASH[0],9,y,10,1);R(x,ASH[0],9+i%2*9,y,1,5);R(x,ASH[4],10,y+1,8,1)}for(let i=0;i<13;i++)R(x,LEAF[i%4],3+hsh(i,v+3)*19,i<5?1+hsh(i,2)*5:32+hsh(i,v)*11,5,2);return c}
 function millstone(){const[c,x]=mk(30,20);disc(x,O,15,10,14,9);disc(x,ASH[1],15,11,13,7);disc(x,ASH[3],15,9,13,7);disc(x,ASH[2],15,9,10,5);disc(x,O,15,9,3,2);for(const[a,b]of[[7,8],[21,7],[11,13],[20,12]])R(x,ASH[1],a,b,4,1);R(x,LEAF[2],3,12,6,3);return c}
 function offering(){const[c,x]=mk(34,18);disc(x,O,17,10,16,8);disc(x,'#694c42',17,11,15,6);disc(x,'#8a6a5c',17,8,15,6);disc(x,'#a98876',16,7,12,4);R(x,'#694c42',9,8,7,1);R(x,'#694c42',18,6,6,1);R(x,LEAF[3],3,11,7,3);R(x,'#f2a6b8',24,5,3,2);R(x,'#fff0f4',21,7,2,2);return c}
-function paintArt(){ART={vines:[0,1,2].map(vines),bush:[0,1,2].map(bush),reeds:[0,1].map(reeds),pads:[0,1].map(pads),fern:[0,1].map(fern),boat:rowboat(),hand:hand(),red:redtree(),cairn:cairn(),split:splitstone(),stall:stall(),anvil:anvil(),mill:millhouse(),pillar:[0,1].map(pillar),wall:[0,1,2].map(lowwall),mooring:mooring(),coil:coil(),stone:millstone(),slab:offering()}}
+function paintArt(){ART={vines:[0,1,2].map(vines),bush:[0,1,2].map(bush),reeds:[0,1].map(reeds),pads:[0,1].map(pads),fern:[0,1].map(fern),boat:rowboat(),hand:hand(),red:redtree(),cairn:cairn(),split:splitstone(),stall:stall(),anvil:anvil(),menhir:[0,1].map(menhir),mill:millhouse(),pillar:[0,1].map(pillar),wall:[0,1,2].map(lowwall),mooring:mooring(),coil:coil(),stone:millstone(),slab:offering()}}
 
 /* ---------- build: runs once, on the first visit ---------- */
 const FALLS=[],CURTAINS=[];let MAPC=null;
@@ -145,7 +149,7 @@ function build(){
   for(const[n,dx,w]of[['gg',0,58],['kk',2,30],['mm',-2,34],['s1',0,18],['s2',0,20],['ff',0,22],['zz',1,24]]){const x=N[n][0]+dx;FALLS.push({x:px(x),y:wallAbove(x,N[n][1]),w})}
   /* the same curtains hang in many places. Only one of them has nothing behind it */
   for(const[x,y]of[[34,36],[44.5,46],[52,33],[60.5,16],[56,16],[76,38],[92,36],[136.8,59],[16.5,61],[36,93],[122,94],[100,91],[34,113],[118,56],[12,104],[104,15],[139.6,82],[80,56]]){const Y=wallAbove(x,y);if([-22,0,22].every(d=>[20,42,60].every(h=>read(L,px(x)+d,Y-h)>0)))CURTAINS.push(prop(ART.vines[(x*7|0)%3],px(x),Y+3,0,0,{vine:1}))}      // never on a wall too thin for them
-  const clear=(x,y,r)=>yardEdge((x-X0)/T,y/T)>.4&&![...STONES,...CHESTS,...NODES,STAIRS,FIRE_AT,STALL,ANVIL].some(o=>Math.hypot(o.x-x,o.y-y)<r);
+  const clear=(x,y,r)=>yardEdge((x-X0)/T,y/T)>.4&&![...STONES,...CHESTS,...NODES,STAIRS,FIRE_AT,STALL,ANVIL,HESSA,GARRICK,at(...LOG),at(...SEAT)].some(o=>Math.hypot(o.x-x,o.y-y)<r);
   for(let j=0;j<H;j+=2)for(let i=0;i<W;i+=2){const x=px(i+hsh(i,j+7)*2),y=(j+hsh(i+7,j)*2)*T,e=read(L,x,y),k=hsh(i+3,j+11);
     if(e>1&&e<5&&k<.5&&!behind((x-X0)/T,y/T))prop(ART.bush[k*6|0],x,y);
     else if(e<-.25&&clear(x,y,24)&&!bridged(x,y)){const a=read(A,x,y);if(a>.25&&a<.8&&k<.4)prop(ART.reeds[k<.2?0:1],x,y);else if(a<.2&&k<.2)prop(ART.pads[k<.1?0:1],x,y,0,0,{flat:1});else if(a>.9&&e>-1&&k<.3)prop(ART.fern[k<.15?0:1],x,y)}}
@@ -153,6 +157,7 @@ function build(){
   {const o=YARD,X=a=>px(o.x+a),Y=b=>(o.y+b)*T,H_=(a,b,w,h)=>solid(X(a)-w/2,Y(b)-h,w,h);prop(ART.mill,X(-6.7),Y(-1.9));H_(-7.5,-1.9,70,24);H_(-4.7,-1.9,30,10);
     for(const[a,b,v]of[[-1.9,-5.2,1],[1.9,-5.2,1],[10,-4.6,0],[10,5.4,1],[-10,5.4,0]])prop(ART.pillar[v],X(a),Y(b),16,8);
     for(const[a,b,v]of[[4,-5.2,0],[7,-5.2,1],[-8,5.6,1],[-4.4,5.8,2],[-1.4,5.8,0],[5.2,5.8,0],[8.2,5.8,1]])prop(ART.wall[v],X(a),Y(b),46,8);prop(ART.stone,X(-8.2),Y(2),26,8);prop(ART.stone,X(-6.9),Y(3.1),26,8)}
+  DRUMSTONES.forEach(([a,b],i)=>prop(ART.menhir[i%2],px(a),b*T,24,10));
   prop(ART.slab,px(110.5),87.3*T,28,7);prop(ART.hand,px(34),73.4*T,44,14);prop(ART.red,px(TREE[0]),TREE[1]*T,16,8);for(const[a,b]of CAIRNS)prop(ART.cairn,px(a),b*T,16,7);
   for(const s of[-1,1])solid(px(76)+s*24-13,71.4*T-10,26,10);prop(ART.split,px(76),71.4*T);
   prop(ART.stall,STALL.x,STALL.y,52,14);prop(ART.anvil,ANVIL.x,ANVIL.y,40,10);solid(FIRE_AT.x-7,FIRE_AT.y-6,14,8);for(const o of STONES)solid(o.x-8,o.y-7,16,7);
@@ -161,11 +166,11 @@ function build(){
 
 /* ---------- ground: painted in 128 px pieces when they first come into view, then kept ---------- */
 const TILE=128,GROUND=new Map(),rgb=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),PAL={};
-for(const[k,l]of Object.entries({rock:['#3f1f1a','#5a2c21','#74402c','#8f553a','#ad704c','#c98d63'],top:['#173a26','#21502f','#2f6838','#438044','#5f9a50','#86b862'],shal:['#3f7f80','#4a8f8b','#5b9f96','#74b3a4'],deep:['#1c4f63','#225b6e','#2a687a'],bed:['#7a5f49','#8a6d52','#6b5342'],dry:['#8f7860','#a08a6e','#b19b7c','#7f6a55'],foam:['#cfece6'],flag:['#5f564f','#8b8278','#988f84','#a59c90','#b6ad9f'],leaf:['#93303a','#bf4a48','#e07a5c'],moss:['#4f7a3e','#6a9648','#86ad5c'],plank:['#8a5f3c','#9d7049','#7a5233','#5a3a26']}))PAL[k]=l.map(rgb);
+for(const[k,l]of Object.entries({rock:['#3f1f1a','#5a2c21','#74402c','#8f553a','#ad704c','#c98d63'],top:['#173a26','#21502f','#2f6838','#438044','#5f9a50','#86b862'],shal:['#3f7f80','#4a8f8b','#5b9f96','#74b3a4'],deep:['#1c4f63','#225b6e','#2a687a'],bed:['#7a5f49','#8a6d52','#6b5342'],clay:['#6d4c3a','#8a644c','#9b745a','#ab8569'],dry:['#8f7860','#a08a6e','#b19b7c','#7f6a55'],foam:['#cfece6'],flag:['#5f564f','#8b8278','#988f84','#a59c90','#b6ad9f'],leaf:['#93303a','#bf4a48','#e07a5c'],moss:['#4f7a3e','#6a9648','#86ad5c'],plank:['#8a5f3c','#9d7049','#7a5233','#5a3a26']}))PAL[k]=l.map(rgb);
 const FACE=64;
 function paint(ci,cj){
   const M=looks(),near_=BRIDGES.filter(b=>Math.abs(b.x*T-(ci+.5)*TILE)<TILE&&Math.abs(b.y*T-(cj+.5)*TILE)<TILE),[c,x]=mk(TILE,TILE),im=x.createImageData(TILE,TILE),Q=im.data,ox=X0+ci*TILE,oy=cj*TILE,cl=(X,Y)=>read(M,X,Y)>0;
-  const mx=(ci+.5)*TILE/T,my=(cj+.5)*TILE/T,yard=yardEdge(mx,my)<6,lawn=GRASS.find(q=>Math.abs(q.x-mx)<q.r+5&&Math.abs(q.y-my)<q.r+5);let q_=0;
+  const mx=(ci+.5)*TILE/T,my=(cj+.5)*TILE/T,yard=yardEdge(mx,my)<6,bowl=Math.abs(mx-DRUM.x)<17&&Math.abs(my-DRUM.y)<14,lawn=GRASS.find(q=>Math.abs(q.x-mx)<q.r+5&&Math.abs(q.y-my)<q.r+5);let q_=0;
   for(let b=0;b<TILE;b++)for(let a=0;a<TILE;a++){const X=ox+a,Y=oy+b,tx=(X-X0)/T,ty=Y/T,g_=read(M,X,Y),gr=hsh(X>>1,Y>>1);let col,shadeK=1;
     if(g_>0){let d=0;if(g_<4)while(d<FACE&&cl(X,Y+d))d+=4;else d=FACE;
       if(d<FACE){                                                        // the sheer face: bands of red rock, green spilling over the top
@@ -180,6 +185,7 @@ function paint(ci,cj){
       if(br){const p=tx-br.x,q=ty-br.y,u=(p*br.ax+q*br.ay)*T+99,v=Math.abs(q*br.ax-p*br.ay);col=PAL.plank[v>.53?3:u%5<1?3:(u/5|0)%3]}
       else if(dr>.5&&yard&&yardEdge(tx,ty)+(vn(tx*.9,ty*.9+5)-.35)*2.2<0){                      // the mill yard: worn flagstones, grass in the joints
         const r=Math.floor(ty/.875),u=tx/1.25+(r&1)*.5,i=Math.floor(u),fx=u-i,fy=ty/.875-r,j=fx<.07||fy<.09,s=hsh(i,r),gone=s<.07;col=gone?PAL.dry[gr<.5?0:2]:j?(vn(tx*1.1,ty*1.1)>.5?PAL.moss[gr<.5?0:1]:PAL.flag[0]):PAL.flag[fy<.2||fx<.13?4:s<.3?1:s<.68?2:3];if(!j&&!gone&&vn(tx*4,ty*4+2)>.86)col=PAL.flag[1]}
+      else if(dr>.5&&bowl&&(q_=from(DRUM,tx,ty,1.1)+(vn(tx*1.2,ty*1.2)-.5)*(q_>6.4?.9:.22))<8.2){const v=vn(tx*2.4,ty*2.4),groove=(q_+.25)%2.05<.24;col=groove?PAL.clay[0]:PAL.clay[clamp(Math.round(1.4+v*1.5+(gr-.5)*.7-(q_>7.2&&gr<.5?1:0)),1,3)]}
       else if(dr>.5&&lawn&&(q_=Math.hypot(tx-lawn.x,(ty-lawn.y)*1.15)+(vn(tx*1.4,ty*1.4)-.5)*1.5)<lawn.r&&(lawn.k==='red'||q_>2.1)){const v=vn(tx*2.2,ty*2.2+3);col=PAL.moss[clamp(Math.round(v*2+(gr-.5)*1.1),0,2)];if(lawn.k==='red'&&hsh((X>>1)+91,(Y>>1)+17)<.17*(1.15-q_/lawn.r))col=PAL.leaf[gr<.4?0:gr<.75?1:2]}
       else if(dr>.5&&g_>-1&&vn(tx*1.7,ty*1.7+9)>.42+(-g_)*.4)col=PAL.moss[gr<.3?0:gr<.75?1:2];
       else if(dr>.5){const s=vn(tx*2.4,ty*2.4);col=PAL.dry[dr<.75?3:Math.abs(s-.5)<.05?3:gr<.3?0:gr<.8?1:2]}
@@ -189,14 +195,14 @@ function paint(ci,cj){
     const o=(b*TILE+a)*4;Q[o]=col[0]*shadeK;Q[o+1]=col[1]*shadeK;Q[o+2]=col[2]*shadeK;Q[o+3]=255}
   x.putImageData(im,0,0);return c}
 function ground(){
-  if(under()){uground();window.Gorge?.flat(cam.x,cam.y);return}if(!G)build();const cx=Math.round(cam.x),cy=Math.round(cam.y);
+  if(under()){uground();window.Gorge?.flat(cam.x,cam.y);window.Brook?.flat(cam.x,cam.y);return}if(!G)build();const cx=Math.round(cam.x),cy=Math.round(cam.y);
   for(let j=Math.max(0,Math.floor((cy-4)/TILE));j<=Math.min(Math.ceil(H*T/TILE)-1,Math.floor((cy+VH+4)/TILE));j++)for(let i=Math.max(0,Math.floor((cx-4-X0)/TILE));i<=Math.min(Math.ceil(W*T/TILE)-1,Math.floor((cx+VW+4-X0)/TILE));i++){
     const k=key(i,j);let c=GROUND.get(k);if(!c)GROUND.set(k,c=paint(i,j));g.drawImage(c,X0+i*TILE,j*TILE)}
   water(cx,cy);window.Gorge?.flat(cx,cy)}
 /* the current: short glints and now and then a petal, all of them drifting the way the water runs. Only what the camera sees */
 function water(cx,cy){const M=looks(),q=15,i0=Math.floor((cx-X0)/q),j0=Math.floor(cy/q),i1=Math.ceil((cx+VW-X0)/q),j1=Math.ceil((cy+VH)/q);
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const h=hsh(i,j),x0=X0+(i+hsh(i+9,j))*q,y0=(j+hsh(i,j+9))*q;if(cell(M,x0,y0)>-.3||cell(A,x0,y0)>.3)continue;
-    const w=cell(D,x0,y0),fx=cell(FX,x0,y0),fy=cell(FY,x0,y0),t=(time*(.22+w*.3)+h*7)%1,petal=h>.9,go=petal?46:20+w*16,x=x0+fx*(t-.5)*go,y=y0+fy*(t-.5)*go;if(cell(M,x,y)>-.12||cell(A,x,y)>.4||cell(B,x,y)>0)continue;
+    const w=cell(D,x0,y0),fx=cell(FX,x0,y0),fy=cell(FY,x0,y0),t=(time*(.22+w*.3)+h*7)%1,petal=h>(S.boss?.78:.9),go=petal?46:20+w*16,x=x0+fx*(t-.5)*go,y=y0+fy*(t-.5)*go;if(cell(M,x,y)>-.12||cell(A,x,y)>.4||cell(B,x,y)>0)continue;
     g.globalAlpha=Math.sin(t*Math.PI)*(petal?.95:.3+w*.25);
     if(petal){R(g,h>.95?'#f2a6b8':'#b8d86a',x,y,2,2);R(g,'#ffffff',x,y,1,1)}else{const l=3+h*5|0,s=Math.sin(time*3+h*20)>0?1:0;Math.abs(fx)>Math.abs(fy)?R(g,'#d6f4ee',x,y+s,l,1):R(g,'#d6f4ee',x+s,y,1,l)}}
   g.globalAlpha=1}
@@ -209,7 +215,7 @@ Object.assign(f2.E,{
   skimmer:{name:'REED SKIMMER',many:'REED SKIMMERS',hp:780,dmg:34,speed:80,r:8,xp:150,col:[22,34],sight:96,drop:['thornleaf',.5],brain:skimmer},
   heron:{name:'CLIFF HERON',many:'CLIFF HERONS',hp:940,dmg:44,speed:44,r:9,xp:180,col:[28,42],sight:116,drop:['mistpelt',.4],brain:heron},
   lily:{name:'DROWNING LILY',many:'DROWNING LILIES',hp:1150,dmg:34,speed:0,r:11,xp:190,col:[30,46],sight:118,drop:['moonbloom',.5],heavy:true,brain:lily},
-  snapper:{name:'MOSS SNAPPER',many:'MOSS SNAPPERS',hp:1700,dmg:46,speed:28,r:13,xp:260,col:[40,60],sight:84,drop:['hushsilver',.7],heavy:true,brain:snapper}});
+  snapper:{name:'MOSS SNAPPER',many:'MOSS SNAPPERS',hp:1450,dmg:46,speed:28,r:13,xp:260,col:[40,60],sight:84,drop:['hushsilver',.7],heavy:true,brain:snapper}});
 const later=(e,t,fn)=>(e.queue||(e.queue=[])).push({t,fn}),toP=e=>Math.atan2(P.y-e.y,P.x-e.x);
 function lane(e,a,len,w,tell,dmg,go){e.face=Math.cos(a)>0?'r':'l';Attacks.add({owner:e,style:'tide',kind:'lane',x:e.x,y:e.y,ang:a,len,w,tell,dmg});if(go)later(e,tell,()=>{e.motion={vx:Math.cos(a)*(len-14)/.17,vy:Math.sin(a)*(len-14)/.17,t:.17};beep(150,.14,'sawtooth',.04,90)})}
 /* quick, quick, pause: two slanting dashes, then one straight through you */
@@ -258,26 +264,26 @@ function morvane(){const e=f2.boss('undertow',HOME.x,HOME.y);return Object.assig
 const flooded=()=>inArena()&&f2.state.enemies.some(e=>e.boss2==='undertow'&&!e.dead&&e.phase===2);
 /* floor2 calls this on every teleport, after floor3.js has taken away every foe marked f3 */
 function arrive(){ending=0;if(!inside())return;const l=f2.state.enemies;
-  if(under()){for(const[t,x,y]of[['skimmer',30,36],['heron',38,21.4],['snapper',47,21.6],['skimmer',53.6,29],['lily',33,43.4],['snapper',31.6,52],['lily',50.6,53.4],['heron',21,44.4],['skimmer',62.4,36],['snapper',68,40.4],['heron',68,24]])l.push(make(t,ux(x),y*T,{depth:true}));if(!S.boss)l.push(morvane());return}
-  if(!G)build();for(const[t,x,y]of SPAWNS)l.push(make(t,px(x),y*T));for(const id in ELITES)if(!S.elites.includes(id))l.push(elite(id))}
+  if(under()){if(!S.boss)for(const[t,x,y]of[['skimmer',30,36],['heron',38,21.4],['snapper',47,21.6],['skimmer',53.6,29],['lily',33,43.4],['snapper',31.6,52],['lily',50.6,53.4],['heron',21,44.4],['skimmer',62.4,36],['snapper',68,40.4],['heron',68,24]])l.push(make(t,ux(x),y*T,{depth:true}));if(!S.boss)l.push(morvane());return}
+  if(!S.drum&&window.Brook)l.push(Brook.boomwell());if(!G)build();for(const[t,x,y]of SPAWNS)l.push(make(t,px(x),y*T));for(const id in ELITES)if(!S.elites.includes(id))l.push(elite(id))}
 
 /* ---------- travel and things to use ---------- */
 const enter=()=>{f2.place(px(75),127.6*T,'up');f2.state.area=name_();banner={s:'FLOOR 4: FERNFALL',t:-1,small:true,col:'#a5e27a'};save()};
 const wake=()=>{if(!f2.state.on)f2.enter();f2.place(STONES[0].x,STONES[0].y+16,'down')};
 const descend=()=>f2.place(IN_AT.x,IN_AT.y,'down'),ascend=()=>f2.place(DOOR.x,DOOR.y+22,'down'),toBoss=()=>f2.place(OUT.x,OUT.y-34,'up'),read_=(...l)=>Scenes.play(l.map(s=>({say:[null,s]})));
-/* tools somebody left at the landing. The first look reads the note, after that the menu opens at once */
-const left=(id,lines,open)=>{P.state='idle';if(S.seen.includes(id))return openMenu(open);S.seen.push(id);save();Scenes.play(lines.map(s=>({say:[null,s]})),()=>openMenu(open))};
 function spot(){
   if(under()){
     if(inArena()){if(near({x:OUT.x,y:OUT.y-8},28))return S.boss?{o:OUT,dy:44,s:'LEAVE',fn:()=>f2.fade(ascend)}:{o:OUT,dy:44,note:'SEALED',fn(){say('THE LOCK IS SHUT BEHIND YOU','#ffb0a0')}};
-      if(S.boss&&near({x:UP.x,y:UP.y+10},32))return{o:UP,dy:-14,s:'FLOOR 5',fn(){say('THE WAY TO FLOOR 5 IS NOT BUILT YET','#a8e6ff')}};return null}
+      if(S.boss&&near({x:UP.x,y:UP.y+10},32))return{o:UP,dy:-14,s:'FLOOR 5',fn:()=>f2.fade(Floor5.enter)};return null}
     if(near({x:EXIT.x,y:EXIT.y+10},26))return{o:EXIT,dy:58,s:'LEAVE',fn:()=>f2.fade(ascend)};
     if(near({x:THRONE.x,y:THRONE.y+10},28))return{o:THRONE,dy:60,s:S.boss?'THE DROWNED LOCK':'OPEN THE LOCK',fn:()=>f2.fade(toBoss)};
+    const b=window.Brook?.spot();if(b)return b;
   }else{
     if(near({x:STAIRS.x,y:STAIRS.y-6},26))return{o:STAIRS,dy:54,s:'FLOOR 3',fn:()=>f2.fade(()=>f2.place(Labyrinth.stairsUp.x,Labyrinth.stairsUp.y+44,'down'))};
     const o=STONES.find(o=>near(o,24));if(o)return{o,dy:52,s:awake(o)?'WAYSTONE':'WAKE THE STONE',fn(){P.state='idle';if(awake(o)){openMenu('f4way');return}S.stones.push(o.id);sfx.up();sparks(o.x,o.y-30,30,['#7fe3f0','#fff'],90);say('WAYSTONE AWAKE: '+o.name,'#a8e6ff');save()}};
-    if(near(STALL,34))return{o:STALL,dy:56,s:'SUPPLIES',fn:()=>S.seen.includes('stall')&&window.Gorge?.talk('stall',()=>openMenu('f2shop'))||left('stall',['A crate of potions and a note. The handwriting is Hessa\'s.','Take what you need, leave the Marks in the tin. I counted the bottles!'],'f2shop')};
-    if(near(ANVIL,32))return{o:ANVIL,dy:42,s:'FORGE',fn:()=>S.seen.includes('anvil')&&window.Gorge?.talk('anvil',()=>openMenu('f2smith'))||left('anvil',['Garrick\'s second-best anvil. Every tool on the rack has a number scratched into it.','He showed you enough at Lantern Camp to manage the rest yourself.'],'f2smith')};
+    const b=window.Brook?.spot();if(b)return b;      // people and secrets, see brook.js
+    if(near(STALL,34))return{o:STALL,dy:56,s:'SUPPLIES',fn(){P.state='idle';openMenu('f2shop')}};
+    if(near(ANVIL,32))return{o:ANVIL,dy:42,s:'FORGE',fn(){P.state='idle';openMenu('f2smith')}};
     if(near(FIRE_AT,26))return{o:FIRE_AT,dy:34,s:'COOK',fn(){P.state='idle';openMenu('f2cook')}};
     if(S.found&&near({x:DOOR.x,y:DOOR.y+12},24))return{o:DOOR,dy:56,s:'ENTER',fn:()=>f2.fade(descend)}}
   const q=window.Gorge?.spot();if(q)return q;      // side quests, see gorge.js
@@ -288,8 +294,10 @@ function spot(){
 /* ---------- goals. The way down has a line in the log but never an arrow, not even once you know it (user's rule) ---------- */
 const nearest=l=>l.reduce((b,o)=>!b||Math.hypot(o.x-P.x,o.y-P.y)<Math.hypot(b.x-P.x,b.y-P.y)?o:b,null),names=()=>f2.state.enemies.filter(e=>ELITES[e.elite]&&!e.dead);
 function quests(){const out=[];
+  if(S.boss&&window.Floor5&&!Floor5.known)out.push({id:'f4:up',name:'THE STAIRS UP',note:'BEHIND MORVANE\'S THRONE',row:'CLIMB TO FLOOR 5',to:()=>inArena()?UP:under()?{x:THRONE.x,y:THRONE.y+8}:{x:DOOR.x,y:DOOR.y+8}});
   if(under()){if(!S.boss)out.push({id:'f4:down',name:'THE SUNKEN CITY',note:'FIND WHAT HOLDS THE WATER BACK',row:'THE SUNKEN CITY',to:()=>inArena()?f2.state.enemies.find(e=>e.boss2&&!e.dead)||null:{x:THRONE.x,y:THRONE.y+8}});out.push(...window.Gorge?.quests()||[]);return out}
   const n=STONES.filter(awake).length;if(n<3)out.push({id:'f4:stones',name:'SLEEPING WAYSTONES',note:n+'/3 AWAKE',row:'WAYSTONES',v:n+'/3',to:()=>nearest(STONES.filter(o=>!awake(o)))});
+  if(!S.drum&&window.Brook)out.push({id:'f4:drum',name:'THE DRUM IN THE CLIFFS',note:near(Brook.LAIR,200)?'DEFEAT BOOMWELL':'SOMETHING BEATS IN THE SOUTH-WEST',row:'THE DRUM IN THE CLIFFS',to:()=>Brook.boss()||Brook.LAIR});
   if(S.elites.length<2)out.push({id:'f4:names',name:'TERRORS OF THE GORGE',note:S.elites.length+'/2 DEFEATED',row:'STRONG FOES',v:S.elites.length+'/2',to:()=>nearest(names())});
   if(!S.boss)out.push({id:'f4:down',name:'WHERE THE WATER GOES',note:S.found?'YOU HAVE FOUND THE WAY':'SO MUCH OF IT, AND NO LAKE - NO ARROW',row:'WHERE THE WATER GOES',still:true,to:()=>null});
   out.push(...window.Gorge?.quests()||[]);return out}
@@ -319,7 +327,7 @@ update=function(dt){
   if(dp>.5&&!wasDeep){beep(150,.16,'sine',.035,-70);splash(P.x,P.y,6);hint('deep','DEEP WATER SLOWS YOU, AND IT PUSHES')}wasDeep=dp>.5;
   if(w&&(P.state==='walk'||P.state==='idle')){const v=dp>.5?11:near(at(34,36),60)?5:0;if(v)move(P,cell(FX,P.x,P.y)*v*dt,cell(FY,P.x,P.y)*v*dt)}
   for(const e of f2.state.enemies)if(e.aggro&&!e.dead&&(e.motion||Math.random()<dt*3)&&near(e,300)&&wet(e.x,e.y))splash(e.x,e.y,e.motion?2:1);
-  if(P.y>116*T)hint('town','THE CRATE AND THE ANVIL ARE THERE TO BE USED');const p=here();if(p&&!S.stones.includes(p.id)&&(p.id==='split'||p.id==='high'))hint('stone_'+p.id,'A SLEEPING WAYSTONE IS NEAR')};
+  if(P.y>116*T)hint('town','HESSA AND GARRICK CAME UP AFTER YOU');const p=here();if(p&&!S.stones.includes(p.id)&&(p.id==='split'||p.id==='high'))hint('stone_'+p.id,'A SLEEPING WAYSTONE IS NEAR')};
 
 /* ---------- names, safe places, camera ---------- */
 const here=()=>PLACES.find(p=>p.name&&from(p,(P.x-X0)/T,P.y/T)<p.r+1.2);
@@ -337,11 +345,11 @@ const flame=(list,o)=>list.push({y:o.y,d(){const w=Math.sin(time*9)*1.5,x=o.x,y=
 function fall(f){const x0=Math.round(f.x-f.w/2),y1=Math.round(f.y)+3,h=FACE+4;R(g,'#5aa3ab',x0,y1-h,f.w,h);for(let i=0;i<f.w;i+=2){const s=hsh(i,f.w),o=(time*(70+s*50)+s*200)%26;R(g,s<.5?'#8fcad0':'#77b8c0',x0+i,y1-h,2,h);for(let y=o-26;y<h;y+=26){const a=Math.max(0,y),b=Math.min(h,y+9+s*8);if(b>a)R(g,'#e8fbf6',x0+i,y1-h+a,s<.4?2:1,b-a)}}
   for(let i=0;i<f.w/4;i++){const k=(time*1.4+hsh(i,7))%1;g.globalAlpha=.75*(1-k);disc(g,'#f4fffb',x0+hsh(i,5)*f.w|0,y1+2-k*7|0,2+k*4|0,1+k*3|0)}g.globalAlpha=1}
 function scene(list){
-  if(under())return uscene(list);if(!G)build();const cx=cam.x,cy=cam.y,see=(x,y,m=70)=>x>cx-m&&x<cx+VW+m&&y>cy-m&&y<cy+VH+m;
+  if(under()){uscene(list);window.Brook?.scene(list);return}if(!G)build();window.Brook?.scene(list);const cx=cam.x,cy=cam.y,see=(x,y,m=70)=>x>cx-m&&x<cx+VW+m&&y>cy-m&&y<cy+VH+m;
   for(const f of FALLS)if(see(f.x,f.y,80))fall(f);
   const hides=(o,p,w,h)=>o.y<p.y&&o.y>p.y-h&&Math.abs(o.x-p.x)<w;
   for(let i=Math.floor((cx-60)/GRID);i<=Math.floor((cx+VW+60)/GRID);i++)for(let j=Math.floor((cy-8)/GRID);j<=Math.floor((cy+VH+100)/GRID);j++)for(const p of GP.get(key(i,j))||[]){const w=p.img.width,h=p.img.height,x=Math.round(p.x-w/2);if(p.x+w/2<cx||p.x-w/2>cx+VW||p.y<cy||p.y-h>cy+VH)continue;
-    if(p.flat){g.drawImage(p.img,x,p.y-h+Math.round(Math.sin(time*1.3+p.x)*.6));continue}
+    if(p.flat){g.drawImage(S.boss?ART.pads[1]:p.img,x,p.y-h+Math.round(Math.sin(time*1.3+p.x)*.6));continue}
     list.push({y:p.y,d(){if(h>40)g.globalAlpha=hides(P,p,w*.4+8,h)||f2.state.enemies.some(e=>e.aggro&&!e.dead&&hides(e,p,w*.4+4,h))?.4:1;g.drawImage(p.img,x+(p.vine?Math.round(Math.sin(time*.9+p.x)*.7):0),p.y-h+1);g.globalAlpha=1}})}
   for(const o of STONES)if(see(o.x,o.y))list.push({y:o.y,d(){shadow(o.x,o.y,10,3);g.drawImage(WAY,Math.round(o.x-WAY.width/2),Math.round(o.y-WAY.height+1));if(awake(o)){g.globalAlpha=.25+Math.sin(time*2.5)*.1;disc(g,'#7fe3f0',o.x,o.y-33,9,9);g.globalAlpha=1}else ctext('ASLEEP',o.x,o.y-48,'#e8f4e0')}});
   for(const c of CHESTS){const open=f2.taken(c);if(see(c.x,c.y)&&(open||!c.hidden||near(c,60)))list.push({y:c.y,d:()=>f2.chestArt(c,open)})}
@@ -416,9 +424,9 @@ function uscene(list){const see=(x,y,m=70)=>x>cam.x-m&&x<cam.x+VW+m&&y>cam.y-m&&
   if(S.boss&&!ending&&see(UP.x,UP.y))list.push({y:UP.y,d(){arch(UP.x,UP.y,true,'#a5e27a');for(let i=0;i<5;i++)R(g,i%2?'#c3beba':'#aba5ad',UP.x-11+i,UP.y-5-i*5,22-i*2,3)}});
   for(const c of CHESTS)if(see(c.x,c.y)&&c.x<-62000)list.push({y:c.y,d:()=>f2.chestArt(c,f2.taken(c))})}
 function ushade(cx,cy){const l=Wilds.fightLights(),city=!inArena();
-  if(city){for(const p of STREET)l.push([p.x,p.y-26,74]);for(const[x,y,v]of HOUSES)if(v>3)l.push([ux(x),y*T-60,58]);l.push([FOUNTAIN.x,FOUNTAIN.y-30,120],...window.Gorge?.lights||[])}else for(const s of LAMPS)l.push([s.x,s.y+14,86]);
+  if(city){for(const p of STREET)l.push([p.x,p.y-26,74]);for(const[x,y,v]of HOUSES)if(v>3)l.push([ux(x),y*T-60,58]);l.push([FOUNTAIN.x,FOUNTAIN.y-30,120],...window.Gorge?.lights||[],...window.Brook?.lights()||[])}else for(const s of LAMPS)l.push([s.x,s.y+14,86]);
   for(const o of[EXIT,THRONE,OUT,REST])l.push([o.x,o.y-10,64]);if(S.boss)l.push([UP.x,UP.y-10,70]);
-  const b=f2.state.enemies.find(e=>e.boss2==='undertow'&&!e.dead);if(b)l.push([b.x,b.y-24,b.phase===2?110:150]);Wilds.darken(cx,cy,city?.34:S.boss?.3:.46,'#06203a',l.filter(q=>q[0]>cx-q[2]&&q[0]<cx+VW+q[2]&&q[1]>cy-q[2]&&q[1]<cy+VH+q[2]));
+  const b=f2.state.enemies.find(e=>e.boss2==='undertow'&&!e.dead);if(b)l.push([b.x,b.y-24,b.phase===2?110:150]);Wilds.darken(cx,cy,city?S.boss?.16:.34:S.boss?.3:.46,'#06203a',l.filter(q=>q[0]>cx-q[2]&&q[0]<cx+VW+q[2]&&q[1]>cy-q[2]&&q[1]<cy+VH+q[2]));
   if(city&&LIGHTNET){{g.globalAlpha=.11;const ox=(time*5)%128,oy=(time*3)%128;for(let x=Math.floor((cx-ox)/128)*128+ox;x<cx+VW;x+=128)for(let y=Math.floor((cy-oy)/128)*128+oy;y<cy+VH;y+=128)if(dome((x+64-U0)/T,(y+64)/T)<.86)g.drawImage(LIGHTNET,Math.round(x),Math.round(y))}
     /* something large swims over the roofs now and then, and its shadow crosses the street */
     g.globalAlpha=.2;for(let i=0;i<3;i++){const t=time*(12+i*5)+i*700,x=ux(-8)+(t%1500),y=(14+i*17)*T+Math.sin(time*.3+i*2)*26,n=i===1?44:20;if(x<cx-60||x>cx+VW+60)continue;for(let q=0;q<n;q++){const w=Math.sin(q/n*Math.PI)*n*.2+1;R(g,'#04182a',x+q-n/2,y-w+Math.sin(time*3+q*.12)*1.5,1,w*2)}R(g,'#04182a',x-n/2-5,y-n*.14,6,n*.28)}
@@ -439,20 +447,20 @@ function map(x,y,w,h){const big=w>60,n=big?2:1,dotAt=(a,b,c,n)=>{R(g,O,a-n,b-n,n
 if(!G)build();const k=Math.min(w/W,h/H),mw=Math.round(W*k),mh=Math.round(H*k),ox=x+(w-mw)/2,oy=y+(h-mh)/2;R(g,'#14241c',x,y,w,h);g.drawImage(MAPC[0],ox,oy,mw,mh);
   const seen=o=>known((o.x-X0)/T/FOGN|0,o.y/T/FOGN|0),dot=(o,c,n)=>dotAt(ox+(o.x-X0)/T*k,oy+o.y/T*k,c,n);
   if(seen(STAIRS))dot(STAIRS,'#c98af0',n);if(S.found&&seen(DOOR))dot(DOOR,'#c98af0',n);for(const o of STONES)if(awake(o))dot(o,'#7fe3f0',n);
-  if(big){for(const e of names())if(seen(e))dot(e,'#ff5747',2);const t=window.Guide?.mode!=='off'&&window.Guide?.goal();if(t)dot(t,'#a5e27a',3);for(const p of PLACES)if(p.name&&seen(at(p.x,p.y))){const s=p.name.replace(/^THE /,''),e=tw(s)/2+3;ctext(s,clamp(ox+p.x*k,ox+e,ox+mw-e),oy+p.y*k-11,'#fff8e7','#1c2a1c')}}
+  if(big){for(const e of[...names(),window.Brook?.boss()].filter(Boolean))if(seen(e))dot(e,'#ff5747',2);const t=window.Guide?.mode!=='off'&&window.Guide?.goal();if(t)dot(t,'#a5e27a',3);for(const p of PLACES)if(p.name&&seen(at(p.x,p.y))){const s=p.name.replace(/^THE /,''),e=tw(s)/2+3;ctext(s,clamp(ox+p.x*k,ox+e,ox+mw-e),oy+p.y*k-(p.id==='drum'?-7:11),'#fff8e7','#1c2a1c')}}
   dot(P,'#fff',big?3:2)}
 function bigMap(){buttons=[];const h=VH-24,w=Math.min(VW-170,Math.round(h*W/H)),x=(VW-w)/2-30|0,y=16;g.globalAlpha=.75;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;panel(x-4,y-4,w+8,h+8);map(x,y,w,h);ctext(under()?'THE UNDERFALL, A SUNKEN CITY':'FLOOR 4: FERNFALL',VW/2,3,'#ffd45e','#2b1a22');
   panel(x+w+6,y+2,68,80);[['#fff','YOU'],['#a5e27a','YOUR GOAL'],['#7fe3f0','WAYSTONE'],['#ff5747','STRONG FOE'],['#c98af0','STAIRS, DOOR']].forEach(([c,l],i)=>{const a=x+w+12,b=y+8+i*12;R(g,O,a-1,b-1,7,7);R(g,c,a,b,5,5);text(l,a+10,b,'#5a3526',null)});text('DARK: NOT SEEN',x+w+12,y+70,'#8a7661',null);button(x+w+12,y+h-16,50,13,'CLOSE',()=>openMenu('map'))}
 drawMenu=function(){if(menu!=='f4way')return base.drawMenu();
-  buttons=[];const go=fn=>()=>{menu=null;f2.fade(fn)},list=[...STONES.filter(awake).map(o=>[o.name,()=>f2.place(o.x,o.y+16,'down'),near(o,30)]),['LANTERN CAMP, FLOOR 3',Floor3.wake],['MOSSBELL, FLOOR 2',()=>f2.goto(f2.stones[0].x,f2.stones[0].y+16)],['FIRSTLIGHT, FLOOR 1',null]],[x,y]=frameMenu('WAYSTONE',220,42+list.length*20);
+  buttons=[];const go=fn=>()=>{menu=null;f2.fade(fn)},list=[...STONES.filter(awake).map(o=>[o.name,()=>f2.place(o.x,o.y+16,'down'),near(o,30)]),...(window.Floor5?.known?[['LAMPLIGHT YARD, FLOOR 5',Floor5.wake]]:[]),['LANTERN CAMP, FLOOR 3',Floor3.wake],['MOSSBELL, FLOOR 2',()=>f2.goto(f2.stones[0].x,f2.stones[0].y+16)],['FIRSTLIGHT, FLOOR 1',null]],[x,y]=frameMenu('WAYSTONE',220,42+list.length*20);
   list.forEach(([s,fn,on],i)=>button(x+20,y+30+i*20,180,16,on?s+' - YOU ARE HERE':s,on?()=>{}:fn?go(fn):Returns.down))};
 
 /* ---------- save: one optional block, every field with a default ---------- */
 const words=(v,ok)=>Array.isArray(v)?[...new Set(v.filter(ok))]:[];
-function load(d){S=blank();S.boss=d?.boss===true;S.found=d?.found===true;S.elites=words(d?.elites,id=>Object.hasOwn(ELITES,id));S.stones=words(d?.stones,id=>STONES.some(o=>o.id===id));S.seen=words(d?.seen,s=>typeof s==='string');if(Array.isArray(d?.map))S.map=d.map.slice(0,MH).map(n=>n&0x3fffffff);
+function load(d){S=blank();S.boss=d?.boss===true;S.found=d?.found===true;S.drum=d?.drum===true;S.secrets=words(d?.secrets,id=>!!window.Brook?.ids.includes(id));S.elites=words(d?.elites,id=>Object.hasOwn(ELITES,id));S.stones=words(d?.stones,id=>STONES.some(o=>o.id===id));S.seen=words(d?.seen,s=>typeof s==='string');if(Array.isArray(d?.map))S.map=d.map.slice(0,MH).map(n=>n&0x3fffffff);
   if(G){GROUND.clear();mapArt()}if(inside()){f2.state.enemies=f2.state.enemies.filter(e=>!e.f3);arrive();boars=f2.state.enemies}}
 /* index.html#floor4 (or #underfall): a look around from the current save, at level 15 or more. dual.js has switched all saving off */
 function startTrial(){const m=SaveSys.compose().main;setProgress({...m,lv:Math.max(15,m.lv||1),inv:{...m.inv,potion:Math.max(5,inv.potion||0)}});P.hp=P.max;f2.save().floor2BossDefeated=true;Floor3.state.boss=true;for(const s of['arrival','warden','door'])if(!Floor3.state.seen.includes(s))Floor3.state.seen.push(s);Labyrinth.state.boss=true;load(null);if(!f2.state.on)f2.enter();if(location.hash==='#underfall'){S.found=true;S.seen.push('arrival');descend()}else enter()}
 return{inside,outdoors,under,startTrial,wade,blocked:blocked_,safe,name:name_,ground,scene,shade,draw,map,bigMap,cam:camAt,arrive,enter,wake,descend,ascend,toBoss,quests,rows,landmarks,load,save:()=>({...S,map:Array.from({length:MH},(_,j)=>S.map[j]||0)}),reset:()=>load(null),
-  get arena(){return inArena()?ARENA:null},get known(){return S.seen.includes('arrival')},get state(){return S},at,uat,read:(x,y)=>({g:read(G,x,y),l:read(L,x,y),d:read(D,x,y),a:read(A,x,y),fx:cell(FX,x,y),fy:cell(FY,x,y)}),N,rivers:RIVERS,far:FAR,places:PLACES,stones:STONES,chests:CHESTS,nodes:NODES,spawns:SPAWNS,bridges:BRIDGES,wet,stall:STALL,anvil:ANVIL,get art(){return ART},yard:at(YARD.x,YARD.y),court:uat(42,50.9),marks:{cairn:CAIRNS,boat:[BOAT],red:[TREE]},lamps:STREET,houses:HOUSES,fountain:FOUNTAIN,elites:ELITES,door:DOOR,stairs:STAIRS,throne:THRONE,home:HOME,out:OUT,up:UP,rest:REST,falls:FALLS,curtains:CURTAINS};
+  get arena(){return inArena()?ARENA:null},get known(){return S.seen.includes('arrival')},get state(){return S},at,uat,read:(x,y)=>({g:read(G,x,y),l:read(L,x,y),d:read(D,x,y),a:read(A,x,y),fx:cell(FX,x,y),fy:cell(FY,x,y)}),N,X0,ux,from,drum:DRUM,drumstones:DRUMSTONES,log:LOG,seat:SEAT,hessa:HESSA,garrick:GARRICK,canal:inCanal,dry:(x,y)=>dome((x-U0)/T,y/T)<.95,rivers:RIVERS,far:FAR,places:PLACES,stones:STONES,chests:CHESTS,nodes:NODES,spawns:SPAWNS,bridges:BRIDGES,wet,stall:STALL,anvil:ANVIL,get art(){return ART},yard:at(YARD.x,YARD.y),court:uat(42,50.9),marks:{cairn:CAIRNS,boat:[BOAT],red:[TREE]},lamps:STREET,houses:HOUSES,fountain:FOUNTAIN,elites:ELITES,door:DOOR,stairs:STAIRS,throne:THRONE,home:HOME,out:OUT,up:UP,rest:REST,falls:FALLS,curtains:CURTAINS};
 })();

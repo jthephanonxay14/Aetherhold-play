@@ -3,7 +3,7 @@
    A "zone" warns for `tell` seconds, then lands. Shapes: circle, ring, cone, lane. */
 window.Attacks=(function(){
 let zones=[],flash=0,clock=0;
-const COL={spikes:['#ff5747','#8cc152'],rock:['#ff8a3a','#c9a27a'],poison:['#b04ad8','#8fdc5a'],blast:['#ff4f7a','#ffd45e'],beam:['#ffd45e','#fff6c2'],ghost:['#5ad8e8','#d8fff6'],grave:['#9a7aff','#c3beba'],fire:['#ff7a3a','#ffd45e'],lamp:['#5ad0ff','#eaffff'],tide:['#ff4a3a','#fff0c8']};
+const COL={spikes:['#ff5747','#8cc152'],rock:['#ff8a3a','#c9a27a'],poison:['#b04ad8','#8fdc5a'],blast:['#ff4f7a','#ffd45e'],beam:['#ffd45e','#fff6c2'],ghost:['#5ad8e8','#d8fff6'],grave:['#9a7aff','#c3beba'],fire:['#ff7a3a','#ffd45e'],lamp:['#5ad0ff','#eaffff'],tide:['#ff4a3a','#fff0c8'],moon:['#ff5436','#fff2cc']};
 const hash=(i,s)=>{const v=Math.sin(i*127.1+s*311.7)*43758.5453;return v-Math.floor(v)};
 
 /* ---------- zones ---------- */

@@ -36,6 +36,60 @@ function undertow(rage){const E=rage?['#ff5a3a','#ffd9a0']:['#6fe0d0','#eafff8']
   for(const s of[-1,1]){const cx=56+s*41,cy=50-(s>0?o:-o);for(let j=0;j<14;j++)B('#28535c',56+s*(25+j)-3,60-j*.5,6,6);D('#1a3840',cx,cy,14,12);D('#c2563c',cx,cy-1,12,10);D('#e07a52',cx-2,cy-4,7,4);B('#1a3840',cx-2,cy-14,5,13);for(const q of[-1,1]){B('#c2563c',cx+q*7-3,cy-17,6,10);B('#e07a52',cx+q*7-3,cy-17,2,8);B('#fff3d6',cx+q*4-1,cy-12,2,3)}}
   for(const a of[48,63]){B('#28535c',a,46-o,4,10);D('#1a3840',a+2,45-o,4,4);D(E[0],a+2,45-o,3,3);B(E[1],a+2,43-o,2,2)}
   B('#1a3840',46,68,22,5);for(let i=0;i<5;i++)B('#c2563c',47+i*4,69+(i+f)%2,3,6)})}
+/* ---------- Floor 5 bodies ---------- */
+const scaled=(x,s)=>[(c,a,b,r,q)=>disc(x,c,Math.round(a*s),Math.round(b*s),Math.round(r*s),Math.round(q*s)),(c,a,b,w,h)=>R(x,c,Math.round(a*s),Math.round(b*s),Math.max(1,Math.round(w*s)),Math.max(1,Math.round(h*s)))];
+/* a knight that kept its oath longer than its flesh: tall shield, long blade, a torn cloak */
+function oathbound(x,f,s,o){const[D,B]=scaled(x,s),k=f?2:0;
+  for(let i=0;i<20;i++)B(i%5?o.c:o.C,9-i*.18+Math.sin(i*.5+f*2)*.8,16+i,9,1.2);
+  for(const[a,q]of[[17,-k],[24,k]]){B(o.b,a+1,31,2.4,11+q*.5);B(o.d,a,36+q*.5,4.4,6);B(o.m,a-.5,41+q*.5,6.5,3)}
+  B(o.d,14,17,16,16);B(o.m,15,17,14,14);B(o.M,16,18,3,11);for(let i=0;i<3;i++){B(o.b,20,21+i*3.2,8,1.5);B('#2b1a22',20,22.6+i*3.2,8,1.4)}B(o.c,14,31,16,3);
+  D(o.m,13,18,4,3);D(o.M,12.5,17,3,1.6);D(o.m,31,18,4,3);
+  D(o.b,23,10,7,6.4);B(o.B,19,5,7,3);B('#2b1a22',22,9,3,3);B('#2b1a22',27,9,2.6,3);B(o.e,23,10,1.6,1.6);B(o.e,27.6,10,1.4,1.6);B('#2b1a22',22,14,8,1);for(let i=0;i<4;i++)B(o.b,22.5+i*2,14.4,1.2,2);
+  D(o.d,20,6,8,4.4);D(o.m,20,5,7,3.6);B(o.M,15,3.4,7,1.6);B(o.d,14,8,4,8);B(o.C,18,0,2,4);
+  B(o.b,33,19,2.2,8);B(o.d,32,25,5,3);B(o.M,34,4-k,3,23);B('#ffffff',34,4-k,1,21);B(o.d,30.5,24,10,2);
+  B(o.d,4,18+k*.5,12,20);B(o.m,5,19+k*.5,10,17);B(o.M,5,19+k*.5,2,16);B(o.C,9,20+k*.5,2.4,14);B(o.C,6.4,25+k*.5,8,2.4);D(o.d,10,38+k*.5,4,2);o.more?.(D,B)}
+/* what is left in an alley when the lamp goes out: a hood, two eyes and very long hands */
+function shade(x,f,s,o){const[D,B]=scaled(x,s),k=f?1.5:0;
+  for(let i=0;i<26;i++){const w=8+i*.3+Math.sin(i*.6+f*2)*1.4;B(i%6?o.b:o.d,20-w,14+i,w*2,1.2);B(o.B,20-w,14+i,2.4,1.2)}for(let i=0;i<6;i++)B(o.b,6+i*5,38+(i+f)%2*1.6,3,3);
+  D(o.d,20,11,10,9);D(o.b,20,10,9,8);D(o.B,16,6,5,3);D('#07060f',22,12,6.4,5.6);B(o.e,18.6,11,3,2.4);B(o.e,24.6,11,3,2.4);B(o.E,19.6,11,1,1);B(o.E,25.6,11,1,1);
+  for(const[a,q]of[[4,k],[33,-k]]){B(o.b,a,18+q,3.4,13);B(o.h,a,30+q,3.4,3);for(let i=0;i<3;i++)B(o.h,a-1+i*2,33+q,1,5)}o.more?.(D,B)}
+/* a stretch of street that stood up, with a lamp post still in its back */
+function cobbleback(x,f){const[D,B]=scaled(x,1),k=f?2:0,st=(a,b,w,h,c)=>{B('#2b2a3a',a-1,b-1,w+2,h+2);B(['#55566c','#6b6d86','#8587a0'][c],a,b,w,h);B('#aeb0c4',a,b,w,2);B('#3f4054',a,b+h-2,w,2)};
+  B('#2b2a3a',14,0,3,18);B('#565a70',15,0,1,18);B('#2b2a3a',10,0,11,9);B('#ffc25a',12,1,7,6);B('#fff2c4',14,2,3,3);
+  st(14,34-k*.5,10,13,0);st(34,34,10,13-k*.5,0);st(10,14,36,21,1);for(const[a,b,w,h,c]of[[11,15,11,8,2],[24,14,12,7,1],[37,16,8,9,2],[13,25,13,8,1],[28,23,15,10,0]])st(a,b,w,h,c);
+  st(1,19+k,10,12,1);st(0,30+k,13,11,2);st(46,19-k,10,12,0);st(45,30-k,13,11,1);st(28,5,17,12,2);B('#17161f',31,9,13,5);B('#7fe0c8',34,10,3,3);B('#7fe0c8',40,10,3,3);B('#eafff8',35,10,1,1);
+  for(const[a,b,w]of[[12,13,8],[30,4,7],[2,29+k,6],[39,33,7]]){B('#3a6a50',a,b,w,2);B('#5f9a74',a+1,b,w-3,1)}}
+/* it still walks its round with the lantern */
+function wraith(x,f){const[D,B]=scaled(x,1),k=f?1:0;for(let i=0;i<30;i++){const w=9-Math.max(0,i-12)*.22,q=Math.sin(i*.35+f*2.4)*Math.max(0,i-8)*.16;B(i%7<5?'#8fb8cc':'#6f98b4',17-w+q,15+i,w*2,1);B('#d8f4ff',17-w+q,15+i,3,1);if(i>22)B('#5a7fa0',15+q,15+i,4,1)}
+  D('#6f98b4',17,10,8,8);D('#b8dcea',16,8,7,6);D('#1a2a3c',19,11,5,5);B('#fff',17,10,2,3);B('#fff',21,10,2,3);B('#5a7fa0',9,2,15,3);B('#8fb8cc',12,0,9,3);
+  B('#8fb8cc',24,19+k,8,4);B('#d8f4ff',30,18+k,3,3);B('#33404f',32,16+k,1,6);B('#33404f',28,21+k,10,2);B('#ff9b3a',29,23+k,8,9);B('#ffe08a',30,24+k,6,7);B('#fff',32,25+k,2,4);B('#33404f',28,32+k,10,2);B('#33404f',29,23+k,1,9);B('#33404f',36,23+k,1,9)}
+/* a bat from the dead wood, as grey as the bark */
+function ashwing(x,f){const[D,B]=scaled(x,1);for(const s of[-1,1]){for(let i=0;i<17;i++){const h=f?Math.abs(Math.sin(i*.55))*4+7-i*.2:Math.abs(Math.sin(i*.55))*4+5,y=f?12+i*.35:11-i*.55;B(i%5===0?'#8a7a98':'#544a66',21+s*(3+i)-(s<0?1:0),y,1.4,h)}}
+  D('#3d3550',21,14,6,7);D('#6e6284',20,12,4,4);D('#544a66',21,8,5,4.4);B('#544a66',16,1,3,6);B('#544a66',23,1,3,6);B('#d98aa0',17,3,1,3);B('#d98aa0',24,3,1,3);B('#ffb03a',18,7,2,2);B('#ffb03a',23,7,2,2);B('#fff',19,11,1,2);B('#fff',23,11,1,2);B('#3d3550',18,20,2,4);B('#3d3550',23,20,2,4)}
+/* Old Bastion: a corner of the city wall that walks, gatehouse for a chest, and the lost bell of the church hanging in it. In the second half the bell glows */
+function bastion(rage){const W1=['#3a3a50','#5a5b74','#74768f','#9496ac','#c3c4d2'],G=rage?['#a82a1c','#ff6a3a','#ffe0a0']:['#7a5420','#d9a040','#ffe9a8'];return make(128,112,(x,f)=>{const o=f?2:0,B=(...a)=>R(x,...a),D=(...a)=>disc(x,...a);
+  const st=(a,b,w,h,c)=>{B('#24243a',a-1,b-1,w+2,h+2);B(W1[c],a,b,w,h);for(let y=0;y<h;y+=6)for(let u=(y/6%2)*-5;u<w;u+=10){const l=Math.max(0,u),r=Math.min(w,u+9);if(r>l){B(W1[Math.min(4,c+((u+y)%4===0?1:0))],a+l,b+y,r-l,Math.min(5,h-y));B(W1[Math.min(4,c+1)],a+l,b+y,r-l,1)}}B(W1[0],a+w-3,b,3,h)};
+  const cren=(a,b,w)=>{for(let u=0;u<w;u+=8){B('#24243a',a+u-1,b-6,7,7);B(W1[3],a+u,b-5,5,6);B(W1[4],a+u,b-5,5,1)}};
+  st(36,82-o*.5,22,29,1);st(72,82,22,29-o*.5,1);st(34,102,26,9,2);st(70,102,26,9,2);
+  st(28,32,74,54,2);cren(29,32,74);D('#24243a',65,58,21,20);D(W1[3],65,58,19,18);D('#14131f',65,59,16,16);B('#14131f',49,59,33,24);
+  B('#4a3a28',63,40,4,8);D('#24243a',65,59+o*.5,12,11);B('#24243a',52,64+o*.5,27,8);D(G[0],65,58+o*.5,11,9);D(G[1],64,57+o*.5,10,8);B(G[1],54,62+o*.5,23,6);B(G[2],58,51+o*.5,3,15);B(G[0],54,67+o*.5,23,2);D(G[2],65,73+o*.5,3,3);
+  for(let i=0;i<4;i++){B('#24243a',50+i*9,76,3,9);B('#8c8a94',51+i*9,76,1,9)}
+  st(2,36+o,25,24,1);cren(3,36+o,24);st(4,60+o,19,22,2);st(0,80+o,27,20,3);for(let i=0;i<4;i++)B('#24243a',2+i*6,94+o,1,6);
+  st(103,36-o,24,24,1);cren(104,36-o,22);st(105,60-o,19,22,1);st(101,80-o,27,20,2);for(let i=0;i<4;i++)B('#24243a',104+i*6,94-o,1,6);
+  st(48,8,34,25,3);for(let y=0;y<9;y++)B(y%4?'#39405c':'#2b3048',46+y*2,8-y,38-y*4,1);B('#14131f',53,17,25,8);for(const a of[56,69]){B(G[1],a,18,7,5);B(G[2],a+1,19,3,2)}B('#24243a',60,28,11,2);
+  for(const[a,b,on]of[[9,43,1],[112,42,1],[34,40,0],[91,40,1],[34,66,1],[91,68,0]]){B('#24243a',a,b,7,9);B(on?'#ffc25a':'#232438',a+1,b+1,5,7);if(on)B('#fff2c4',a+2,b+2,2,3)}
+  for(const[a,b,w]of[[30,31,16],[80,31,18],[3,35+o,11],[108,59-o,12],[50,33,9],[36,85,12]]){B('#3a6a50',a,b,w,3);B('#5f9a74',a+1,b,w-4,1);B('#3a6a50',a+w/3,b+3,2,5)}
+  if(rage)for(const[a,b]of[[42,44],[88,56],[14,68],[112,70],[60,12]])for(let i=0;i<6;i++){B('#24243a',a+i-(i%2)*2,b+i*2,3,2);B(G[1],a+i-(i%2)*2+1,b+i*2,1,2)}})}
+/* Boomwell: a clay-red toad the size of a shed. puff: the throat is full of air. rage: it glows */
+function toad(puff,rage){return make(116,84,(x,f)=>{const o=f?1:0,B=(...a)=>R(x,...a),D=(...a)=>disc(x,...a),E=rage?'#ff5a3a':'#ffd45e';
+  B('#3d1c14',88,58,10,20);B('#5e2d1e',88,58,4,18);B('#3d1c14',86,76,20,6);B('#5e2d1e',86,76,18,1);D('#5e2d1e',20,62,18,16);D('#4a2216',48,50+o,42,30);D('#8c4a2c',48,47+o,41,28);D('#a95c36',44,41+o,35,20);D('#c67a48',38,34+o,22,9);
+  for(const[a,b,r]of[[20,38,4],[32,27,5],[46,24,4],[30,44,4],[50,37,5],[62,30,3],[14,50,3],[44,54,3]]){D('#4a2216',a,b+o,r,r-1);D('#2f8f86',a,b-1+o,r-1,r-2);B('#7fd0c0',a-1,b-2+o,2,1)}
+  for(const[a,b,w]of[[24,20,14],[38,16,16],[14,30,9]]){B('#2c6236',a,b+4+o,w,4);B('#589a50',a+1,b+3+o,w-3,2)}for(const[a,h]of[[27,7],[33,10],[44,8],[50,6]])B('#3d7d42',a,20-h+o,2,h+2);
+  D('#8c4a2c',80,34+o,27,19);D('#a95c36',78,29+o,23,12);B('#3d1c14',62,44+o,46,2);B('#3d1c14',60,42+o,4,3);B('#c67a48',66,40+o,38,1);B('#3d1c14',101,31+o,2,2);B('#3d1c14',96,30+o,2,2);
+  const s=rage?['#8c2a20','#e4674a','#ffc29a']:['#a88a5e','#dcc698','#f6ead0'];if(puff){D(s[0],86,60,25,20);D(s[1],86,58,24,18);D(s[2],82,53,14,9);for(let i=0;i<4;i++)B(s[0],72+i*8,64+i%2*2,6,1)}else{D(s[0],82,53,20,9);D(s[1],82,51,19,8);for(let i=0;i<3;i++)B(s[0],68+i*9,54,7,1)}
+  for(const[a,c]of[[66,'#a95c36'],[92,'#8c4a2c']]){D('#4a2216',a,17+o,11,11);D(c,a,17+o,10,10);D('#2b1a22',a+2,17+o,8,7);D(E,a+2,17+o,7,6);B('#2b1a22',a-3,16+o,11,3);B('#fff',a+4,13+o,2,2)}
+  D('#8c4a2c',22,60,17,14);D('#a95c36',20,56,12,8);for(const[a,b]of[[14,58],[25,63]]){D('#4a2216',a,b,3,2);D('#2f8f86',a,b-1,2,1)}B('#5e2d1e',10,75,32,7);B('#a95c36',10,75,30,2);for(const a of[34,39,44])B('#5e2d1e',a,78,3,4);
+  B('#5e2d1e',62-o*2,58,13,22);B('#8c4a2c',63-o*2,58,9,20);B('#a95c36',63-o*2,58,3,18);B('#5e2d1e',58-o*2,78,24,5);B('#a95c36',58-o*2,78,22,1);for(const a of[72,77,81])B('#5e2d1e',a-o*2,79,3,4)})}
 /* Vesper: a thin giant in a keeper's coat, a wicker hood with nobody inside, and a lantern on a crook. In the second half the glass is broken and burns red */
 function keeper(rage){const L=rage?['#7a1f1a','#ff5a3a','#ffd9a0']:['#0f4a60','#5ad0ff','#eaffff'];return make(86,100,(x,f)=>{const o=f?2:0,B=(...a)=>R(x,...a),D=(...a)=>disc(x,...a);
   for(let i=0;i<48;i++){const w=12+i*.32+Math.sin(i*.5+f*2)*1.2,y=50+i,c=36;B('#1b2433',c-w,y,w*2,1);B('#2c3a50',c-w+1,y,w*.8,1);B('#3d4f6b',c-w+2,y,3,1);if(i%9<5)B('#141b27',c+4+i*.12,y,2,1);if(i>38&&(i+f)%3===0)B('#0f141d',c-w+i%7*5,y,4,1)}      // the coat, worn to threads
@@ -196,7 +250,16 @@ B('#8a5aa0',44,8,1,4)}})}),
   needlewake:make(66,38,(x,f)=>{x.translate(0,4);skimmer(x,f,1.48,{b:'#35547e',B:'#8fc4e8',d:'#22345a',f:'#e8663a',F:'#ffd45e',e:'#ff5747',more(D,B){for(let i=0;i<5;i++)B('#8fc4e8',14+i*3,13+i%2,1.4,3);B('#fff3d6',40,8,7,1);B('#fff3d6',44,12,1.2,2);B('#e8663a',2,9,5,2);B('#e8663a',1,14,5,2)}})}),
   heron:make(40,46,(x,f)=>heron(x,f,1,{b:'#7f92a8',B:'#c9d6e0',d:'#4f6078',l:'#3f3a38',c:'#2f3a50',e:'#ffb03a',k:'#d9a040',K:'#9a6a28'})),
   oldstilts:make(58,68,(x,f)=>heron(x,f,1.46,{b:'#ece6da',B:'#fffdf4',d:'#b8a890',l:'#6a3a34',c:'#d0383a',e:'#ff4a3a',k:'#4a3a40',K:'#2b1a22',more(D,B){B('#d0383a',7,0,6,1.4);B('#d0383a',8,5,5,1.2);for(let i=0;i<4;i++)B('#3a3240',2+i*3,25+i*1.2,3,1.6);B('#b8a890',22,7.5,3,4);B('#b8a890',22.6,11,1.4,3);B('#8c4a4a',12,18,1,6);B('#8c4a4a',15,18,1,5)}})),
-  lily:make(44,38,lily),snapper:make(56,38,snapper),undertow:undertow(0),undertow2:undertow(1),
+  lily:make(44,38,lily),snapper:make(56,38,snapper),drum:toad(0,0),drum_:toad(1,0),drum2:toad(0,1),drum2_:toad(1,1),undertow:undertow(0),undertow2:undertow(1),
+  /* ---- Floor 5 ---- */
+  oathbound:make(46,46,(x,f)=>oathbound(x,f,1,{m:'#7b8598',M:'#c4ccd8',d:'#4a5268',c:'#5d3a58',C:'#84506f',b:'#d8d0bc',B:'#fff8e4',e:'#7fd8ff'})),
+  castellan:make(66,68,(x,f)=>oathbound(x,f,1.44,{m:'#6d5a3a',M:'#e0b860',d:'#3f3428',c:'#7a2430',C:'#b03c46',b:'#d8d0bc',B:'#fff8e4',e:'#ff5a4a',more(D,B){for(let i=0;i<5;i++)B(i%2?'#ffe9a0':'#e0b860',14+i*3.4,1-(i%2)*2,2,5);B('#e0b860',13,5,18,2);B('#2b1a22',19,10,11,2.4);B('#b03c46',19,10,11,1);B('#ffe9a0',34,24,2,9);B('#ffe9a0',31.5,27,7,2)}})),
+  guttershade:make(40,42,(x,f)=>shade(x,f,1,{b:'#2c2a4c',B:'#4d4a7c',d:'#191830',e:'#ff8ad8',E:'#fff0fb',h:'#8f86c8'})),
+  murkmother:make(66,68,(x,f)=>shade(x,f,1.55,{b:'#3a1f48',B:'#6d3d80',d:'#1f1029',e:'#ffd45e',E:'#fff8d0',h:'#c08ad8',more(D,B){for(const[a,b,h]of[[12,3,8],[16,0,10],[23,0,10],[27,3,8]])B('#6d3d80',a,b,1.6,h);for(const[a,b]of[[15,24],[25,24],[20,29]]){D('#1f1029',a,b,2.4,2);B('#ffd45e',a-1,b-.5,2,1.2)}}})),
+  cobbleback:make(58,48,cobbleback),
+  lampwraith:make(40,48,wraith),
+  ashwing:make(42,26,ashwing),
+  bastion:bastion(0),bastion2:bastion(1),
   keeper:keeper(0),keeper2:keeper(1),
   warden:make(104,78,(x,f)=>{const o=f?2:0,D=(...a)=>disc(x,...a),B=(...a)=>R(x,...a);
     B('#2f2721',22-o,54,14,20);B('#2f2721',66+o,54,14,20);                                          // far legs

@@ -31,6 +31,7 @@ function quests(){
       add('f1:b_'+k,B.name,r?'CLAIM AT THE BOARD':bounty[k]+'/'+B.need+' '+B.target,r?()=>BOARD_AT:k==='boar'?boar:k==='spit'?()=>mob(b=>b.spit):tusk)}
     for(const q of back)add(q.id,q.name,q.note,q.to);
     return out}
+  if(window.Floor5?.inside())return Floor5.quests();
   if(window.Floor4?.inside())return Floor4.quests();
   if(window.Floor3?.inside())return Floor3.quests();
   const f=F2(),S=f.save(),board=()=>outdoors(f.BOARD2),node=t=>()=>outdoors(nearest(f.nodes.filter(n=>n.type===t&&n.cd<=0))),

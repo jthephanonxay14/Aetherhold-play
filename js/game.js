@@ -211,7 +211,7 @@ function drawMenu(){
     ctext(WILD_NAME,VW/2,y+h*.23,'#fff');ctext(TOWN_NAME,VW/2,y+h*.93,'#fff');ctext('WORLD MAP',VW/2,3,'#ffd45e','#2b1a22');
     [['#fff','YOU'],['#ff5747','BOAR'],['#6fd6e8','WARDEN'],['#ffd45e','SMITH'],['#f2a7b8','BAKER']].forEach(([c,l],i)=>{R(g,c,x+w+12,y+10+i*11,5,5);text(l,x+w+21,y+10+i*11)});
     button(x+w+12,y+h-16,50,13,'CLOSE',()=>openMenu('map'))}
-  if(menu==='settings'){const[x,y]=frameMenu('SETTINGS',368,216);window.Camera?.slider(x+10,y+199,348);
+  if(menu==='settings'){const[x,y]=frameMenu('SETTINGS',368,216);window.Camera?.slider(x+10,y+199,186);window.Camera?.sound(x+206,y+199,152);
     ACTIONS.forEach(([a,label],i)=>{const col=i<10?0:1,row=i%10,rx=x+10+col*178,ry=y+25+row*14;
       text(label,rx,ry+4,'#5a3526',null);button(rx+96,ry,70,13,capture===a?'PRESS...':K(a),()=>{capture=a;note='PRESS A KEY OR MOUSE BUTTON. ESC CANCELS.'},capture===a)});
     ctext(note||'CLICK A BINDING TO CHANGE IT',VW/2,y+168,'#2f7f86',null);

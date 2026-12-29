@@ -23,7 +23,7 @@ function eat(id){if(!inv[id]||P.dead)return'';const old=S.meal;inv[id]--;S.meal=
 const has=id=>Object.entries(MEALS[id].cost).every(([k,n])=>(inv[k]||0)>=n);
 function cook(id){if(!has(id)){note='NOT ENOUGH INGREDIENTS';beep(140,.1,'square',.04);return}
   for(const[k,n]of Object.entries(MEALS[id].cost))inv[k]-=n;inv[id]=(inv[id]||0)+1;note=MEALS[id].name+' IS IN YOUR BAG';beep(660,.2,'triangle',.05,200);save()}
-function kitchen(){buttons=[];const[x,y]=frameMenu(window.Floor3?.inside()||window.Floor4?.inside()?'THE CAMP FIRE':'THE STOVE',300,174);
+function kitchen(){buttons=[];const[x,y]=frameMenu(window.Floor3?.inside()||window.Floor4?.inside()||window.Floor5?.inside()?'THE CAMP FIRE':'THE STOVE',300,174);
   Object.entries(MEALS).forEach(([id,m],i)=>{const ry=y+28+i*31;R(g,'#e3c48a',x+10,ry,280,29);R(g,'#d9bd85',x+12,ry+2,25,25);icon(id,x+24,ry+15);text(m.name+(inv[id]?'  X'+inv[id]:''),x+43,ry+3,'#2f7f86',null);text(m.fx,x+43,ry+12,'#4f8038',null);
     text(Object.entries(m.cost).map(([k,n])=>ITEMS[k].name+' '+(inv[k]||0)+'/'+n).join(', '),x+43,ry+21,'#5a3526',null);button(x+234,ry+7,50,14,'COOK',()=>cook(id),has(id))});
   ctext(note||'MEALS LAST 4 MINUTES. EAT THEM FROM YOUR BAG',VW/2,y+159,'#b5503c',null)}

@@ -1,5 +1,5 @@
 "use strict";
-/* gorge.js: side quests of Floor 4. None of them counts kills, and nobody new lives up here: Hessa and Garrick leave notes at the crate and the anvil. Load AFTER camp.js and errands.js, BEFORE camera.js.
+/* gorge.js: side quests of Floor 4. None of them counts kills, and nobody new lives up here: Hessa and Garrick ask for them at The First Landing (brook.js puts them there). Load AFTER camp.js and errands.js, BEFORE camera.js.
    THE TORN SKETCHBOOK (Hessa): three drawings of places, each with a red cross. Find the spot by looking around. No arrow on purpose.
    THE DRY BASINS (Garrick): twelve channel stones at the Old Millrace. Turn them until the spring fills both basins and nothing spills.
    THE DROWNED MOSAIC (Hessa): offered only once the city below has been seen, so it can never give the hidden way away. Cross every tile once, in one go.
@@ -7,7 +7,7 @@
 window.Gorge=(function(){
 const f2=window.floor2,F=Floor4,O='#2b1a22',near=(o,r)=>Math.hypot(P.x-o.x,P.y-o.y)<r;
 const[SMITH,TRADER]=Camp.folk,STALL=F.stall,ANVIL=F.anvil;
-const note_=(n,o,name)=>({...n,x:o.x,y:o.y,name}),FROM_H=note_(TRADER,STALL,'A NOTE FROM HESSA'),FROM_G=note_(SMITH,ANVIL,'A NOTE FROM GARRICK');
+const note_=(n,o,name)=>({...n,x:o.x,y:o.y,name}),FROM_H=note_(TRADER,F.hessa,'Hessa'),FROM_G=note_(SMITH,F.garrick,'Garrick');
 const blank=()=>({sketch:{s:'none',page:0},basin:{s:'none'},mosaic:{s:'none'}});
 let S=blank();
 const is=(q,...l)=>l.includes(S[q].s),say=(s,col='#ffd45e')=>{banner={s,t:0,small:true,col}};
@@ -62,25 +62,25 @@ function tread(dt){off=Math.max(0,off-dt);if(!is('mosaic','active'))return;const
   if(path.length===TILES.length){S.mosaic.s='ready';save();P.state='idle';const h=[P.x,P.y-8];Scenes.play([{wait:.3},{run(){shake=4;sfx.up();for(const t of TILES){const[i,j]=t.split(',').map(Number);sparks(MX+(i+.5)*M,MY+(j+.5)*M,3,['#9ff5e4','#fff'],50)}}},{wait:.5},
     {say:[null,'Every tile is lit. Together they are a picture of this city, seen from above, with small gold figures on all the roofs.']},{say:[null,'Each figure looks up, and each one holds a lantern. They were not afraid when the water came. They were waving.']},{pan:h,t:.5}],()=>say('HESSA SHOULD HEAR THIS. BACK TO THE CRATE'))}}
 
-/* ---------- the notes ---------- */
+/* ---------- what they ask for ---------- */
 const JOBS=[
   {id:'sketch',at:'stall',npc:FROM_H,label:'SKETCHBOOK',open:()=>true,
     ask:['I drew this floor from the top of the stairs, and the wind took three pages!','Before that I had hidden a tin at every place I drew. The red cross shows where.','You can keep what is in the tins. I only want to know the drawings were any good.'],
-    yes:'The first page is pinned to the crate. Match it with what you see, and search at the cross.',
-    thanks:['The note is new. Hessa must have been here while you were gone.','You found all three? Then I can draw! Nobody at the camp would tell me.'],done:()=>reward(650,900,{gpotion:2,moonbloom:4})},
+    yes:'Here, this is the first page. Match it with what you see, and search at the cross.',
+    thanks:['You found all three? Then I can draw! Nobody at the camp would tell me.','I am going to do one of you next. Hold still. No, stiller than that.'],done:()=>reward(650,900,{gpotion:2,moonbloom:4})},
   {id:'basin',at:'anvil',npc:FROM_G,label:'DRY BASINS',open:()=>true,
     ask:['Good steel wants cold, still water. There is a spring at the Old Millrace, down in the far south-east.','Whoever ran the mill cut channels in the yard to fill two basins. Every stone has been turned the wrong way.','Set them right, and do not let any of it spill. I will carry the water myself.'],
     yes:'Stand on a stone to turn it. The water shows you how far it gets.',
-    thanks:['The note is new, and the bucket beside the anvil is full.','Coldest water I ever put steel in. Listen to it sing! Take these, you earned them.'],done:()=>reward(700,900,{hushsilver:5,ironbark:5,briarsteel:4})},
+    thanks:['I heard it from here. Both basins, and not a drop on the flagstones.','Coldest water I ever put steel in. Listen to it sing! Take these, you earned them.'],done:()=>reward(700,900,{hushsilver:5,ironbark:5,briarsteel:4})},
   {id:'mosaic',at:'stall',npc:FROM_H,label:'THE MOSAIC',open:()=>F.state.seen.includes('under'),
-    ask:['Garrick says you came back up smelling of river. You found where it all goes, did you not?','My grandmother had a song about a floor of tiles that lights up under your feet.','Walk it all in one go, and never step on the same tile twice. If it is really down there, will you try?'],
+    ask:['You came back up smelling of river. You found where it all goes, did you not?','My grandmother had a song about a floor of tiles that lights up under your feet.','Walk it all in one go, and never step on the same tile twice. If it is really down there, will you try?'],
     yes:'It starts at the star. The song does not say where it ends!',
-    thanks:['The note is new. The ink has run in two places.','Waving. All this time I sang it as a sad song. Thank you.'],done(){f2.save().points++;reward(900,1000,{hushsilver:4,lampsilk:4});say('GAINED A TRAINING POINT')}}];
+    thanks:['It lit up? All of it?','Waving. They were waving. All this time I sang it as a sad song. Thank you.'],done(){f2.save().points++;reward(900,1000,{hushsilver:4,lampsilk:4});say('GAINED A TRAINING POINT')}}];
 const state=j=>{const s=S[j.id].s;return s==='none'?j.open()?'offer':'':s==='ready'?'ready':''},jobAt=p=>JOBS.find(j=>j.at===p&&state(j)==='ready')||JOBS.find(j=>j.at===p&&state(j));
-const mark=p=>{const j=jobAt(p);return j&&F.state.seen.includes(p)?state(j)==='ready'?'?':'!':''};
-/* the crate and the anvil ask here first, once their own first note has been read. open() is what they normally do */
+const mark=p=>{const j=jobAt(p);return j&&(F.state.seen.includes(p)||state(j)==='ready')?state(j)==='ready'?'?':'!':''};
+/* Hessa and Garrick ask here first, once you have met them. open() is what they normally do */
 function talk(p,open){const j=jobAt(p);if(!j)return false;const ready=state(j)==='ready';
-  startTalk(j.npc,[ready?'Leave word about the '+j.label.toLowerCase().replace(/^the /,'')+'?':p==='stall'?'There is a second note, folded very small.':'A second note is held down by a horseshoe.'],{choices:[ready?'LEAVE WORD':'READ IT',p==='stall'?'SUPPLIES':'FORGE'],pick:i=>{
+  startTalk(j.npc,[ready?'Is it done?':p==='stall'?'Can I ask you for something? It is not a big thing. It is a medium thing.':'Before you go. There is a job I cannot do from behind an anvil.'],{choices:[ready?'YES':'GO ON',p==='stall'?'TRADE':'FORGE'],pick:i=>{
     if(i===1){dialog=null;open();return}
     if(ready){startTalk(j.npc,j.thanks,{end:()=>{if(S[j.id].s!=='ready')return;S[j.id].s='done';j.done()}});return}
     startTalk(j.npc,j.ask,{choices:['ACCEPT','LATER'],pick:k=>{if(k){dialog=null;return}
@@ -125,23 +125,23 @@ function flat(cx,cy){
    pool({x:x-Q/2,y:y+Q*1.5},true,2);R(g,WATER[0],x-6,y+Q*1.5-4,8,9);R(g,WATER[1],x-6,y+Q*1.5-2,8,5)}
   m.forEach((q,i)=>channel(i,q,r.wet.includes(i)));BASIN.forEach((b,i)=>pool(b,r.full[i],i));
   for(const[c,b]of r.leaks){const i=c%CW,j=c/CW|0,a=b===2?1:b===8?-1:0,d=b===4?1:b===1?-1:0,x=GX+(i+.5)*Q+a*Q*.5,y=GY+(j+.5)*Q+d*Q*.5;g.globalAlpha=.55;disc(g,WATER[1],x+a*3,y+d*3,6,4);g.globalAlpha=1;for(let n=0;n<4;n++){const k=(time*2.2+n*.25)%1;R(g,WATER[2],x+a*k*9+Math.sin(n*2.4)*5,y+d*k*7+Math.cos(n*1.9)*3-Math.sin(k*3.14)*5,2,2)}}}
-/* marks over the crate and the anvil */
-function draw(){if(dialog||!F.outdoors())return;for(const[p,o,h]of[['stall',STALL,62],['anvil',ANVIL,46]]){const m=mark(p);if(m&&near(o,300)&&!near(o,34))ctext(m,o.x,o.y-h+Math.sin(time*3)*1.5,'#ffd45e',O,2)}}
+/* marks over the two of them */
+function draw(){if(dialog||!F.outdoors())return;for(const[p,o,h]of[['stall',FROM_H,38],['anvil',FROM_G,38]]){const m=mark(p);if(m&&near(o,300)&&!near(o,28))ctext(m,o.x,o.y-h+Math.sin(time*3)*1.5,'#ffd45e',O,2)}}
 
 /* ---------- goals ---------- */
 function quests(){const out=[],up=F.outdoors(),add=(id,name,note,row,v,to)=>out.push({id:'f4:x_'+id,name,note,row,v,to:to||(()=>null),still:!to});
   if(is('sketch','active')&&up)add('sketch','THE TORN SKETCHBOOK','FIND THE PLACE IN THE DRAWING - NO ARROW','SKETCHBOOK',S.sketch.page+'/3');
-  if(is('sketch','ready')&&up)add('sketch','THE TORN SKETCHBOOK','LEAVE WORD AT THE CRATE','BACK TO THE CRATE','',()=>STALL);
+  if(is('sketch','ready')&&up)add('sketch','THE TORN SKETCHBOOK','TELL HESSA AT THE FIRST LANDING','BACK TO HESSA','',()=>FROM_H);
   if(is('basin','active')&&up)add('basin','THE DRY BASINS','FILL BOTH, AND LET NOTHING SPILL','BASINS',run_.full.filter(Boolean).length+'/2',()=>near(MILL,100)?null:MILL);
-  if(is('basin','ready')&&up)add('basin','THE DRY BASINS','LEAVE WORD AT THE ANVIL','BACK TO THE ANVIL','',()=>ANVIL);
+  if(is('basin','ready')&&up)add('basin','THE DRY BASINS','TELL GARRICK AT THE FIRST LANDING','BACK TO GARRICK','',()=>FROM_G);
   if(is('mosaic','active'))add('mosaic','THE DROWNED MOSAIC',up?'IT LIES IN THE CITY BELOW':'FROM THE STAR, EVERY TILE ONCE','MOSAIC',up?'':path.length+'/'+TILES.length,up?null:()=>near(MID,90)?null:MID);
-  if(is('mosaic','ready')&&up)add('mosaic','THE DROWNED MOSAIC','LEAVE WORD AT THE CRATE','BACK TO THE CRATE','',()=>STALL);
+  if(is('mosaic','ready')&&up)add('mosaic','THE DROWNED MOSAIC','TELL HESSA AT THE FIRST LANDING','BACK TO HESSA','',()=>FROM_H);
   return out}
 
 /* ---------- save: one optional block. Turned stones and lit tiles are not kept ---------- */
 function load(d){S=blank();holes=[];path=[];off=0;calm=0;turns=[...START];reflow();const ok=['none','active','ready','done'];for(const k in S)if(ok.includes(d?.[k]?.s))S[k].s=d[k].s;
   S.sketch.page=clamp(d?.sketch?.page|0,0,PAGES.length);if(S.sketch.s==='active'&&S.sketch.page>=PAGES.length)S.sketch.s='ready'}
 reflow();
-return{talk,spot,safe,flat,draw,quests,load,save:()=>JSON.parse(JSON.stringify(S)),reset:()=>load(null),get state(){return S},get path(){return path},get turns(){return turns},twist,flow,shapes,turnBy,HOME,START,pages:PAGES,sights:SIGHTS,mill:MILL,grid:{x:GX,y:GY,q:Q},mosaic:{x:MX,y:MY,m:M,n:N,gone:GONE,first:FIRST},
+return{folk:[FROM_G,FROM_H],ready:p=>JOBS.some(j=>j.at===p&&state(j)==='ready'),talk,spot,safe,flat,draw,quests,load,save:()=>JSON.parse(JSON.stringify(S)),reset:()=>load(null),get state(){return S},get path(){return path},get turns(){return turns},twist,flow,shapes,turnBy,HOME,START,pages:PAGES,sights:SIGHTS,mill:MILL,grid:{x:GX,y:GY,q:Q},mosaic:{x:MX,y:MY,m:M,n:N,gone:GONE,first:FIRST},
   get lights(){return F.under()?[[MID.x,MID.y,90]]:[]}};
 })();

@@ -48,7 +48,7 @@ const DEF={
   frostShard:{cls:'mage',br:0,name:'FROST SHARD',lv:3,dmg:()=>20,cd:()=>5,sta:18,fx:'Throw an ice shard. SLOW 3s.'},
   snareArrow:{cls:'archer',br:2,name:'SNARE ARROW',lv:4,dmg:()=>14,cd:()=>10,sta:30,fx:'An arrow that STUNS for 1.4s. Bosses only 0.5s.'},
   galeVolley:{cls:'archer',n:3,br:2,name:'GALE VOLLEY',lv:8,dmg:()=>17,cd:()=>11,sta:35,fx:'Fan of three arrows. Each one SLOWS for 2s.'},
-  /* levels 11 and 14: what they do is in mastery.js */
+  /* levels 11, 14 and 17: what they do is in mastery.js */
   stillWater:{cls:'swordsman',br:1,name:'STILL WATER',lv:11,dmg:()=>42,cd:()=>12,sta:20,fx:'Hold your guard for a moment. The next blow does nothing, and you strike back all around you. STUN 1.4s. Bosses only 0.5s.'},
   skyBreaker:{cls:'swordsman',br:2,name:'SKY BREAKER',lv:14,dmg:()=>54,cd:()=>14,sta:40,fx:'Leap to where you point and crash down. Nothing hits you in the air. STUN 0.8s. Bosses only 0.5s.'},
   tangleTrap:{cls:'archer',br:1,name:'TANGLE TRAP',lv:11,dmg:()=>24,cd:()=>12,sta:25,fx:'Set a snare at your feet. The first foe to step in it is caught with all around it. STUN 1.4s and BLEED 5s.'},
@@ -57,6 +57,10 @@ const DEF={
   cometTrail:{cls:'mage',n:5,br:2,name:'COMET TRAIL',lv:14,dmg:()=>26,cd:()=>13,sta:40,fx:'Five comets fall one after another along the line you aim.'},
   tollingLight:{cls:'healer',n:3,br:0,name:'TOLLING LIGHT',lv:11,dmg:()=>17,cd:()=>12,sta:30,fx:'A bell of light tolls three times where you point. SLOW 2s. Each toll that lands heals 2% of your max HP.'},
   secondDawn:{cls:'healer',br:2,name:'SECOND DAWN',lv:14,cd:()=>60,sta:40,up:'+5% HP, -8% CD',fx:r=>`For 10s, a blow that would end you leaves you standing with ${30+5*r}% of your max HP instead.`},
+  afterimage:{cls:'swordsman',br:2,name:'AFTERIMAGE',lv:17,cd:()=>20,sta:30,up:'+5% ECHO, -8% CD',fx:r=>`For 8s an image of you follows a beat behind. It repeats every swing that lands for ${45+5*r}% of the damage.`},
+  lastTally:{cls:'archer',br:1,name:'LAST TALLY',lv:17,cd:()=>20,sta:25,up:'+5% SHARE, -8% CD',fx:r=>`Mark the foe you point at for 8s. Then it takes ${35+5*r}% of all you did to it in that time, in one blow.`},
+  prismWall:{cls:'mage',br:1,name:'PRISM WALL',lv:17,cd:()=>20,sta:35,up:'+5% DAMAGE, -8% CD',fx:r=>`A wall of light for 8s. It stops enemy shots, and splits each of your orbs into three. The two new ones hit for ${40+5*r}%.`},
+  lightReturned:{cls:'healer',br:2,name:'LIGHT RETURNED',lv:17,cd:()=>22,sta:30,up:'+15% DAMAGE, -8% CD',fx:'For 10s, all healing you get also strikes every foe near you, even while your HP is full. More healing, more damage.'},
   executioner:{br:2,name:'EXECUTIONER',lv:9,passive:1,up:'+5% DAMAGE',fx:r=>`+${25+5*r}% damage to foes with any status effect.`}};
 const BRANCHES={swordsman:['BLADE','WARD','HUNTER'],archer:['BOW','WARD','HUNTER'],mage:['ARCANE','WARD','HUNTER'],healer:['LIGHT','WARD','HUNTER']},CLASSES=Object.keys(BRANCHES);
 const cls=()=>window.Classes?Classes.id:'swordsman',fits=(id,c)=>!DEF[id].cls||DEF[id].cls===c,free=id=>(!DEF[id].twin||!!window.Dual?.open)&&(!DEF[id].sty||!!window.Styles?.open),mine=id=>fits(id,cls())&&free(id);
@@ -107,6 +111,7 @@ function equip(i,id){
 function apply(b,type,dur){
   if(b.dead||b.prop)return;const boss=b.boss||b.lord||b.boss2;
   if(boss&&type==='stun')dur=.5;
+  if(type==='stun'){if(b.steel>0||time<b.firm&&b.firm-time<=FIRM+dur){if(!b.fx?.stun)num(b.x,b.y-(b.fxH||24)-6,'RESISTS','#c3beba');return}b.firm=time+dur+FIRM}
   const f=b.fx||(b.fx={}),old=f[type];const t=Math.max(dur,old?.t||0);f[type]={t,max:old&&old.t>=dur?old.max:t,tick:old?old.tick:.5};
   if(!old){num(b.x,b.y-(b.fxH||(boss?46:24))-6,STATUS[type].name,STATUS[type].col,true);sparks(b.x,b.y-(b.fxH||20)/2,12,[STATUS[type].col,'#fff'],80);noise(type,b)}      // the word and the sound only when it starts, not on every renewal
   if(type==='stun'&&!boss&&b.f2){Attacks.cancel(b);b.state='rest';b.t=.4;b.chain=0}}
@@ -144,7 +149,7 @@ function area(range,half,aim,fn){for(const b of foes()){const dx=b.x-P.x,dy=(b.y
 const ring=(r,col,dur=.3,aim=0,half=Math.PI)=>vfx.push({kind:'arc',x:P.x,y:P.y-6,r,col,t:0,dur,aim,half});
 const shard=a=>shots2.push({x:P.x+Math.cos(a)*10,y:P.y-8+Math.sin(a)*10,a,t:0,id:sel});
 const CAST={
-  ...Object.fromEntries(['stillWater','skyBreaker','tangleTrap','swallowStorm','deepPull','cometTrail','tollingLight','secondDawn'].map(id=>[id,a=>Mastery.cast(id,a)])),
+  ...Object.fromEntries(['stillWater','skyBreaker','tangleTrap','swallowStorm','deepPull','cometTrail','tollingLight','secondDawn','afterimage','lastTally','prismWall','lightReturned'].map(id=>[id,a=>Mastery.cast(id,a)])),
   ...Object.fromEntries(['windmill','rollLoad','boltStorm','wideOrbit','starShell','conjunction','silkStep','goldenThread','lightCage'].map(id=>[id,a=>Styles.CAST[id](a)])),
   scissorRush(a){Dual.cast('scissorRush',a)},mirrorMoon(a){Dual.cast('mirrorMoon',a)},silverStorm(a){Dual.cast('silverStorm',a)},
   rendingCut(a){ring(40,'#ff5a6a',.22,a,1);area(36,1,a,(b,x)=>strike(b,dmgOf('rendingCut'),150,x,'bleed',5));beep(900,.12,'sawtooth',.05,-600)},
@@ -169,21 +174,24 @@ const CAST={
   arrowRain(){Classes.rain(dmgOf('arrowRain'));beep(900,.3,'triangle',.05,500)},
   mendingBreath(){const h=Math.min(Math.round(P.max*(.25+.05*rank('mendingBreath'))*(perk('bloom')?1.2:1)),P.max-P.hp);P.hp+=h;num(P.x,P.y-24,'+'+h,'#8fdc5a',true);ring(22,'#8fdc5a',.5);sparks(P.x,P.y-10,22,['#8fdc5a','#fff'],60);beep(520,.35,'sine',.06,500)}};
 
+const RUSH=.7,FIRM=6;      // seconds between two skills; seconds after a stun in which a foe cannot be stunned again
+let rush=0,queued=null;
 function use(i){
   const id=S.slots[i];
+  if(id&&rush>0){queued=[i,.45];return}      // pressed a little early: it goes off as soon as it can
   if(!id){say('EMPTY SLOT','#c3beba');return}
-  if(id==='cometLunge'){const was=P.scd;skill();if(P.scd>was)P.scd=cdOf(id);return}
-  if(id==='harvestCrescent'){const was=P.scd2;sweep();if(P.scd2>was)P.scd2=cdOf(id);return}
+  if(id==='cometLunge'){const was=P.scd;skill();if(P.scd>was){P.scd=cdOf(id);rush=RUSH}return}
+  if(id==='harvestCrescent'){const was=P.scd2;sweep();if(P.scd2>was){P.scd2=cdOf(id);rush=RUSH}return}
   const D=DEF[id];
   if(P.dead||dialog||!open(id)||!['idle','walk','attack','draw','cast','loose'].includes(P.state))return;
   if(cdLeft(id)>0)return;
   if(D.twin&&!Dual.on()){say('A SMITH CAN SET YOU UP WITH TWO SWORDS','#c3beba');return}
   if(D.sty){const no=Styles.cannot(id);if(no){say(no,'#c3beba');return}}
   if(P.sta<D.sta){say('LOW STAMINA','#e8c13a');beep(140,.1,'square',.04);return}
-  if(id==='chainSpark'&&!Classes.mark(mouse.used?aimMouse():P.aim)){say('NO FOE THERE','#8fd8ff');return}
+  if((id==='chainSpark'||id==='lastTally')&&!Classes.mark(mouse.used?aimMouse():P.aim)){say('NO FOE THERE','#8fd8ff');return}
   if(id==='mendingBreath'&&P.hp>=P.max){say('HP IS FULL','#8fdc5a');return}
   const aim=mouse.used?aimMouse():{right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2}[P.dir];
-  P.aim=aim;P.dir=face(aim);P.sta-=D.sta;P.stw=.8;cd[id]=cdOf(id);
+  P.aim=aim;P.dir=face(aim);P.sta-=D.sta;P.stw=.8;cd[id]=cdOf(id);rush=RUSH;
   P.state='post';P.t=CFG.skill.recover-.22;P.buffer=0;       // a skill with a state of its own sets it in CAST
   const keep=sel;sel=id;CAST[id](aim);sel=keep}
 
@@ -194,7 +202,8 @@ num=function(x,y,s,c,big){let n=0;for(const o of nums)if(o.t<.3&&Math.abs(o.x-x)
 hurtBoar=function(b,dmg,...rest){
   const hp=b.hp,marked=b.fx&&Object.keys(b.fx).length;let crit=false;
   if(dmg>1&&!striking){const id={skill:'cometLunge',sweep:'harvestCrescent'}[P.state];if(id)dmg*=1+RANK_DMG*rank(id)}   // the two original skills hit from entities.js
-  if(!b.prop&&dmg>1){if(has('executioner')&&marked)dmg*=1.25+.05*rank('executioner');if(window.Equip?.trait('fierce')&&(b.boss||b.lord||b.boss2||b.elite))dmg*=1.1;if(window.Equip?.trait('riposte')&&time-(P.rolled??-9)<2)dmg*=1.15;
+  if(!b.prop&&dmg>1){if(has('executioner')&&marked)dmg*=1.25+.05*rank('executioner');if(window.Equip?.trait('fierce')&&(b.boss||b.lord||b.boss2||b.elite))dmg*=1.1;if(P.state==='attack'&&window.Equip?.trait('tip')){const d=Math.hypot(b.x-P.x,b.y-P.y)-b.r;if(d>13)dmg*=1.1;else dmg*=.92}      // Duskwall Estoc: keep them at arm's length
+    if(window.Equip?.trait('riposte')&&time-(P.rolled??-9)<2)dmg*=1.15;
     if(Math.random()<(has('keenEdge')?.12+.03*rank('keenEdge'):0)+(window.Equip?.trait('keen')?.08:0)){dmg*=1.6;crit=true}}
   const out=base.hurtBoar(b,dmg,...rest);
   if(b.hp<hp){vfx.push({kind:'hit',x:b.x,y:b.y-(b.boss||b.lord||b.boss2?16:8),t:0,dur:.14,r:crit?11:7,col:crit?'#ffd45e':'#fff'});
@@ -213,10 +222,11 @@ update=function(dt){
   base.update(dt);
   if(menu)return;
   if(P.lv>lastLv){const got=Object.values(DEF).filter(d=>(!d.cls||d.cls===cls())&&!d.twin&&!d.sty&&d.lv>lastLv&&d.lv<=P.lv);
-    toast=got.length?{s:'UNLOCKED: '+got.map(d=>d.name).join(', ')+' - PRESS '+K('skills')+' TO EQUIP',t:5}:{s:'RANK POINT EARNED - PRESS '+K('skills')+' TO SPEND IT',t:3.5};lastLv=P.lv}
+    toast=got.length?{s:'UNLOCKED: '+(got.length>2?got.length+' SKILLS':got.map(d=>d.name).join(', '))+' - PRESS '+K('skills')+' TO EQUIP',t:5}:{s:'RANK POINT EARNED - PRESS '+K('skills')+' TO SPEND IT',t:3.5};lastLv=P.lv}
   if(toast&&(toast.t-=dt)<=0)toast=null;
   for(const k in cd)cd[k]=Math.max(0,cd[k]-dt);
   if(dialog)return;
+  rush=Math.max(0,rush-dt);if(queued){queued[1]-=rush>0?0:dt;if(P.dead||queued[1]<=0)queued=null;else if(!rush){const q=queued;queued=null;use(q[0])}}
   if(has('secondWind')&&P.stw<=0&&!P.dead)P.sta=Math.min(100,P.sta+(15+4.5*rank('secondWind'))*dt);
   vfx=vfx.filter(v=>(v.t+=dt)<v.dur);
   shots2=shots2.filter(o=>{o.t+=dt;
@@ -225,7 +235,7 @@ update=function(dt){
       if(b){strike(b,dmgOf(o.id),90,o.a,'slow',3);sparks(o.x,o.y,10,['#8fd8ff','#fff'],70);return false}
       if(blocked(o.x,o.y+6,2)){sparks(o.x,o.y,6,['#8fd8ff','#fff'],50);return false}}
     return o.t<.8})};
-respawn=function(){cd={};shots2=[];vfx=[];base.respawn()};
+respawn=function(){rush=0;queued=null;cd={};shots2=[];vfx=[];base.respawn()};
 wipe=function(){base.wipe();load(null);lastLv=1};
 
 /* ---------- world-layer drawing (called from game.js and floor2.js) ---------- */
@@ -256,7 +266,7 @@ const hudBoss_=hudBoss;
 hudBoss=function(...a){const r=hudBoss_(...a),b=boars.find(b=>(b.boss||b.lord||b.boss2)&&!b.dead&&b.fx);if(!b)return r;
   const l=Object.keys(b.fx);let x=Math.round(VW/2-l.reduce((n,k)=>n+tw(STATUS[k].name)+16,-4)/2);for(const k of l){badge(k,b.fx[k],x,23);text(STATUS[k].name,x+11,26,STATUS[k].col,O);x+=tw(STATUS[k].name)+16}return r};
 function draw(){
-  window.Classes?.fx();window.Mastery?.fx();window.Dual?.fx();window.Styles?.fx();window.Feel?.draw();
+  window.Classes?.fx();window.Mastery?.fx();window.Dual?.fx();window.Styles?.fx();window.Grit?.draw();window.Feel?.draw();
   for(const b of boars)if(b.fx&&!b.dead)status(b);
   for(const o of shots2){const c=Math.cos(o.a),s=Math.sin(o.a);for(let i=0;i<9;i++)R(g,i<2?'#fff':i<5?'#8fd8ff':'#4a8fc8',o.x-c*i-1,o.y-s*i-1,i<6?3:2,i<6?3:2)}
   for(const v of vfx){const k=v.t/v.dur;g.globalAlpha=1-k*k;
@@ -302,6 +312,10 @@ function art(id,x,y){
   if(id==='cometTrail')for(const[px,py,r]of[[-6,6,2],[-1,3,2],[4,0,2]]){for(let i=1;i<5;i++)L(i<3?'#ff9b3a':'#c9402f',px+i-1,py-i*2,2,2);orb('#ffb13a',px,py,r);orb('#fff6c2',px,py,1)}
   if(id==='tollingLight'){L('#c98a2a',-1,-9,3,3);orb('#e8b13a',0,-2,6);L('#e8b13a',-7,1,15,3);L('#c98a2a',-8,4,17,2);L('#fff6c2',-4,-5,2,7);L('#c98a2a',-1,6,3,3)}
   if(id==='secondDawn'){for(let a=Math.PI;a<=TAU;a+=.13)for(let r=0;r<7;r+=2)L(r<3?'#ffe9a0':'#ff8ab0',Math.cos(a)*r-1,Math.sin(a)*r+3,2,2);L('#c0588a',-9,4,18,2);for(const a of[-2.7,-2.1,-1.57,-1,-.45])L('#ffd45e',Math.cos(a)*9-1,Math.sin(a)*9+3,2,2)}
+  if(id==='afterimage')for(const[o,c,h]of[[-6,'#b8d4ee','#e4f0fb'],[-1,'#6fa8dc','#b8d4ee'],[4,'#4a6f98','#fff']]){L(c,o,-8,3,11);L(h,o,-8,1,11);L('#c9a24a',o-1,3,5,2);L('#8a5230',o,5,3,3)}
+  if(id==='lastTally'){L('#5a3a26',-8,-6,16,12);L('#7c4f34',-7,-5,14,10);for(let i=0;i<4;i++)L('#ffe9a0',-5+i*3,-4,1,8);for(let i=-7;i<7;i++)L('#ff9b3a',i,-Math.round(i*.35),1,2)}
+  if(id==='prismWall'){['#ff9ac0','#ffd45e','#8cc152','#5ab8e8','#a07ae0'].forEach((c,i)=>L(c,-4+i*2,-8+i%2,2,15));orb('#a58bff',-7,0,2);for(const q of[-5,0,5])L('#7a4fd0',7,q,2,2)}
+  if(id==='lightReturned'){orb('#e8b13a',0,0,3);orb('#fff',0,0,1);for(let i=0;i<4;i++){const a=i*TAU/4+.6;for(let r=5;r<9;r++)L('#e8b13a',Math.cos(a)*r-1,Math.sin(a)*r-1,2,2);L('#4f8038',Math.cos(a+.7)*7-1,Math.sin(a+.7)*7-1,3,3)}}
   window.Styles?.ART[id]?.(L);
   if(id==='galeVolley')for(const o of[-5,0,5]){L('#4a8fc8',o-1,-3,3,9);L('#c8f0ff',o,-7+Math.abs(o)/2,1,7);L('#fff',o,-7+Math.abs(o)/2,1,2)}
   if(id==='keenEdge'){diag('#c3beba',11,-6,4);L('#ffd45e',3,-7,1,5);L('#ffd45e',1,-5,5,1)}
@@ -319,7 +333,7 @@ function skillSlot(x,y,key,id){
   ctext(key,x+13,y+28,'#fff8e7',O)}
 /* the in-game bar: small cells side by side, the key on the lower edge, and no cell for an empty skill slot */
 const CELL=22,STEP=23;let healBox=null;
-const bladeIcon=(x,y)=>{const c={edge:'#e0588a',mistsaber:'#3fb8ac',streamsword:'#3f8fd0',fang:'#d9533f',ironleaf:'#5fae4a',starter:'#6c7686'}[Equip.weaponId()];for(let i=0;i<11;i++)R(g,c,x-5+i,y+4-i,3,2);R(g,'#b5503c',x-5,y+1,2,2);R(g,'#b5503c',x-3,y+3,4,2);R(g,'#b5503c',x-7,y+6,3,3)};
+const bladeIcon=(x,y)=>{const c={edge:'#e0588a',mistsaber:'#3fb8ac',streamsword:'#3f8fd0',dusksword:'#7a62d0',fang:'#d9533f',ironleaf:'#5fae4a',starter:'#6c7686'}[Equip.weaponId()];for(let i=0;i<11;i++)R(g,c,x-5+i,y+4-i,3,2);R(g,'#b5503c',x-5,y+1,2,2);R(g,'#b5503c',x-3,y+3,4,2);R(g,'#b5503c',x-7,y+6,3,3)};
 function cell(x,key,paint,cd=0,max=1,dim=false){const y=-CELL-2;
   R(g,O,x+1,y,CELL-2,CELL);R(g,O,x,y+1,CELL,CELL-2);R(g,'#b98552',x+1,y+1,CELL-2,CELL-2);R(g,'#f6e3b4',x+2,y+2,CELL-4,CELL-4);
   paint(x+11,y+10);

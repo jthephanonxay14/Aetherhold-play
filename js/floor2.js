@@ -30,7 +30,7 @@ function save2(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const F={vit:0,ambushLive:'',on:false,enemies:[],shots:[],hazards:[],drops:[],fade:null,f1:null,area:'',drawnTiles:0};
 const inArena=()=>P.x<-4500&&P.x>-6200;
 const inDeep=()=>P.x<=-6200&&P.x>-8000;            // the dungeon in front of the arena, see depths.js
-const inHigh=()=>P.x<-12000,high_=()=>P.x<-50000?window.Floor4:P.x<-30000?window.Labyrinth:window.Floor3;                       // Floor 3 runs on this engine too, see floor3.js
+const inHigh=()=>P.x<-12000,high_=()=>window.Hollows?.at(P.x)?Hollows:P.x<-70000?window.Floor5:P.x<-50000?window.Floor4:P.x<-30000?window.Labyrinth:window.Floor3;                       // Floor 3 runs on this engine too, see floor3.js
 /* building interiors: one 224x160 room each. bx/by = doorstep of the exterior, in map tiles */
 const ROOMS=[['inn','AMBER HEARTH INN',55,88,112,['#8a4a38','#a86048','#63342a']],['smithy',"BRANNOC'S SMITHY",75,88,92,['#4a4a58','#62627a','#343440']],
   ['apoth',"NIM'S APOTHECARY",75,106,88,['#5a4a7a','#74629a','#403458']],['elder',"ELDER ROWAN'S HOUSE",54,108,96,['#4f7a42','#679a52','#3a5c30']],
@@ -47,7 +47,7 @@ const PATHS2=[
   [[48,70],[48,60],[44,46],[48,32],[48,6]],[[44,46],[24,28],[10,11]],[[48,32],[70,22],[87,13]]];
 const tdist=(x,y)=>Math.min(...PATHS2.flatMap(p=>p.slice(1).map((b,i)=>segDist(x,y,p[i],b))));
 const SAFE=[{x:36,y:96,w:24,h:15,name:'SOUTH CAMP'},{x:unX(45.5),y:unY(79.5),w:40/GROW,h:39/GROW,name:'MOSSBELL VILLAGE'},{x:18,y:71,w:7,h:6,name:'HERMIT\'S CAMP'},{x:64,y:72,w:7,h:6,name:'SCHOLAR\'S TENT'}];
-const safeAt=(x,y)=>{const room=roomAt(x);if(room)return room;if(x<-50000)return window.Floor4?.safe(x,y);if(x<-30000)return window.Labyrinth?.safe(x,y);if(x<-12000)return window.Floor3?.safe(x,y);if(x<=-6200)return window.Depths?.safe(x,y);const tx=unX((x-X0)/T),ty=unY(y/T);return SAFE.find(s=>tx>=s.x&&tx<s.x+s.w&&ty>=s.y&&ty<s.y+s.h)};
+const safeAt=(x,y)=>{const room=roomAt(x);if(room)return room;if(window.Hollows?.at(x))return Hollows.safe(x,y);if(x<-70000)return window.Floor5?.safe(x,y);if(x<-50000)return window.Floor4?.safe(x,y);if(x<-30000)return window.Labyrinth?.safe(x,y);if(x<-12000)return window.Floor3?.safe(x,y);if(x<=-6200)return window.Depths?.safe(x,y);const tx=unX((x-X0)/T),ty=unY(y/T);return SAFE.find(s=>tx>=s.x&&tx<s.x+s.w&&ty>=s.y&&ty<s.y+s.h)};
 const BOSS_AT={x:wx(48),y:wy(19)},DOOR2={x:wx(48),y:wy(5)+8},GATE={x:wx(48),y:wy(108)+8},BOARD2={x:wx(52),y:wy(66)};
 const LANES=[[55,88,55,95],[75,88,75,95],[54,108,54,110],[52,110,65,110],[75,106,75,108],[65,108,75,108],[71,115,71,116],[52,115,52,116],[59,115,59,116],[52,116,71,116]];
 function areaName(){
@@ -379,8 +379,8 @@ const SPORE=art(["....mmmmmmmm....","..mmMMwMMMMMmm..",".mMMMMMMMwwMMMm.",".mMww
 const GOLEM=art(["......GGGGGG........","....GGsSSSSsGG......","...ssSSSSSSSSss.....","...sSSeSSSSeSSs.....","...sSSSSSSSSSSs.....",".GGsssSSSSSSsssGG...","GssSsSSGGSSSSsSssG..","sSSs.sSSSSSSs.sSSs..","sSSs.sSGSSGSs.sSSs..","ssss.ssssssss.ssss..","GG...sSs..sSs...GG..",".....sSs..sSs.......","....ssss..ssss......"]);
 const HUSK=art(["b..b...........b..b.","bb.b..b.....b..b.bb.",".bbbbbb.....bbbbbb..","....bbbb...bbbb.....",".......bwwwb........","......wwwwwww.......","......wrwwwrw.......",".......wwwww........","..dddddbwwwbddddd...",".dggGgbbbbbbbgGggd..",".dgggbbwbbbwbbgggd..",".dd.dbbbwwwbbbd.dd..",".bb..bbbbbbbbb..bb..",".bb..bb.....bb..bb..",".....bb.....bb......","....BBB.....BBB....."]);
 const QUEENART=[PAL,{...PAL,g:'#7a3048',G:'#b04a62',d:'#4a1c30',e:'#fff'}].map(p=>art(["....e...e...e....","....G..GGG..G....","....GGGGGGGGG....",".....gwwwwwg.....",".....wrwwwrw.....","......wwwww......",".r...gGGGGGg...r.",".gg.gggGrGggg.gg.","..ggggGGrGGgggg..","....dgggrgggd....","...dggGGrGGggd...","..dgggGGGGGgggd..",".dggrggGGGggrggd.",".dgggggggggggggd.","ddggdggdddggdggdd","d.dd.dd...dd.dd.d"],p));
-function newEnemy(type,x,y,group){const C=E[type],hp=tough(C.hp,x<-50000?4:x<-12000?3:2);return{f2:true,type,x,y,hx:x,hy:y,r:C.r,hp,max:hp,group,state:'idle',t:rand(.3,1.5),inv:0,flash:0,kx:0,ky:0,face:'r',anim:0,cx:1,cy:0,aggro:false,dead:false,rt:0}}
-function newBoss2(kind,x,y){const C=BOSSES[kind],hp=tough(C.hp,x<-50000?4:x<-12000?3:2);return{f2:true,boss2:kind,x,y,hx:x,hy:y,r:C.r,hp,max:hp,state:'idle',t:1.5,dur:1,inv:0,flash:0,kx:0,ky:0,face:'r',anim:0,cx:1,cy:0,ang:0,phase:1,last:'',aggro:false,dead:false,away:0}}
+function newEnemy(type,x,y,group){const C=E[type],hp=tough(C.hp,x<-70000?5:x<-50000?4:x<-12000?3:2);return{f2:true,type,x,y,hx:x,hy:y,r:C.r,hp,max:hp,group,state:'idle',t:rand(.3,1.5),inv:0,flash:0,kx:0,ky:0,face:'r',anim:0,cx:1,cy:0,aggro:false,dead:false,rt:0}}
+function newBoss2(kind,x,y){const C=BOSSES[kind],hp=tough(C.hp,x<-70000?5:x<-50000?4:x<-12000?3:2);return{f2:true,boss2:kind,x,y,hx:x,hy:y,r:C.r,hp,max:hp,state:'idle',t:1.5,dur:1,inv:0,flash:0,kx:0,ky:0,face:'r',anim:0,cx:1,cy:0,ang:0,phase:1,last:'',aggro:false,dead:false,away:0}}
 function foe(id,D){const e=newEnemy(D.type,wx(D.t[0])+8,wy(D.t[1])+8,D.group);
   e.C={...E[D.type],name:D.name,hp:D.hp,dmg:D.dmg,speed:D.speed,xp:D.xp,sight:150,col:[60,90]};e.hp=e.max=tough(D.hp,2);e.r=Math.round(e.r*1.3);e.elite=id;e.scale=D.scale;e.count=0;return e}
 function along(pts,f){const L=pts.slice(1).map((b,i)=>Math.hypot(b[0]-pts[i][0],b[1]-pts[i][1]));let d=f*L.reduce((a,b)=>a+b,0),i=0;
@@ -419,10 +419,10 @@ function updateEnemy(e,dt){
   const aim=()=>{e.cx=dx/d;e.cy=dy/d;e.face=dx>0?'r':'l'};
   const walk=(vx,vy)=>{e.anim+=dt*7;if(step(e,vx*dt,vy*dt))step(e,-vy*dt,vx*dt)};
   if(e.back){const hx=e.hx-e.x,hy=e.hy-e.y,l=Math.hypot(hx,hy);e.stuck=(e.stuck||0)+dt;   // leashed: walk home, ignore the player, heal
-    if(l<14||e.stuck>5){e.back=false;e.stuck=0;e.hp=e.max;if(l>=14){e.x=e.hx;e.y=e.hy}}else{e.face=hx>0?'r':'l';walk(hx/l*C.speed,hy/l*C.speed)}return}
+    if(l<14||e.stuck>5){e.back=false;e.stuck=0;if(l>=14){e.x=e.hx;e.y=e.hy}}else{e.face=hx>0?'r':'l';walk(hx/l*C.speed,hy/l*C.speed)}return}
   if(!e.aggro&&e.route){const t=e.route[e.wp],hx=t.x-e.x,hy=t.y-e.y,l=Math.hypot(hx,hy);
-    e.hp=e.max;if(l<8){if(e.wp+e.leg<0||e.wp+e.leg>=e.route.length)e.leg*=-1;e.wp+=e.leg}else{e.face=hx>0?'r':'l';walk(hx/l*C.speed*.55,hy/l*C.speed*.55)}e.hx=e.x;e.hy=e.y;e.state='idle';return}
-  if(!e.aggro){const hx=e.hx-e.x,hy=e.hy-e.y,l=Math.hypot(hx,hy);if(l>6){e.face=hx>0?'r':'l';walk(hx/l*C.speed*.6,hy/l*C.speed*.6)}else e.hp=e.max;return}
+    mend(e,dt);if(l<8){if(e.wp+e.leg<0||e.wp+e.leg>=e.route.length)e.leg*=-1;e.wp+=e.leg}else{e.face=hx>0?'r':'l';walk(hx/l*C.speed*.55,hy/l*C.speed*.55)}e.hx=e.x;e.hy=e.y;e.state='idle';return}
+  if(!e.aggro){const hx=e.hx-e.x,hy=e.hy-e.y,l=Math.hypot(hx,hy);if(l>6){e.face=hx>0?'r':'l';walk(hx/l*C.speed*.6,hy/l*C.speed*.6)}else mend(e,dt);return}
   if(e.state==='cast'){if(e.elite&&E[e.type].brain)e.spcd=(e.spcd??1.2)-dt;if(e.t<=0){e.state='rest';e.t=e.elite?.9:.7}return}
   if(e.elite){e.spcd=(e.spcd??1.2)-dt;                                  // rotating specials
     if(e.spcd<=0&&e.state==='idle'&&d<170){aim();e.state='cast';e.t=Attacks.cast(e,e.elite,{dmg:C.dmg,shoot});e.spcd=e.t+3.6;return}}
@@ -486,7 +486,7 @@ function updateBoss2(b,dt){
       if(bumped||b.t<=0){if(--b.chain>0){aim();go('tell_charge',.42)}else go('rest',1)}break}
     case'cast':case'rest':if(b.t<=0)go('chase',p2?.35:.8);break;
   }
-  if(!['charge','roar','idle'].includes(b.state)&&d<b.r+P.r-4&&P.inv<=0)hit(C.contact);
+  if(!['charge','roar','idle'].includes(b.state)&&!(b.z>8)&&d<b.r+P.r-4&&P.inv<=0)hit(C.contact*(window.Classes?.ranged()?1:.6));      // sword and mace have to stand here, so a bump costs them less
 }
 function loot(x,y,type,n){F.drops.push({type,n,x,y,vx:rand(-45,45),vy:rand(-30,30),z:6,vz:rand(60,110),t:0})}
 function hurtF2(e,dmg,kb,ang,big){
@@ -517,7 +517,7 @@ function hurtF2(e,dmg,kb,ang,big){
 
 /* ---------- travel ---------- */
 const fade=fn=>{if(F.fade)return;F.fade={t:0,fn,done:false};P.state='idle';P.buffer=0;P.kx=P.ky=0;beep(160,.6,'sine',.07,-90)};
-function place(x,y,dir){Attacks.clear();P.x=x;P.y=y;P.dir=dir;P.inv=Math.max(P.inv,1);F.shots=[];F.hazards=[];ghosts=[];parts=[];nums=[];dialog=null;banner=null;window.Depths?.arrive();window.Floor3?.arrive();window.Labyrinth?.arrive();window.Floor4?.arrive();if(F.on)boars=roomAt(x)?[]:F.enemies;camSnap()}
+function place(x,y,dir){Attacks.clear();P.x=x;P.y=y;P.dir=dir;P.inv=Math.max(P.inv,1);F.shots=[];F.hazards=[];ghosts=[];parts=[];nums=[];dialog=null;banner=null;window.Depths?.arrive();window.Floor3?.arrive();window.Labyrinth?.arrive();window.Floor4?.arrive();window.Floor5?.arrive();window.Hollows?.arrive();if(F.on)boars=roomAt(x)?[]:F.enemies;camSnap()}
 function enter(){if(F.on)return;for(const c of CHESTS)if(c.common)c.cd=0;F.f1={boars,drops};F.on=true;F.enemies=populate();F.drops=[];boars=F.enemies;drops=F.drops;shots=[];hazards=[];warp=null;zone='f2';
   place(GATE.x,GATE.y-20,'up');F.ambushLive='';syncQuestFoes();setVit(S.train.vit*20);setVit(maxBonus(),true);F.area=areaName();banner={s:'FLOOR 2: OVERGROWN WOODS',t:-1,small:true,col:'#a5e27a'};save()}
 function leave(){if(!F.on)return;Attacks.clear();setVit(0);F.on=false;boars=F.f1.boars;boars.forEach(b=>{if(b.raw)b.hp=b.max=tough(b.raw,1)});drops=F.f1.drops;F.enemies=[];F.drops=[];F.shots=[];F.hazards=[];zone='vault';wasIn=false}
@@ -570,6 +570,8 @@ function f2Interact(){
 /* ---------- update ---------- */
 function camTarget(x,y){
   const room=roomAt(x);if(room)return[room.x0+112-VW/2,80-VH/2];
+  if(window.Hollows?.at(x))return Hollows.cam(x,y);
+  if(x<-70000&&window.Floor5)return Floor5.cam(x,y);
   if(x<-50000&&window.Floor4)return Floor4.cam(x,y);
   if(x<-30000&&window.Labyrinth)return Labyrinth.cam(x,y);
   if(x<-12000&&window.Floor3)return Floor3.cam(x,y);
@@ -645,7 +647,7 @@ function drawEnemy(e){
   if(e.prop){const j=e.flash>0?1:0;if(e.prop==='crate'){shadow(e.x,e.y,9,3);g.drawImage(CRATE,Math.round(e.x-CRATE.width/2)+j,Math.round(e.y-CRATE.height+1))}
     else{shadow(e.x,e.y,11,3);g.drawImage(BUSH2,Math.round(e.x-BUSH2.width/2)+j,Math.round(e.y-BUSH2.height+1))}return}
   if(e.boss2){const big=e.look&&window.Foes?.art(e.look,e.anim),k=big?1:2,set=big||(e.boss2==='queen'?QUEENART[e.phase-1]:HUSK),im=set[e.face==='r'?0:1],tell=e.state.startsWith('tell')||e.state==='roar',j=tell?((time*30|0)%2?1:-1):0;
-    shadow(e.x,e.y,22,8);g.drawImage(e.flash>0||(tell&&(time*12|0)%5===0)?im.flash:im,Math.round(e.x-im.width*k/2)+j,Math.round(e.y-im.height*k+4),im.width*k,im.height*k);
+    shadow(e.x,e.y,22,8);g.drawImage(e.flash>0||(tell&&(time*12|0)%5===0)?im.flash:im,Math.round(e.x-im.width*k/2)+j,Math.round(e.y-im.height*k+4-(e.z||0)),im.width*k,im.height*k);
     if(tell&&e.state!=='roar')ctext('!',e.x,e.y-(big?im.height+6:52),'#ff5747','#2b1a22',2);return}
   const own=(e.look||e.elite)&&window.Foes?.art(e.look||e.elite,e.anim),set=own||(e.type==='wolf'?WOLF:e.type==='spore'?SPORE:GOLEM),im=set[e.face==='r'?0:1],tell=e.state==='tell'||e.state==='cast',j=tell?((time*30|0)%2?1:-1):0,sc=own?1:e.scale||(e.type==='golem'?1.5:1.25);
   shadow(e.x,e.y,e.r+4,4);g.drawImage(e.flash>0||(e.state==='tell'&&(time*10|0)%2)||(e.state==='cast'&&(time*8|0)%6===0)?im.flash:im,Math.round(e.x-im.width*sc/2)+j,Math.round(e.y-im.height*sc+3-((e.anim|0)%2)),Math.round(im.width*sc),Math.round(im.height*sc));
@@ -709,11 +711,11 @@ function render2(){
     if(seen(GATE.x,GATE.y))list.push({y:GATE.y,d:()=>arch(GATE.x,GATE.y,true,'#ffd45e')});
     if(seen(DOOR2.x,DOOR2.y))list.push({y:DOOR2.y,d:()=>{arch(DOOR2.x,DOOR2.y,doorReady(),'#ff5a7a');window.Seals?.sockets()}})}
   window.Side?.scene(list,seen);window.Wilds?.scene(list,seen);window.Hearth?.scene(list,seen);
-  const box=arena?AR:window.Labyrinth?.arena||window.Floor4?.arena;g.save();if(box){g.beginPath();g.rect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);g.clip()}tells();Attacks.draw(cx,cy);g.restore();
+  const box=arena?AR:window.Labyrinth?.arena||window.Floor4?.arena||window.Floor5?.arena;g.save();if(box){g.beginPath();g.rect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);g.clip()}tells();Attacks.draw(cx,cy);g.restore();
   for(const a of ghosts){const im=heroArt()[a.dir][1];g.globalAlpha=(1-a.t/.22)*(a.blue?.6:.35);g.drawImage(a.blue?im.flash:im,Math.round(a.x-im.width/2),Math.round(a.y-im.height+2))}g.globalAlpha=1;
   for(const d of drops)if(seen(d.x,d.y))list.push({y:d.y,d:()=>{shadow(d.x,d.y+2,4,2);icon(d.type,Math.round(d.x),Math.round(d.y-d.z-3))}});
   list.push({y:P.y,d:drawPlayer});
-  window.Returns?.scene(list,seen);
+  window.Returns?.scene(list,seen);window.Hollows?.outside(list,seen);
   for(const e of F.enemies)if(!e.dead&&!e.hid&&seen(e.x,e.y))list.push({y:e.y,d:()=>window.Skills?Skills.body(e,drawEnemy):drawEnemy(e)});
   for(const o of F.shots)list.push({y:o.y,d:()=>drawShot(o)});
   list.sort((a,b)=>a.y-b.y).forEach(o=>o.d());
@@ -727,12 +729,14 @@ function render2(){
       const st=stoneNear(),tb=tabletNear(),p_=hermitNear()?HERMIT:scholarNear()?SCHOLAR:null,door=doorNear();
       if(door)prompt2('['+useKeyName()+'] ENTER',door.x,door.y+9);else if(n||p_){const q=n||p_;prompt2(K_+'TALK',q.x,q.y-48)}else if(tb)prompt2(K_+'READ',tb.x,tb.y-32);else if(st)prompt2(K_+(st.id==='home'?'WAYSTONE':'TO VILLAGE'),st.x,st.y-52);else if(c)prompt2(guarded(c)?'LOCKED':K_+'OPEN',c.x,c.y-36);else if(nd)prompt2(K_+'GATHER',nd.x,nd.y-28);
       else if(close(BOARD2,30,6))prompt2(K_+'QUESTS',BOARD2.x,BOARD2.y-52);else if(close(GATE))prompt2(K_+'FLOOR 1',GATE.x,GATE.y+6);else if(close(DOOR2))prompt2(K_+(doorReady()?'ENTER':'EXAMINE'),DOOR2.x,DOOR2.y+6)}}
-  window.Skills?.draw();window.Side?.draw();window.Wilds?.draw();window.Depths?.draw();window.Floor3?.draw();window.Returns?.draw();window.Labyrinth?.draw();window.Floor4?.draw();window.Guide?.draw();
+  window.Skills?.draw();window.Side?.draw();window.Wilds?.draw();window.Depths?.draw();window.Floor3?.draw();window.Returns?.draw();window.Labyrinth?.draw();window.Floor4?.draw();window.Floor5?.draw();window.Hollows?.draw();window.Guide?.draw();
   g.setTransform(1,0,0,1,0,0);Attacks.screenFlash();
   if(!arena&&!safeAt(P.x,P.y)){g.globalAlpha=.12;R(g,'#0e2440',0,0,VW,VH);g.globalAlpha=1}
   drawHUD();
   if(!menu)bossBar();
 }
+/* a foe that lost you gets its health back over about three seconds. All at once felt unfair when you had only stepped over a border */
+const mend=(e,dt)=>{if(e.hp<e.max)e.hp=Math.min(e.max,e.hp+e.max*.35*dt)};
 function bossBar(){const b=F.enemies.find(e=>e.boss2&&e.aggro&&!e.dead);if(!b||P.dead)return;const C=BOSSES[b.boss2];
   hudBoss(tw(C.name)<Math.min(170,VW-220)?C.name:C.short,b.hp/b.max,b.phase===2?'#ff5a7a':'#dc4b3e','#ff8a7a',b.phase===2?'#c0392b':'#8c3a30')}
 
@@ -755,9 +759,9 @@ function hud2(){
   if(S.scholar==='active')lines.push(['RUNE TABLETS',S.tablets.length,3,'f2:tablets']);
   if(!S.floor2BossDefeated&&(S.doorSeen||S.elites.length)&&window.Side?.state.seals.s!=='active')lines.push(['ELITE SEALS',S.elites.length,3]);
   lines.unshift(...(window.Side?.rows()||[]));
-  hudTracker(inHigh()?(P.x<-50000?window.Floor4:window.Floor3)?.rows()||[]:lines.map(([l,n,m,id])=>[l,n>=m?'DONE':n+'/'+m,n>=m,id]));
+  hudTracker(inHigh()?(P.x<-70000?window.Floor5:P.x<-50000?window.Floor4:window.Floor3)?.rows()||[]:lines.map(([l,n,m,id])=>[l,n>=m?'DONE':n+'/'+m,n>=m,id]));
   hudMap(areaName(),safeAt(P.x,P.y)?'#a5e27a':'#ff8a7a',(x,y,w,h)=>mapView(x,y,w,h,false));
-  if(P.dead){R(g,'#140c14',VW/2-100,VH/2+6,200,10);ctext('PRESS '+K('reset')+' TO WAKE AT '+((window.SaveSys&&SaveSys.spawnName())||(P.x<-50000?'THE FIRST LANDING':inHigh()?'LANTERN CAMP':'THE SOUTH CAMP')),VW/2,VH/2+8,'#fff8e7')}}
+  if(P.dead){R(g,'#140c14',VW/2-100,VH/2+6,200,10);ctext('PRESS '+K('reset')+' TO WAKE AT '+((window.SaveSys&&SaveSys.spawnName())||(P.x<-70000?'LAMPLIGHT YARD':P.x<-50000?'THE FIRST LANDING':inHigh()?'LANTERN CAMP':'THE SOUTH CAMP')),VW/2,VH/2+8,'#fff8e7')}}
 function menu2(){
   buttons=[];
   if(menu==='map'&&inDeep())return window.Depths?.bigMap();
@@ -772,20 +776,20 @@ function menu2(){
     [['#fff','YOU'],[MARKS_.quest,'YOUR QUEST'],[MARKS_.people,'PEOPLE'],[MARKS_.stone,'WAYSTONE'],[MARKS_.foe,'STRONG FOE'],[MARKS_.gate,'GATE']].forEach(([c,l],i)=>{const kx=x+w+12,ky=y+8+i*12;R(g,'#2b1a22',kx-1,ky-1,7,7);R(g,c,kx,ky,5,5);text(l,kx+10,ky,'#5a3526',null)});
     text('! NEW QUEST',x+w+12,y+82,'#b5503c',null);text('? TURN IN',x+w+12,y+94,'#b5503c',null);
     button(x+w+12,y+h-16,50,13,'CLOSE',()=>openMenu('map'));return}
-  if(menu==='f2shop'||menu==='f2apo'){const[x,y]=frameMenu(menu==='f2apo'?"NIM'S REMEDIES":P.x<-50000?"HESSA'S CRATE":inHigh()?"HESSA'S STALL":"FENN'S SATCHEL",260,172);{const m=menu;button(x+150,y+25,94,12,'SWAP MATERIALS',()=>Camp.openSwap(m))}icon('coin',x+18,y+30);text(coins+' MARKS',x+28,y+28,'#5a3526',null);
+  if(menu==='f2shop'||menu==='f2apo'){const[x,y]=frameMenu(menu==='f2apo'?"NIM'S REMEDIES":P.x<-70000?Floor5.shop:P.x<-50000?"HESSA'S CRATE":inHigh()?"HESSA'S STALL":"FENN'S SATCHEL",260,172);{const m=menu;button(x+150,y+25,94,12,'SWAP MATERIALS',()=>Camp.openSwap(m))}icon('coin',x+18,y+30);text(coins+' MARKS',x+28,y+28,'#5a3526',null);
     WARE.forEach(([k,c],i)=>{const ry=y+38+i*24;R(g,'#e3c48a',x+10,ry,240,22);icon(k,x+22,ry+12);text(ITEMS[k].name+'  X'+(inv[k]||0),x+38,ry+8,'#2f7f86',null);button(x+188,ry+4,56,14,'BUY '+c,()=>buy2(k,c))});
     ctext(note||'GREATER POTIONS HEAL 120 HP',VW/2,y+161,'#b5503c',null);return}
-  if(menu==='f2smith'){const[x,y]=frameMenu(P.x<-50000?"GARRICK'S OLD ANVIL":inHigh()?"GARRICK'S FORGE":"BRANNOC'S FORGE",300,162);text(coins+' MARKS',x+14,y+28,'#5a3526',null);
+  if(menu==='f2smith'){const[x,y]=frameMenu(P.x<-70000?Floor5.smith:P.x<-50000?"GARRICK'S OLD ANVIL":inHigh()?"GARRICK'S FORGE":"BRANNOC'S FORGE",300,162);text(coins+' MARKS',x+14,y+28,'#5a3526',null);
     Object.entries(FORGE).forEach(([k,f],i)=>{const ry=y+40+i*42,lv=gearLv(k);R(g,'#e3c48a',x+10,ry,280,38);text(f.name,x+16,ry+4,'#2f7f86',null);
       text(lv===2?f.d[1]+' - MAX':lv===1?'UPGRADE: '+f.d[1]:'FORGE: '+f.d[0],x+16,ry+15,'#5a3526',null);
       if(lv<2)text(lv?costText(HONE):costText(f.cost)+', '+f.col+' MARKS',x+16,ry+27,'#8a5a10',null);
       if(lv<2)button(x+228,ry+4,56,14,lv?'UPGRADE':'FORGE',()=>lv?hone(k):forge(k))});
     button(x+10,y+125,138,15,'YOUR ARMOR',()=>openMenu('armory'));button(x+152,y+125,138,15,'YOUR WEAPONS',()=>openMenu('weapons'));ctext(note||(window.Floor3?.known?'HUSHSILVER WORK: SEE YOUR ARMOR AND YOUR WEAPONS':'MATERIALS SHOW: HELD / NEEDED'),VW/2,y+147,'#b5503c',null);return}
-  if(menu==='f2way'){const[x,y]=frameMenu('WAYSTONE',220,window.Floor4?.known?158:136);const open=STONES.slice(1).filter(o=>S.elites.includes(o.id));
+  if(menu==='f2way'){const[x,y]=frameMenu('WAYSTONE',220,(window.Floor4?.known?158:136)+(window.Floor5?.known?22:0));const open=STONES.slice(1).filter(o=>S.elites.includes(o.id));
     open.forEach((o,i)=>button(x+20,y+30+i*22,180,17,o.name,()=>warpTo(o)));
-    let n=open.length;if(window.Floor3?.known)button(x+20,y+30+n++*22,180,17,'LANTERN CAMP, FLOOR 3',()=>{menu=null;fade(Floor3.wake)});if(window.Floor4?.known)button(x+20,y+30+n++*22,180,17,'THE FIRST LANDING, FLOOR 4',()=>{menu=null;fade(Floor4.wake)});
+    let n=open.length;if(window.Floor3?.known)button(x+20,y+30+n++*22,180,17,'LANTERN CAMP, FLOOR 3',()=>{menu=null;fade(Floor3.wake)});if(window.Floor4?.known)button(x+20,y+30+n++*22,180,17,'THE FIRST LANDING, FLOOR 4',()=>{menu=null;fade(Floor4.wake)});if(window.Floor5?.known)button(x+20,y+30+n++*22,180,17,'LAMPLIGHT YARD, FLOOR 5',()=>{menu=null;fade(Floor5.wake)});
     if(window.Returns)button(x+20,y+30+n++*22,180,17,'FIRSTLIGHT, FLOOR 1',Returns.down);
-    if(!open.length)ctext('OTHER STONES WAKE WHEN THEIR KEEPERS FALL',VW/2,y+(window.Floor4?.known?144:122),'#8a5a10',null);return}
+    if(!open.length)ctext('OTHER STONES WAKE WHEN THEIR KEEPERS FALL',VW/2,y+(window.Floor4?.known?144:122)+(window.Floor5?.known?22:0),'#8a5a10',null);return}
   const high=inHigh(),[x,y]=frameMenu(high?'TRAINING POST':'QUEST BOARD',300,186);if(high)F.tab=2;      // the post in Lantern Camp only trains
   else['HUNTS','STORY','TRAINING'].forEach((t,i)=>button(x+10+i*94,y+27,92,13,t,()=>{F.tab=i;note=''},(F.tab||0)===i));
   if(F.tab===1){Object.entries(STORY).forEach(([id,Q],i)=>{const ry=y+43+i*42,q=stOf(id),st=Q.steps[q.step];R(g,'#e3c48a',x+10,ry,280,39);
@@ -808,6 +812,8 @@ const base={update,render,drawHUD,drawMenu,mapDots,blocked,hurtBoar,interact,use
 blocked=function(x,y,r){
   if(x>-1000)return base.blocked(x,y,r);
   const room=roomAt(x);if(room)return x-r<room.x0+3||x+r>room.x0+221||y-r<26||y+r*.5>159||room.solids.some(s=>x+r>s.x&&x-r<s.x+s.w&&y+r*.6>s.y&&y-r*.6<s.y+s.h);
+  if(window.Hollows?.at(x))return Hollows.blocked(x,y,r);                // the two hidden places, see hollows.js
+  if(x<-70000)return!window.Floor5||Floor5.blocked(x,y,r);
   if(x<-50000)return!window.Floor4||Floor4.blocked(x,y,r);
   if(x<-30000)return!window.Labyrinth||Labyrinth.blocked(x,y,r);
   if(x<-12000)return!window.Floor3||Floor3.blocked(x,y,r);
@@ -847,7 +853,7 @@ useVault=function(){
   if(!F.on&&!warp&&floor1BossDefeated&&nearStairs()){fade(enter);return true}
   return base.useVault()};
 press=function(code){if(String(menu).startsWith('f2')&&bind.interact===code){openMenu(menu);return}base.press(code)};
-respawn=function(){const was=F.on,high=inHigh()&&(P.x<-50000?window.Floor4:window.Floor3);leave();base.respawn();if(was){enter();if(high)high.wake();banner={s:'BACK AT CAMP',t:0,small:true,col:'#a5e27a'}}};
+respawn=function(){const was=F.on,high=inHigh()&&(P.x<-70000?window.Floor5:P.x<-50000?window.Floor4:window.Floor3);leave();base.respawn();if(was){enter();if(high)high.wake();banner={s:'BACK AT CAMP',t:0,small:true,col:'#a5e27a'}}};
 wipe=function(){leave();F.fade=null;base.wipe();S=blank();save2()};
 
 /* handle used by save.js (and handy in the console) */

@@ -80,7 +80,7 @@ const PRICE={hide:8,potion:15,sword:80},SWORD_BONUS=1.25;
 /* XP from level l to the next. The story alone brings you to about level 6 on Floor 1, 13 on Floor 2, 15 on Floor 3 */
 const xpNeed=l=>Math.round(15*l**1.6)*5;
 /* HP of a foe when it appears. Each floor is made for one level (FIT); above it foes grow too, a bit slower than you do, so nothing dies in one hit */
-const FIT=[0,4,8,14,16],might=l=>(1+(l-1)*.08)*(1+Math.min(l-1,9)*.1+Math.max(0,l-10)*.05);
+const FIT=[0,4,8,14,16,18],might=l=>(1+(l-1)*.08)*(1+Math.min(l-1,9)*.1+Math.max(0,l-10)*.05);
 const tough=(hp,floor)=>Math.round(hp*Math.max(1,might(P?.lv||1)/might(FIT[floor]))**.8);
 const atkMul=()=>(1+(P.lv-1)*.08)*(window.Equip?Equip.weaponMul():inv.fang?1.5:sword?SWORD_BONUS:1);
 function craftVest(){const V=CFG.vest;
@@ -236,7 +236,7 @@ function gain(x){const was=P.lv;P.xp+=x;num(P.x,P.y-30,'+'+x+' XP','#a8e6ff');
   if(was<CFG.sweep.level&&P.lv>=CFG.sweep.level&&!window.Classes?.own())banner={s:'LEVEL UP',t:-1.2,unlock:true}}
 /* TUNING: how hard foes hit. PUNCH is per floor, and foes above whom you have leveled hit 3% harder per level (60% at most), so they stay a threat.
    GRAZE: the share of a hit that no armor can stop. Traps are not foes: they pass trap(damage) and keep their number */
-const PUNCH=[1,1.25,1.4,1.6,1.7],GRAZE=.35,floorNow=()=>window.floor2?.state.on?P.x<-50000?4:P.x<-12000?3:2:1;
+const PUNCH=[1,1.3,1.6,1.85,2,2.15],GRAZE=.5,floorNow=()=>window.floor2?.state.on?P.x<-70000?5:P.x<-50000?4:P.x<-12000?3:2:1;
 const punch=()=>{const f=floorNow();return PUNCH[f]*Math.min(1.6,1+.03*Math.max(0,P.lv-FIT[f]))},trap=d=>d/punch();
 const defense=()=>(window.Equip?Equip.armorDef():armor==='vest'?CFG.vest.def:0)+(inv.sigil?CFG.lord.def:0);
 function hurtPlayer(dmg,fx,fy){
@@ -503,12 +503,12 @@ function updateBoar(b,dt){
 function shadow(x,y,rx,ry=3){g.globalAlpha=.25;disc(g,'#1b2410',x,y,rx,ry);g.globalAlpha=1}
 const heroArt=()=>window.Look?Look.art():armor?HERO_VEST:HERO;          // the hero with worn gear on
 /* crafted weapons show at rest too: the hilt takes the colour of the blade or its temper */
-const weaponTint=()=>window.Look?.edge()?'#ff8ab0':{fang:'#ff8a6a',ironleaf:'#a8ec8c',mistsaber:'#7fe8dc',streamsword:'#6fb8f0'}[window.Equip?Equip.weaponId():'']||'#f0b541';
+const weaponTint=()=>window.Look?.edge()?'#ff8ab0':{fang:'#ff8a6a',ironleaf:'#a8ec8c',mistsaber:'#7fe8dc',streamsword:'#6fb8f0',dusksword:'#b9a8ff'}[window.Equip?Equip.weaponId():'']||'#f0b541';
 function drawSword(hx,hy,a,glow){const gc=glow==='gold'?'#ffd45e':'#7fe3f0';
   if(window.Classes?.own())return Classes.draw(hx,hy,a);
   const c=Math.cos(a),s=Math.sin(a);
   for(let i=2;i<13;i++){const x=hx+c*i,y=hy+s*i;if(glow){g.globalAlpha=.4;R(g,gc,x-2,y-2,5,5);g.globalAlpha=1}R(g,'#2b1a22',x-1,y-1,3,3)}
-  for(let i=2;i<13;i++)R(g,glow?(glow==='gold'?'#fff6c2':'#dffcff'):i>10?'#fff':{mistsaber:'#a9f0ea',streamsword:'#9fd8ff',edge:'#ffc4d6',fang:'#ff8a6a',ironleaf:'#a8ec8c',starter:'#d8dde6'}[window.Equip?Equip.weaponId():inv.fang?'fang':sword?'ironleaf':'starter'],hx+c*i,hy+s*i,2,1);
+  for(let i=2;i<13;i++)R(g,glow?(glow==='gold'?'#fff6c2':'#dffcff'):i>10?'#fff':{mistsaber:'#a9f0ea',streamsword:'#9fd8ff',dusksword:'#d0c4ff',edge:'#ffc4d6',fang:'#ff8a6a',ironleaf:'#a8ec8c',starter:'#d8dde6'}[window.Equip?Equip.weaponId():inv.fang?'fang':sword?'ironleaf':'starter'],hx+c*i,hy+s*i,2,1);
   const temper=glow?0:window.Look?.edge()||0;      // Briarsteel edge: a pink line along the blade, with a bright tip once upgraded
   if(temper){for(let i=4;i<13;i++)R(g,temper>1?'#ff5f98':'#ff8ab0',hx+c*i-s,hy+s*i+c,2,1);if(temper>1)R(g,'#fff',hx+c*13-1,hy+s*13-1,2,2)}
   for(let i=-2;i<=2;i++)R(g,'#f0b541',hx+c*2-s*i,hy+s*2+c*i,2,2);

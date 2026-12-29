@@ -38,11 +38,13 @@ const PAL={
   vest:{v:'#8a5230',V:'#c98f56'},coat:{v:'#4a7a3e',V:'#8cc152'},coat2:{v:'#3a6a48',V:'#ffd45e'},
   silverhelm:{k:'#7f98ab',K:'#dff2fa',w:'#7fe8dc'},silvermail:{v:'#6f889b',V:'#cfe4ee',z:'#7fe8dc'},silvergloves:{a:'#7f98ab',A:'#7fe8dc'},silverlegs:{l:'#4f6272',M:'#a9c2d0'},silverboots:{o:'#46586a',n:'#cfe4ee'},
   tidecirclet:{w:'#f2b27a',K:'#9fe8e0',k:'#6fc4c8'},tidemail:{v:'#2a7488',V:'#6fc4c8',z:'#f2b27a'},tidegloves:{a:'#2a7488',A:'#f2b27a'},tidelegs:{l:'#1f5266',M:'#4f9cae'},tideboots:{o:'#23495c',n:'#f2b27a'},
+  duskhat:{k:'#3a3658',K:'#6a62a0',w:'#ffd45e'},duskcoat:{v:'#2c2947',V:'#4a4478',z:'#ffd45e'},duskgloves:{a:'#3a3658',A:'#ffd45e'},dusklegs:{l:'#33304c',M:'#57507e'},duskboots:{o:'#26233a',n:'#ffd45e'},
   boargloves:{a:'#b5713f',A:'#f6e3b4'},thorngloves:{a:'#7fae4a',A:'#e0b84a'},
   boarlegs:{l:'#a8713f',M:'#d9b27c'},thornlegs:{l:'#5a8a48',M:'#a5cf6a'},
   boarboots:{o:'#5e3826',n:'#f6e3b4'},thornboots:{o:'#35592f',n:'#c9a24a'}};
 /* rows in the order front, back, side */
 const HEADS={
+  duskhat:[["....kkkkkk....","...kKKkkkkk...","...wwwwwwww...",".KKKkkkkkkkkk."],["....kkkkkk....","...kKKkkkkk...","...wwwwwwww...",".KKKkkkkkkkkk."],["....kkkkkk....","...kKKkkkkk...","...wwwwwwww...","..KKkkkkkkkkk."]],
   silverhelm:[["....kkKKkk....","...kkKKkkkk...","..kkKKkkkkkk..","..kwwwwwwwwk..","..kshsssshsk..","..ksessssesk..","..ksissssisk..","...kbssssbk..."],
               ["....kkKKkk....","...kkKKkkkk...","..kkKKkkkkkk..","..wwwwwwwwww..","..kkkkkkkkkk..","..kkkKKkkkkk..","..kkkkkkkkkk..","...kkkkkkkk..."],
               ["....kkKKkk....","...kkKKkkkk...","..kkKKkkkkkk..","..kwwwwwwwww..","..kkkkksssss..","..kkkksssses..","..kkkkssssis..","...kksssssbs.."]],
@@ -53,6 +55,9 @@ const HEADS={
              ["....kkkkkk....","...kkKKkkkk...","..kkKKkkkkkk..",".kkkkkkkkkkkk.",".kkkkkKKkkkkk.",".kkkkkKKkkkkk.",".kkkkkkkkkkkk.","..wwwwwwwwww.."],
              ["....kkkkkk....","...kkKKkkkk...","..kkKKkkkkkk..",".kkkkkkkwwww..",".kkkkkkwssss..",".kkkkkwssses..",".kkkkkwsssis..","..kkkkwsssbs.."]]};
 const CHESTS={
+  duskcoat:[["...vzcsszvv...","..vvvzzvvvvv..",".VvvvzzvvvvvV.",".svvvzvzvvvvs.","..vLLLggLLLv..","..VvvzvvzvvV.."],
+            ["...vvvvvvvv...","..VvvvvvvvvV..",".VvvvvvvvvvvV.",".svvvvvvvvvvs.","..vLLLLLLLLv..","..VvvvvvvvvV.."],
+            ["....vvvczt....","....vvvvzv....","....VvvvzV....","....vssvzv....","....LLLLgL....","....vvvvzv...."]],
   tidemail:[["...VVcssVVv...","..vvVvccvVvv..",".VvzzvVvvvvvV.",".svvvzzvvvvvs.","..vLLLLzzLLv..","..vVvvvvzzVv.."],
             ["...VVVVVVVv...","..vvvvvvvvvv..",".VvvvvvvvzzvV.",".svvvvvvzzvvs.","..vLLzzLLLLv..","..vVvvvvvvVv.."],
             ["....VVvcct....","....vVvvcv....","....vvzzvv....","....vsszvv....","....LLLLgL....","....vVvvvz...."]],
@@ -79,6 +84,7 @@ function build(o){
     if(o.chest)over(CHESTS[o.chest][v],8);
     if(o.legs){for(let y=13;y<18;y++)for(let x=0;x<14;x++){const c=m[y][x];if(y===13&&c==='t'||c==='p')put(m,y,x,y===15?'M':'l')}}
     if(o.chest==='coat')for(const x of TAILS[v])put(m,14,x,'v');
+    if(o.chest==='duskcoat')for(const y of[14,15])for(const x of TAILS[v])put(m,y,x,y===15?'z':'v');      // a long one
     if(o.feet)for(let y=14;y<18;y++)for(let x=0;x<14;x++)if(m[y][x]==='o'){let e=x;while(m[y][e+1]==='o')e++;      // fold a trim along the top of each boot
       let top=true;for(let k=x;k<=e;k++)if('on'.includes(m[y-1][k]))top=false;if(top)for(let k=x;k<=e;k++)put(m,y,k,'n');x=e}
     if(o.hands)for(const x of v===2?[5,6]:[1,2,11,12]){put(m,10,x,'A');put(m,11,x,'a');put(m,12,x,'a')}      // gauntlets: a cuff, then the hand

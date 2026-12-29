@@ -79,8 +79,8 @@ const STONE={x:300,y:790},HOME2=f2.stones[0],atStone=()=>on1()&&!warp&&near(STON
 const mossbell=()=>{const s=f2.save();return S.seen.includes('mossbell')||open()||s.floor2BossDefeated||s.fieldBoss||s.elites.length>0||Object.values(s.quests).some(q=>q?.s&&q.s!=='none')};
 const go=fn=>{menu=null;Classes.goUp(()=>{menu=null;f2.fade(fn)})};
 function down(){menu=null;f2.fade(()=>{f2.leave();P.x=STONE.x;P.y=STONE.y+16;P.dir='down';P.inv=Math.max(P.inv,1);shots=[];hazards=[];ghosts=[];parts=[];nums=[];banner=null;snapCam();save()})}
-function drawWay(){buttons=[];const l=[];if(mossbell())l.push(['MOSSBELL, FLOOR 2',()=>go(()=>f2.goto(HOME2.x,HOME2.y+16))]);if(open())l.push(['LANTERN CAMP, FLOOR 3',()=>go(Floor3.wake)]);if(window.Floor4?.known)l.push(['THE FIRST LANDING, FLOOR 4',()=>go(Floor4.wake)]);
-  const[x,y]=frameMenu('WAYSTONE',220,window.Floor4?.known?118:96);l.forEach(([s,fn],i)=>button(x+20,y+32+i*22,180,17,s,fn));
+function drawWay(){buttons=[];const l=[];if(mossbell())l.push(['MOSSBELL, FLOOR 2',()=>go(()=>f2.goto(HOME2.x,HOME2.y+16))]);if(open())l.push(['LANTERN CAMP, FLOOR 3',()=>go(Floor3.wake)]);if(window.Floor4?.known)l.push(['THE FIRST LANDING, FLOOR 4',()=>go(Floor4.wake)]);if(window.Floor5?.known)l.push(['LAMPLIGHT YARD, FLOOR 5',()=>go(Floor5.wake)]);
+  const[x,y]=frameMenu('WAYSTONE',220,Math.max(96,52+l.length*22));l.forEach(([s,fn],i)=>button(x+20,y+32+i*22,180,17,s,fn));
   if(!l.length){ctext('NO OTHER STONE KNOWS YOU YET.',VW/2,y+42,'#5a3526',null);ctext('THE NEXT ONE STANDS IN MOSSBELL, ON FLOOR 2.',VW/2,y+54,'#5a3526',null)}}
 
 /* ---------- hooks ---------- */

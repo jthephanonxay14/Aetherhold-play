@@ -4,7 +4,7 @@
    so art stays crisp and HUD size never changes. While the world updates or draws, VW/VH/mouse are in world units. */
 window.Camera=(function(){
 const KEY='aetherhold-zoom';
-let UW=VW,UH=VH,pref=1,k=SCALE,layer=SCALE,depth=0,wheel=0,sliderBox=null,dragging=false,last=performance.now(),shown=0;
+let UW=VW,UH=VH,pref=1,k=SCALE,layer=SCALE,depth=0,wheel=0,sliderBox=null,soundBox=null,dragging='',last=performance.now(),shown=0;
 try{const v=+localStorage.getItem(KEY);if(v>=.5&&v<=2.5)pref=v}catch(e){}
 
 /* every setTransform in the game is in logical pixels; scale it by the current layer */
@@ -68,11 +68,21 @@ function slider(x,y,w){
   sliderBox={x:bx-3,y:y-2,w:bw+6,h:16,bx,bw,seen:performance.now()};
   const i=PRESETS.findIndex(p=>clamp(Math.round(SCALE*p[1]),lo,hi)===t),next=PRESETS[(i+1)%3];
   button(x+w-50,y-1,50,13,i<0?'CUSTOM':PRESETS[i][0],()=>set(next[1],true))}
+/* how loud. Moving it also turns the sound on again */
+function sound(x,y,w){
+  const bx=x+42,bw=w-72,v=muted?0:volume;text('VOLUME',x,y+3,'#5a3526',null);
+  R(g,'#2b1a22',bx,y+3,bw,6);R(g,'#c9a26a',bx+1,y+4,bw-2,4);R(g,'#4f8038',bx+1,y+4,Math.round(v*(bw-5)),4);
+  const hx=bx+2+v*(bw-5);R(g,'#2b1a22',hx-3,y,7,12);R(g,'#ffd45e',hx-2,y+1,5,10);
+  text(muted||!volume?'OFF':Math.round(volume*100)+'%',bx+bw+5,y+3,'#2f7f86',null);
+  soundBox={x:bx-3,y:y-2,w:bw+6,h:16,bx,bw,seen:performance.now()}}
+function setVolume(v){v=clamp(Math.round(v*20)/20,0,1);if(v===volume&&!muted)return;volume=v;muted=false;beep(620,.08,'triangle',.06,120)}
 const fromX=x=>set(Math.round(kMin()+clamp((x-sliderBox.bx-2)/(sliderBox.bw-5),0,1)*(kMax()-kMin()))/SCALE,true);
-const onSlider=()=>menu&&sliderBox&&performance.now()-sliderBox.seen<100&&mouse.x>=sliderBox.x&&mouse.x<sliderBox.x+sliderBox.w&&mouse.y>=sliderBox.y&&mouse.y<sliderBox.y+sliderBox.h;
-cv.addEventListener('mousedown',e=>{if(e.button===0&&onSlider()){dragging=true;fromX(mouse.x)}});
-cv.addEventListener('pointermove',()=>{if(dragging&&menu&&sliderBox)fromX(mouse.x)});
-addEventListener('mouseup',()=>dragging=false);
 
-return{zoom,set:z=>set(z,true),step,slider,toScreen,get pref(){return pref},get levels(){return[kMin(),kMax(),SCALE,target()]},ui:()=>[UW,UH]};
+const over=b=>menu&&b&&performance.now()-b.seen<100&&mouse.x>=b.x&&mouse.x<b.x+b.w&&mouse.y>=b.y&&mouse.y<b.y+b.h;
+const drag=()=>dragging==='zoom'?fromX(mouse.x):setVolume((mouse.x-soundBox.bx-2)/(soundBox.bw-5));
+cv.addEventListener('mousedown',e=>{if(e.button!==0)return;dragging=over(sliderBox)?'zoom':over(soundBox)?'sound':'';if(dragging)drag()});
+cv.addEventListener('pointermove',()=>{if(dragging&&menu)drag()});
+addEventListener('mouseup',()=>{if(dragging==='sound')save();dragging=''});
+
+return{sound,setVolume,zoom,set:z=>set(z,true),step,slider,toScreen,get pref(){return pref},get levels(){return[kMin(),kMax(),SCALE,target()]},ui:()=>[UW,UH]};
 })();

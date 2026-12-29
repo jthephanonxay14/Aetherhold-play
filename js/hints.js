@@ -8,6 +8,7 @@ const free=code=>!Object.values(bind).includes(code);   // J, T and the zoom key
 const LIST=[
   {id:'class',when:()=>!Classes.locked&&!window.floor2.state.on&&zone==='town',used:()=>Classes.picked,text:()=>'CHANGE YOUR CLASS AT THE WEAPON RACK BY THE FOUNTAIN'},
   {id:'draw',when:()=>Classes.bow(),used:()=>Classes.drewFull,text:()=>'HOLD '+K('attack')+' FOR A FULL DRAW. IT HITS HARD AND PIERCES'},
+  {id:'steel',busy:true,when:()=>!!window.Grit?.any,used:()=>false,text:()=>'ORANGE RING: NOTHING STOPS ITS NEXT ATTACK. ROLL AWAY, THEN STRIKE'},
   {id:'log',when:()=>Guide.quests().length>0,used:()=>menu==='journal',text:()=>free('KeyJ')?'PRESS J TO SEE YOUR QUESTS':null},
   {id:'guide',when:()=>seen.has('log')&&Guide.mode==='arrow'&&!!Guide.target,used:()=>Guide.mode!=='arrow',text:()=>free('KeyT')?'THE GOLD ARROW LEADS TO YOUR QUEST. T CHANGES IT':null},
   {id:'bag',when:()=>inv.hide>0||inv.potion>0,used:()=>menu==='inventory',text:()=>'PRESS '+K('inventory')+' TO OPEN YOUR BAG'},
@@ -23,8 +24,8 @@ update=function(dt){
   played+=dt;
   if(now){if((now.t-=dt)<=0){finish(now);save()}return}
   if((wait-=dt)>0||(poll-=dt)>0)return;
-  poll=.5;if(!calm())return;                      // looked up twice a second, and never in the middle of a fight
-  for(const h of LIST){if(seen.has(h.id)||!h.when())continue;
+  poll=.5;const quiet=calm();if(!quiet&&!window.Grit?.any)return;                      // looked up twice a second, and never in the middle of a fight
+  for(const h of LIST){if(seen.has(h.id)||!quiet&&!h.busy||!h.when())continue;
     const s=h.text();if(s===null){finish(h);continue}
     now={id:h.id,s,t:SHOW};beep(880,.08,'sine',.03,120);return}};
 drawHUD=function(){

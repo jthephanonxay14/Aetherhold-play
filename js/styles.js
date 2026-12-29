@@ -1,7 +1,8 @@
 "use strict";
 /* styles.js: one special style each for the Archer, the Mage and the Healer, what two swords (dual.js) are for the Swordsman. Load AFTER dual.js and BEFORE feel.js.
    User's rule: a style is a NEW WAY TO PLAY, not a stronger one. Played well it deals about what the ordinary weapon deals; played badly, less. Measure again after any change.
-   NOTHING IN THE GAME UNLOCKS THEM YET: a later quest calls Styles.unlock('archer'|'mage'|'healer'). Until then no menu, hint or skill list mentions them.
+   UNLOCKED BY SECRET QUESTS (hollows.js): the Healer's on Floor 3, the Archer's on Floor 5. NOTHING UNLOCKS THE MAGE'S YET: a later quest calls Styles.unlock('mage').
+   Until a style is unlocked, no menu, hint or skill list mentions it.
    To try one: index.html#crossbows, #orbit or #ribbon. Trials, nothing done in them is saved.
    The weapon in hand still counts: its level is your ATK and its trait works here too. The player stays in 'idle' or 'walk' while fighting, so everything here runs beside the ordinary states.
    TWIN CROSSBOWS (Archer): run and shoot at full speed, six bolts, then reload. A press at the right moment loads at once.
@@ -16,8 +17,8 @@ const RIB={hold:.17,step:4,len:310,life:4.6,dmg:68,full:1.7,heal:.055,more:.02,t
 const NAME={archer:['ONE BOW','TWIN CROSSBOWS'],mage:['STAFF ONLY','STAR ORBIT'],healer:['MACE ONLY','LIGHT RIBBON']};
 const HOW={archer:['HOLD TO SHOOT WHILE YOU RUN. SIX BOLTS.','TAP IN THE GREEN PART TO RELOAD AT ONCE.'],mage:['HOLD TO GATHER ORBS. TAP TO SEND THEM.','THEY HURT WHAT THEY TOUCH AND STOP SHOTS.'],healer:['HOLD AND WALK TO DRAW A RIBBON.','CLOSE A LOOP AROUND FOES. TAP FOR A LASH.']};
 const blank=()=>({archer:{open:false,on:false},mage:{open:false,on:false},healer:{open:false,on:false}});
-let S=blank();
-const me=()=>Classes.id,mine=()=>S[me()],on=c=>{const s=mine();return!!s&&s.open&&s.on&&(!c||c===me())},T=t=>Equip.trait(t);
+let S=blank(),lent=null;      // lent: the class whose style a hidden place lends for now (hollows.js). Never saved, and it unlocks nothing
+const me=()=>Classes.id,mine=()=>S[me()],on=c=>{const s=mine();return!!s&&(s.open&&s.on||lent===me())&&(!c||c===me())},T=t=>Equip.trait(t);
 const indoors=()=>P.x>2900||P.x<-7980&&P.x>-12000,free=()=>P.state==='idle'||P.state==='walk';
 let bolts,orbs,rib,last=null;
 function quiet(){bolts={n:BOLT.mag,cd:0,load:0,tried:false,good:false,hand:1,idle:0,ready:0,storm:0,shots:0};orbs={list:[],hold:0,spin:0,wide:0,shell:0,saved:0,hit:new Map(),down:false};
@@ -29,8 +30,10 @@ const pip=(f,v=.05,d=.07)=>beep(f,d,'triangle',v,-200);
 function bolt(){const b=bolts,storm=b.storm>0,end=!storm&&b.n===1,k=b.good?BOLT.good:1,a=aimMouse();P.aim=a;b.hand*=-1;b.ready=2.2;b.idle=0;
   const o=storm?{dmg:Skills.dmgOf('boltStorm'),col:'#ffd45e'}:end?{dmg:BOLT.last*k,big:true,kb:130,pierce:T('pierce')?2:1,...(T('chill')?{type:'slow',dur:1.5}:{}),col:'#ffd45e'}:{dmg:BOLT.dmg*k*(T('snap')?1.12:1),col:b.good?'#a5e27a':'#cfe8f4'};
   Classes.shoot({a:a+rand(-.03,.03),v:BOLT.v,range:BOLT.range,kb:26,soft:!o.big,bolt:1,...o});if(end&&T('twin')&&++b.shots%3===0)Classes.shoot({a:a+.12,v:BOLT.v,range:BOLT.range,kb:60,bolt:1,dmg:BOLT.last*.5,col:'#7fe8dc'});
-  pip(end?420:560+b.hand*40,end?.06:.04);if(end)shake=Math.max(shake,2);if(!storm){b.n--;if(!b.n)reload()}b.cd=storm?BOLT.storm:BOLT.gap*(T('quick')?.92:1)}
+  pip(end?420:560+b.hand*40,end?.06:.04);if(end){shake=Math.max(shake,2);if(T('fetch'))Classes.arrows[Classes.arrows.length-1].drop=true}if(!storm){b.n--;if(!b.n)reload()}b.cd=storm?BOLT.storm:BOLT.gap*(T('quick')?.92:1)}
 function reload(){const b=bolts;if(b.load||b.n===BOLT.mag)return;b.load=.0001;b.tried=false;b.good=false;beep(240,.06,'square',.03,60)}
+/* Gutterlight Bow: a spent bolt goes straight back into the magazine, two for one */
+function fetch(){const b=bolts;b.n=Math.min(BOLT.mag,b.n+2);b.load=0;b.ready=1.5}
 function loaded(good){const b=bolts;b.n=BOLT.mag;b.load=0;b.good=good;b.cd=.05;if(good){beep(980,.12,'sine',.06,420);sparks(P.x,P.y-12,10,['#a5e27a','#fff'],70);num(P.x,P.y-30,'PERFECT','#a5e27a',false)}else beep(320,.06,'square',.03,120)}
 function crossbows(dt){const b=bolts;b.cd=Math.max(0,b.cd-dt);b.ready=Math.max(0,b.ready-dt);b.storm=Math.max(0,b.storm-dt);
   if(b.load){b.ready=Math.max(b.ready,.5);if((b.load+=dt/(BOLT.reload*(T('quick')?.88:1)))>=1)loaded(false)}
@@ -46,7 +49,7 @@ const reach=()=>orbs.wide>0?ORBIT.r+30*Math.min(1,(3-orbs.wide)*4,orbs.wide*4):O
 const seat=i=>{const a=orbs.spin+i*TAU/Math.max(1,orbs.list.length),r=reach();return{x:P.x+Math.cos(a)*r,y:P.y-8+Math.sin(a)*r*.78}};
 function gather(n){for(;n-->0&&orbs.list.length<ORBIT.max;)orbs.list.push({t:ORBIT.keep});pip(500+orbs.list.length*90,.045,.12)}
 function send(){const n=orbs.list.length;if(!n)return;const a=aimMouse();P.aim=a;P.dir=face(a);
-  for(let i=0;i<n;i++){const o=(i-(n-1)/2)*.075;Classes.shoot({a:a+o,dmg:ORBIT.dmg,v:ORBIT.v-Math.abs(i-(n-1)/2)*14,range:ORBIT.range,kb:50,soft:i>0,r:ORBIT.burst*(T('wide')?1.25:1),orb:3,col:T('well')?'#ffc25a':'#a58bff',well:T('well'),ripple:T('ripple')?1.4:0})}
+  for(let i=0;i<n;i++){const o=(i-(n-1)/2)*.075;Classes.shoot({a:a+o,dmg:ORBIT.dmg,v:ORBIT.v-Math.abs(i-(n-1)/2)*14,range:ORBIT.range,kb:50,soft:i>0,r:ORBIT.burst*(T('wide')?1.25:1),orb:3,col:T('well')?'#ffc25a':'#a58bff',well:T('well'),ripple:T('ripple')?1.4:0,linger:T('linger')&&i===n>>1})}
   orbs.list=[];orbs.hold=0;beep(700,.18,'triangle',.06,-420)}
 function pop(i){const p=seat(i);orbs.list.splice(i,1);sparks(p.x,p.y,9,['#a58bff','#fff'],70);pip(900,.04)}
 function orbit(dt){const o=orbs,h=held('attack')&&!indoors();o.spin+=dt*(o.wide>0?5.2:3.1);o.wide=Math.max(0,o.wide-dt);o.shell=Math.max(0,o.shell-dt);o.list=o.list.filter(q=>(q.t-=dt)>0);
@@ -75,7 +78,7 @@ function close(poly,dmg,k,o={}){const inIt=boars.filter(b=>!b.dead&&Classes.zone
 /* the ribbon reaches the player's feet. Crossing an older part of it closes a loop */
 function lay(x,y){const p=rib.pts,n={x,y,t:RIB.life},l=p[p.length-1];if(l&&Math.hypot(l.x-x,l.y-y)<RIB.step)return;
   if(l)for(let i=p.length-6;i>0;i--)if(cross(l,n,p[i-1],p[i])){const poly=[...p.slice(i),n];if(size(poly)<RIB.area)break;
-    const k=Math.min(1,rib.since/RIB.full);rib.since=0;rib.pts=[n];const slow=T('toll')&&++rib.count%3===0;return close(poly,RIB.dmg*k*(rib.gold>0?1+(.35*(1+.15*Skills.rank('goldenThread'))):1),k,slow?{type:'slow',dur:1.5}:{})}
+    const k=Math.min(1,rib.since/RIB.full);rib.since=0;rib.pts=[n];const slow=T('toll')&&++rib.count%3===0;return close(poly,RIB.dmg*k*(k>.5&&Classes.answer()?1.6:1)*(rib.gold>0?1+(.35*(1+.15*Skills.rank('goldenThread'))):1),k,slow?{type:'slow',dur:1.5}:{})}
   p.push(n);let sum=0;for(let i=p.length-1;i>0;i--){sum+=Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y);if(sum>RIB.len){rib.pts=p.slice(i);break}}}
 function cut(){if(rib.pts.length>3)for(const p of rib.pts)if(Math.random()<.4)sparks(p.x,p.y,1,['#ffe9a0','#fff'],40);rib.pts=[]}
 function lash(){if(rib.cd>0)return;rib.cd=RIB.lashCd;const a=aimMouse();P.aim=a;P.dir=face(a);rib.lash=.2;rib.lashA=a;sfx.swing();Skills.area(36,1,a,(b,x)=>{if(Classes.zoneOf(b.x,b.y)===Classes.zoneOf(P.x,P.y))Classes.zap(b,RIB.lash,70,x)})}
@@ -109,7 +112,7 @@ updatePlayer=function(dt){const c=me()+on();if(c!==last){last=c;quiet()}base.upd
 hurtPlayer=function(d,x,y){if(!on()||P.inv>0||P.dead)return base.hurtPlayer(d,x,y);if(spare())return;const h=P.hp;base.hurtPlayer(d,x,y);if(P.hp<h){if(me()==='healer')cut();if(me()==='mage'&&orbs.list.length)pop(0)}};
 respawn=function(){quiet();base.respawn()};
 /* ---------- drawing ---------- */
-const LOOK=()=>({starterbow:['#a8713f','#d9b27c'],reedbow:['#5d8f3e','#c8f0a0'],tuskbow:['#7a3f2c','#fff3d6'],thornbow:['#5a3468','#ff8ab0'],mistbow:['#7f98ab','#7fe8dc'],heronbow:['#5f7f9c','#ffffff']}[Equip.weaponId()]||['#a8713f','#d9b27c']);
+const LOOK=()=>({starterbow:['#a8713f','#d9b27c'],reedbow:['#5d8f3e','#c8f0a0'],tuskbow:['#7a3f2c','#fff3d6'],thornbow:['#5a3468','#ff8ab0'],mistbow:['#7f98ab','#7fe8dc'],heronbow:['#5f7f9c','#ffffff'],duskbow:['#4a4478','#ffd45e']}[Equip.weaponId()]||['#a8713f','#d9b27c']);
 /* one small crossbow in the hand at x, y */
 function xbow(x,y,a,kick=0){const c=Math.cos(a),s=Math.sin(a),[w,hi]=LOOK();x-=c*kick;y-=s*kick;for(const[col,b]of[[O,1],[w,0]]){for(let i=-2;i<8;i++)R(g,col,x+c*i-b,y+s*i-b,2+b*2,2+b*2);for(let u=-5;u<=5;u++){const f=6-u*u*.12;R(g,col,x+c*f-s*u-b,y+s*f+c*u-b,2+b*2,2+b*2)}}
   for(const u of[-5,5])R(g,hi,x+c*3-s*u,y+s*3+c*u,2,2);for(let i=1;i<5;i++)for(const u of[-1,1])R(g,'#f6efe0',x+c*(3-i*.4)-s*u*i,y+s*(3-i*.4)+c*u*i,1,1);R(g,'#e8edf4',x+c*8,y+s*8,2,2)}
@@ -163,6 +166,6 @@ function load(d){S=blank();for(const c in S)if(d?.[c]){S[c].open=!!d[c].open;S[c
 const SKILLS={archer:['windmill','rollLoad','boltStorm','longshot'],mage:['wideOrbit','starShell','conjunction','blink'],healer:['silkStep','goldenThread','lightCage','mendingBreath']};
 function startTrial(){const c=trialOf;Classes.load({id:c,picked:true,locked:Classes.locked});S[c]={open:true,on:true};Skills.swap();Skills.state.slots.splice(0,4,...SKILLS[c]);quiet();banner={s:'TRIAL: NOTHING IS SAVED',t:-2,small:true,col:'#a8e6ff'}}
 drawHUD=function(){base.drawHUD();if(!trialOf||!started||menu||dialog||P.dead||!on())return;HOW[me()].forEach((l,i)=>text(l,6,VH-20+i*9,'#fff8e7',O))};
-return{on,style,unlock,load,reset:()=>load(null),save:()=>JSON.parse(JSON.stringify(S)),startTrial,trialOf,CAST,ART,cannot,fx,icon:icon_,NAME,HOW,SKILLS,get open(){return!!mine()?.open},get bolts(){return bolts},get orbs(){return orbs},get ribbon(){return rib},BOLT,ORBIT,RIB,
+return{on,within,lend(c){lent=c},fetch,style,unlock,load,reset:()=>load(null),save:()=>JSON.parse(JSON.stringify(S)),startTrial,trialOf,CAST,ART,cannot,fx,icon:icon_,NAME,HOW,SKILLS,get open(){return!!mine()?.open},get bolts(){return bolts},get orbs(){return orbs},get ribbon(){return rib},BOLT,ORBIT,RIB,
   get lights(){if(!on())return[];if(me()==='mage')return orbs.list.length?[[P.x,P.y-8,reach()+22]]:[];if(me()==='healer')return[...rib.pts.filter((p,i)=>i%7===0).map(p=>[p.x,p.y,20]),...rib.cages.map(c=>[c.x,c.y,48])];return[]}};
 })();

@@ -13,7 +13,9 @@ const WHO={
   queen:{name:'THE BRIAR SOVEREIGN',title:'RULER OF THE SECOND FLOOR',col:'#ff8ab0',look:true,next:()=>'THE STAIRS TO FLOOR 3 ARE OPEN'},
   warden:{name:'MOSSJAW',title:'WARDEN OF THE PASS',col:'#a5e27a',next:()=>'THE PASS TO THE OLD THRESHOLD IS OPEN'},
   keeper:{name:'VESPER',title:'THE LAST KEEPER',col:'#7fe3f0',look:true,next:()=>'THE STAIRS TO FLOOR 4 ARE OPEN'},
-  undertow:{name:'MORVANE',title:'THE UNDERTOW',col:'#6fe0d0',look:true,next:()=>'FLOOR 4 IS CLEARED'},
+  drum:{name:'BOOMWELL',title:'THE GORGE DRUM',col:'#ffb45e',look:true,next:()=>'THE GORGE IS QUIET'},
+  undertow:{name:'MORVANE',title:'THE UNDERTOW',col:'#6fe0d0',look:true,next:()=>'THE STAIRS TO FLOOR 5 ARE OPEN'},
+  bastion:{name:'OLD BASTION',title:'THE WALL THAT WALKS',col:'#ffd98a',look:true,next:()=>'FLOOR 5 IS CLEARED'},
   silvermane:{name:'SILVERMANE',title:'THE PALE ONE BEYOND THE GATE',col:'#dfe9ff',next:()=>'A NEW ACCESSORY IS IN YOUR BAG'},
   gloamtail:{name:'GLOAMTAIL',title:'BLUE FIRE IN THE WOODS',col:'#8fb8ff',next:()=>'A NEW ACCESSORY IS IN YOUR BAG'}};
 const CARD=2.4,WAIT=1.35;                                   // seconds: the card, and the pause between the last blow and the screen
