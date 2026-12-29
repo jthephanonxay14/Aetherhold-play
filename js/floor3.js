@@ -359,7 +359,7 @@ function mapArt(){const im=mk(W,H);full=im[0];for(let j=0;j<H;j++)for(let i=0;i<
 const known=(i,j)=>!!((S.map[j]||0)&(1<<i));
 function reveal(){if(!MAPC)return;const x=MAPC[1];x.clearRect(0,0,W,H);for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(known(i,j))x.drawImage(full,i*FOGN,j*FOGN,FOGN,FOGN,i*FOGN,j*FOGN,FOGN,FOGN)}
 function explore(){if((wait-=1)>0)return;wait=15;const tx=(P.x-X0)/T,ty=P.y/T;let n=0;for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(!known(i,j)&&Math.hypot((i+.5)*FOGN-tx,(j+.5)*FOGN-ty)<9){S.map[j]=(S.map[j]||0)|1<<i;n++}if(n)reveal()}
-function map(x,y,w,h){if(!G)build();const k=Math.min(w/W,h/H),mw=Math.round(W*k),mh=Math.round(H*k),ox=x+(w-mw)/2,oy=y+(h-mh)/2,big=w>60,n=big?2:1;R(g,'#16211f',x,y,w,h);g.drawImage(MAPC[0],ox,oy,mw,mh);
+function map(x,y,w,h){if(!G)build();const k=Math.min(w/W,h/H),mw=Math.round(W*k),mh=Math.round(H*k),ox=x+(w-mw)/2,oy=y+(h-mh)/2,big=w>60&&!window.Chart?.small,n=big?2:1;R(g,'#16211f',x,y,w,h);g.drawImage(MAPC[0],ox,oy,mw,mh);
   const seen=o=>known((o.x-X0)/T/FOGN|0,o.y/T/FOGN|0),dot=(o,c,n)=>{const a=ox+(o.x-X0)/T*k,b=oy+o.y/T*k;R(g,O,a-n,b-n,n*2+1,n*2+1);R(g,c,a-n+1,b-n+1,n*2-1,n*2-1)};
   if(seen(STAIRS))dot(STAIRS,'#c98af0',n);if(S.boss&&seen(DOOR))dot(DOOR,'#c98af0',n);for(const o of STONES)if(awake(o))dot(o,'#7fe3f0',n);
   if(big){for(const e of f2.state.enemies)if(e.f3&&!e.dead&&(e.elite||e.boss2)&&seen(e))dot(e,'#ff5747',e.boss2?3:2);const t=window.Guide?.mode!=='off'&&window.Guide?.goal();if(t)dot(t,'#a5e27a',3);
@@ -378,6 +378,6 @@ function load(d){S=blank();S.boss=d?.boss===true;S.elites=words(d?.elites,id=>id
   if(inside()){f2.state.enemies=f2.state.enemies.filter(e=>!e.f3);arrive();boars=f2.state.enemies}}
 /* index.html#floor3 (or #labyrinth): a look around from the current save, at level 10 or more. dual.js has switched all saving off */
 function startTrial(){const m=SaveSys.compose().main;setProgress({...m,lv:Math.max(10,m.lv||1),inv:{...m.inv,potion:Math.max(5,inv.potion||0)}});P.hp=P.max;f2.save().floor2BossDefeated=true;S.seen=S.seen.filter(s=>s!=='arrival');wake();if(location.hash==='#labyrinth'){S.boss=true;S.seen=['arrival','warden','door'];Labyrinth.load(null);Labyrinth.enter()}}
-return{inside,startTrial,blocked:blocked_,safe,name:name_,ground,scene,shade,draw,map,bigMap,cam:camAt,arrive,enter,wake,quests,rows,landmarks,load,save:()=>({...S,map:Array.from({length:MH},(_,j)=>S.map[j]||0)}),reset:()=>load(null),
+return{inside,outdoors,startTrial,blocked:blocked_,safe,name:name_,ground,scene,shade,draw,map,bigMap,chart:()=>({W,H,n:FOGN,rows:S.map,nx:MW}),cam:camAt,arrive,enter,wake,quests,rows,landmarks,load,save:()=>({...S,map:Array.from({length:MH},(_,j)=>S.map[j]||0)}),reset:()=>load(null),
   get known(){return S.seen.includes('arrival')},get state(){return S},get fog(){return thick},at,read:(x,y)=>[read(G,x,y),read(C,x,y)],home:HOME,door:DOOR,stones:STONES,lamps:LAMPS,chests:CHESTS,spawns:SPAWNS,elites:ELITES,road:ROAD,places:PLACES,trees:TREES,camp:{...STONES[0],y:STONES[0].y+16}};
 })();

@@ -107,9 +107,8 @@ function draw(){
 const baseTracker=hudTracker;
 hudTracker=function(rows,max){ // rows may carry an id as 4th element: the pinned one moves to the top and gets a marker
   const q=mode==='off'?null:active(quests()),i=q?rows.findIndex(r=>r[3]===q.id):-1;
-  if(i>0)rows=[rows[i],...rows.slice(0,i),...rows.slice(i+1)];
-  baseTracker(rows,max);
-  if(i>=0){R(g,'#b5503c',4,40,2,5);R(g,'#b5503c',6,41,1,3);R(g,'#b5503c',7,42,1,1)}};
+  if(i>=0)rows=[[...rows[i],true],...rows.slice(0,i),...rows.slice(i+1)];
+  baseTracker(rows,max)};
 const base={press,drawMenu};
 press=function(code){
   if(started&&!dialog&&!Object.values(bind).includes(code)){

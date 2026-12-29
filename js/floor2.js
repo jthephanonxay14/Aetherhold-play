@@ -749,14 +749,14 @@ function bossBar(){const b=F.enemies.find(e=>e.boss2&&e.aggro&&!e.dead);if(!b||P
 
 /* ---------- HUD, map, menus ---------- */
 const MARKS_={people:'#ffd45e',stone:'#7fe3f0',foe:'#ff5747',gate:'#c98af0',quest:'#a5e27a'};
-function mapView(x,y,w,h,big){if(inDeep())return window.Depths?.map(x,y,w,h);if(inHigh())return high_()?.map(x,y,w,h);g.drawImage(MAPIMG,x,y,w,h);if(inArena()||roomAt(P.x))return;
+function mapView(x,y,w,h,big){if(inDeep())return window.Depths?.map(x,y,w,h);if(inHigh())return high_()?.map(x,y,w,h);g.drawImage(MAPIMG,x,y,w,h);window.Chart?.cover(2,x,y,w,h);if(inArena()||roomAt(P.x))return;const met=o=>!window.Chart||Chart.known(2,o.x,o.y);
   const dot=(o,c,n)=>{const px=x+(o.x-X0)/MW*w,py=y+o.y/MH*h;R(g,'#2b1a22',px-n,py-n,n*2+1,n*2+1);R(g,c,px-n+1,py-n+1,n*2-1,n*2-1)};
   /* only what helps you decide where to go. Ordinary enemies are left out on purpose */
-  const C=MARKS_,n=big?2:1;for(const o of[FOLK[2],HERMIT,SCHOLAR,...ROOMS.map(r=>r.door)])dot(o,C.people,n);dot(GATE,C.gate,2);dot(DOOR2,C.gate,2);
-  for(const o of STONES)if(o.id==='home'||S.elites.includes(o.id))dot(o,C.stone,n);
-  if(big){for(const e of F.enemies)if(!e.dead&&(e.boss2||e.elite))dot(e,C.foe,e.boss2?3:2);
+  const C=MARKS_,n=big?2:1;for(const o of[FOLK[2],HERMIT,SCHOLAR,...ROOMS.map(r=>r.door)])if(met(o))dot(o,C.people,n);if(met(GATE))dot(GATE,C.gate,2);if(met(DOOR2))dot(DOOR2,C.gate,2);
+  for(const o of STONES)if((o.id==='home'||S.elites.includes(o.id))&&met(o))dot(o,C.stone,n);
+  if(big){for(const e of F.enemies)if(!e.dead&&(e.boss2||e.elite)&&met(e))dot(e,C.foe,e.boss2?3:2);
     const t=window.Guide?.mode!=='off'&&window.Guide?.goal();if(t&&t.x>X0&&t.x<X0+MW)dot(t,C.quest,3);
-    const tag=(o,m)=>{if(m)ctext(m,x+(o.x-X0)/MW*w,y+o.y/MH*h-10,'#ffd45e','#2b1a22')};for(const o of[FOLK[2],HERMIT,SCHOLAR])tag(o,mark(o)||(o===HERMIT?atStep('herbs','hermit')?'?':'':o!==SCHOLAR?'':S.scholar==='none'?'!':atStep('ambush','scholar')||S.scholar==='active'&&S.tablets.length>=3?'?':''));for(const r of ROOMS)tag(r.door,roomFolk(r).map(mark).find(v=>v))}
+    const tag=(o,m)=>{if(m&&met(o))ctext(m,x+(o.x-X0)/MW*w,y+o.y/MH*h-10,'#ffd45e','#2b1a22')};for(const o of[FOLK[2],HERMIT,SCHOLAR])tag(o,mark(o)||(o===HERMIT?atStep('herbs','hermit')?'?':'':o!==SCHOLAR?'':S.scholar==='none'?'!':atStep('ambush','scholar')||S.scholar==='active'&&S.tablets.length>=3?'?':''));for(const r of ROOMS)tag(r.door,roomFolk(r).map(mark).find(v=>v))}
   dot(P,'#fff',big?3:2)}
 function hud2(){
   const lines=[];
@@ -777,11 +777,11 @@ function menu2(){
   if(menu==='f2swap')return window.Camp?.swap();
   if(menu==='map'){g.globalAlpha=.75;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;const h=VH-24,w=Math.round(h*W/H),x=(VW-w)/2|0,y=16;
     panel(x-4,y-4,w+8,h+8);mapView(x,y,w,h,true);ctext('FLOOR 2: OVERGROWN WOODS',VW/2,3,'#ffd45e','#2b1a22');
-    const name=(s,tx,ty)=>ctext(s,x+w*mapX(tx)/W,y+h*mapY(ty)/H,'#fff8e7','#1c2a1c');
+    const name=(s,tx,ty)=>(!window.Chart||Chart.known(2,X0+mapX(tx)*T,mapY(ty)*T))&&ctext(s,x+w*mapX(tx)/W,y+h*mapY(ty)/H,'#fff8e7','#1c2a1c');
     name('NORTH DEEP WOODS',69,3);name('WEST THICKET',15,37.5);name('EAST RUINS',80,37.5);name('MOSSBELL',48,54.6);name('SOUTH CAMP',66,102);
     panel(x+w+6,y+2,68,104);
     [['#fff','YOU'],[MARKS_.quest,'YOUR QUEST'],[MARKS_.people,'PEOPLE'],[MARKS_.stone,'WAYSTONE'],[MARKS_.foe,'STRONG FOE'],[MARKS_.gate,'GATE']].forEach(([c,l],i)=>{const kx=x+w+12,ky=y+8+i*12;R(g,'#2b1a22',kx-1,ky-1,7,7);R(g,c,kx,ky,5,5);text(l,kx+10,ky,'#5a3526',null)});
-    text('! NEW QUEST',x+w+12,y+82,'#b5503c',null);text('? TURN IN',x+w+12,y+94,'#b5503c',null);
+    text('! NEW QUEST',x+w+12,y+80,'#b5503c',null);text('? TURN IN',x+w+12,y+88,'#b5503c',null);text('DARK: NOT SEEN',x+w+12,y+96,'#8a7661',null);
     button(x+w+12,y+h-16,50,13,'CLOSE',()=>openMenu('map'));return}
   if(menu==='f2shop'||menu==='f2apo'){const[x,y]=frameMenu(menu==='f2apo'?"NIM'S REMEDIES":P.x<-70000?Floor5.shop:P.x<-50000?"HESSA'S CRATE":inHigh()?"HESSA'S STALL":"FENN'S SATCHEL",260,172);{const m=menu;button(x+150,y+25,94,12,'SWAP MATERIALS',()=>Camp.openSwap(m))}icon('coin',x+18,y+30);text(coins+' MARKS',x+28,y+28,'#5a3526',null);
     WARE.forEach(([k,c],i)=>{const ry=y+38+i*24;R(g,'#e3c48a',x+10,ry,240,22);icon(k,x+22,ry+12);text(ITEMS[k].name+'  X'+(inv[k]||0),x+38,ry+8,'#2f7f86',null);button(x+188,ry+4,56,14,'BUY '+c,()=>buy2(k,c))});

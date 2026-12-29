@@ -89,7 +89,7 @@ update=function(dt){
   if(cheer>0){cheer-=dt;if(inTown()&&(confT-=dt)<=0){confT=.25;for(let i=0;i<3;i++)parts.push({x:P.x+rand(-VW/2,VW/2),y:cam.y-4,vx:rand(-12,12),vy:rand(30,55),g:4,t:0,life:4,c:CONFETTI[Math.random()*5|0],s:2})}}};
 respawn=function(){S.meal=null;S.left=0;base.respawn()};            // a meal does not survive you
 drawHUD=function(){base.drawHUD();
-  if(!S.meal||!started||menu||dialog&&dialog.scene)return;const s=Math.max(0,Math.ceil(S.left)),t=(s/60|0)+':'+String(s%60).padStart(2,'0'),w=tw(t)+25,x=VW-w-4,y=80;chip(x,y,w,20);icon(S.meal,x+11,y+9);text(t,x+21,y+8,s<20&&(time*3|0)%2?'#c0392b':'#5a3526',null)};
+  if(!S.meal||!started||menu||dialog&&dialog.scene)return;const s=Math.max(0,Math.ceil(S.left)),t=(s/60|0)+':'+String(s%60).padStart(2,'0'),w=tw(t)+25,x=-w,y=0;tiny(VW-3,hudLow,()=>{chip(x,y,w,20);icon(S.meal,x+11,y+9);text(t,x+21,y+8,s<20&&(time*3|0)%2?'#c0392b':'#5a3526',null)})};
 
 function load(d){S=blank();healed=cheer=0;S.party=d?.party===true;if(isMeal(d?.meal)&&d.left>0){S.meal=d.meal;S.left=Math.min(d.left,MEALS[d.meal].time)}}
 return{MEALS,isMeal,bonus,eat,cook,kitchen,draw,scene,line,load,save:()=>({...S,left:Math.round(S.left)}),reset:()=>load(null),stove:STOVE,get state(){return S}};

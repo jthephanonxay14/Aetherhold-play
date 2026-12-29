@@ -461,7 +461,7 @@ function drawLordTells(){
 }
 function drawLordBar(){
   if(!inVault()||P.dead||!started)return;const b=boars.find(o=>o.lord);if(!b||b.dead)return;
-  const{x,w}=hudBoss(tw(CFG.lord.name)<Math.min(170,VW-220)?CFG.lord.name:'CINDERHORN',b.hp/b.max,b.phase===2?'#ff7a3a':'#dc4b3e',b.phase===2?'#ffd45e':'#ff8a7a',b.phase===2?'#c0392b':'#8c3a30');R(g,'#2b1a22',x+w/2,14,1,5)}
+  hudBoss(tw(CFG.lord.name)<Math.min(170,VW-220)?CFG.lord.name:'CINDERHORN',b.hp/b.max,b.phase===2?'#ff7a3a':'#dc4b3e',b.phase===2?'#ffd45e':'#ff8a7a',b.phase===2?'#c0392b':'#8c3a30').mark(.5)}
 
 function updateClearing(){const now=inClearing();if(now===wasIn)return;wasIn=now;shots=[];
   if(now&&!banner)banner={s:'GRIMTUSK\'S HOLLOW',t:0,small:true,col:'#ff9b7a'}}
@@ -588,7 +588,7 @@ function drawBossTells(){
 }
 function drawBossBar(){
   if(!inClearing()||P.dead||!started)return;const b=boars.find(o=>o.boss),name=CFG.boss.name;
-  if(b.dead){ctext(name+' RETURNS IN '+Math.ceil(Math.max(0,b.rt))+'S',VW/2,7,'#ffb0a0');ctext('TIMES DEFEATED: '+gk,VW/2,15,'#fff8e7');return}
+  if(b.dead){tiny(Math.round(VW/2),3,()=>{ctext(name+' RETURNS IN '+Math.ceil(Math.max(0,b.rt))+'S',0,3,'#ffb0a0');ctext('TIMES DEFEATED: '+gk,0,11,'#fff8e7')});return}
   hudBoss(name+(b.hp<b.max/2?'  - ENRAGED':''),b.hp/b.max,'#dc4b3e','#ff8a7a','#8c3a30')}
 function drawBoar(b){
   if(b.lord)return drawLord(b);

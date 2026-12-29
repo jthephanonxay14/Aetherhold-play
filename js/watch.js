@@ -134,7 +134,7 @@ update=function(dt){
 interact=function(){if(!onF1()||dialog||P.dead||warp||menu)return base.interact();const s=spot();if(s){P.state='idle';s.fn();return}base.interact()};
 mapDots=function(ox,oy,s,big){
   if(onF1()){const k=s/T,at=(o,c,n)=>{const x=ox+(o.x-OUT.x0)*k,y=oy+(o.y+EXT)*k;R(g,O,x-n,y-n*2,n*2+1,n*3);R(g,c,x-n+1,y-n*2+1,n*2-1,n*3-2)};
-    for(let i=0;i<3;i++)at(TOWERS[i],S.lit.includes(i)?'#ff9b3a':'#b9b4bf',big?3:2);if(S.found)at(HIDE,'#7fe3f0',big?3:2)}
+    for(let i=0;i<3;i++)if(big||Chart.known(1,TOWERS[i].x,TOWERS[i].y))at(TOWERS[i],S.lit.includes(i)?'#ff9b3a':'#b9b4bf',big?3:2);if(S.found)at(HIDE,'#7fe3f0',big?3:2)}
   base.mapDots(ox,oy,s,big)};
 drawHUD=function(){base.drawHUD();if(!onF1()||menu||dialog)return;
   if(R_.t>=0&&near(TOWERS[R_.t],420)){const w=120,x=VW/2-w/2|0,out=!near(TOWERS[R_.t],RING);R(g,O,x-1,30,w+2,7);R(g,'#5a3526',x,31,w,5);R(g,'#ff9b3a',x,31,Math.round(w*clamp(R_.m/HOLD,0,1)),5);R(g,'#ffd45e',x,31,Math.round(w*clamp(R_.m/HOLD,0,1)),1);
@@ -173,8 +173,11 @@ const[BG,bx]=mk(W*T,H*T);
   R(bx,'#6b3a3a',29*T,50*T,18*T,24);R(bx,'#8a4a32',29*T,50*T,18*T,2);R(bx,'#8a4a32',29*T,50*T+22,18*T,2)})();
 const TORCH=[[33,3],[43,3],[27,15],[49,15],[33,15],[43,15],[6,14],[16,14],[60,14],[70,14],[26,30],[33,30],[43,30],[50,30],[32,46],[42,46],[49,46]].map(([a,b])=>[px(a),py(b)-8]);
 const[MINI_,mx]=mk(W,H);for(let j=0;j<H;j++)for(let i=0;i<W;i++)R(mx,floor(i,j)?'#8a829c':'#1c1626',i,j,1,1);
-function mini(x,y){const w=48,h=57*1.5,a=clamp((P.x-X0)/T-w/2,0,W-w),b=clamp((P.y-Y0)/T-28,-4,H-45);g.save();g.beginPath();g.rect(x,y,32,57);g.clip();R(g,'#1c1626',x,y,32,57);g.drawImage(MINI_,x-a*2/3,y-b*2/3,W*2/3,H*2/3);
-  const dot=(o,c)=>{R(g,O,x+((o.x-X0)/T-a)*2/3-2,y+((o.y-Y0)/T-b)*2/3-2,4,4);R(g,c,x+((o.x-X0)/T-a)*2/3-1,y+((o.y-Y0)/T-b)*2/3-1,2,2)};dot(FIRE,'#ff9b3a');for(const p of folk())if(keepAt(p))dot(p,p===P?'#fff':'#7fe8dc');g.restore()}
+/* the map only shows what you have walked past since you came down */
+const[PAST,past_]=mk(W,H);let fireSeen=false;
+function mini(x,y,n){const u=Math.floor((P.x-X0)/T)-9,v=Math.floor((P.y-Y0)/T)-7;past_.save();past_.beginPath();past_.rect(u,v,19,15);past_.clip();past_.drawImage(MINI_,0,0);past_.restore();if(near(FIRE,130))fireSeen=true;
+  const s=Math.min(n/W,n/H),X=x+(n-W*s)/2,Y=y+(n-H*s)/2;g.save();g.beginPath();g.rect(x,y,n,n);g.clip();R(g,'#1c1626',x,y,n,n);g.drawImage(PAST,X,Y,W*s,H*s);
+  const dot=(o,c)=>{const a=X+(o.x-X0)/T*s,b=Y+(o.y-Y0)/T*s;R(g,O,a-2,b-2,5,5);R(g,c,a-1,b-1,3,3)};if(fireSeen)dot(FIRE,'#ff9b3a');for(const p of folk())if(keepAt(p))dot(p,p===P?'#fff':'#7fe8dc');g.restore()}
 /* the floor of the dungeon, under everything */
 function ground(cx,cy){R(g,'#140f1c',cx,cy,VW,VH);g.drawImage(BG,X0,Y0);
   for(const[x,y]of TORCH)if(Math.abs(x-cx-VW/2)<VW/2+20&&Math.abs(y-cy-VH/2)<VH/2+20)drawTorch(x,y-8);

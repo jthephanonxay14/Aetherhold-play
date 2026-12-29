@@ -21,7 +21,7 @@ if(!/^#together(=[A-Za-z]{4})?$/.test(location.hash)){
     document.body.appendChild(row);const t=setInterval(()=>{if(started){row.remove();clearInterval(t)}},100)}
   return{on:false,open,get asking(){return asking&&!started}}}
 /* TUNING. SHARE: how close you must be to a kill to get your own loot and XP. FULL: players in one game */
-const SHARE=340,SEND=1/20,O='#2b1a22',TEAL='#7fe8dc',VERSION=8,FULL=4;
+const SHARE=340,SEND=1/20,O='#2b1a22',TEAL='#7fe8dc',VERSION=9,FULL=4;
 /* what a hit may change on a foe, and what else the friends need to see of it */
 const FIELDS=['steel','grit','calm','go'],SEE=['casting','phase','grp','dur','pounce','anim','ang'];
 const COL={swordsman:'#dfe6f2',archer:'#a5e27a',mage:'#c9a0ff',healer:'#ffd45e'},TINT=['#7fe8dc','#ffb45e','#c9a0ff','#a5e27a'];      // one color per player
@@ -37,7 +37,7 @@ const write=(l,o)=>{if(l.ch?.readyState==='open')try{l.ch.send(typeof o==='strin
 const send=o=>{const s=JSON.stringify(o);for(const l of links)if(open_line(l))write(l,s)};
 const sendTo=(id,o)=>{if(role==='host'){const l=links.find(l=>l.id===id);if(l&&open_line(l))write(l,o)}else send({...o,to:id})};
 const byId=id=>boars.find(b=>b.tid===id),shared=b=>b.tid!==undefined;
-const here=m=>!m.away&&m.place===place,near=()=>[...mates.values()].filter(here),who=id=>id===me?P:mates.get(id),everyone=()=>[P,...near()],nameOf=m=>mates.size>1?'PLAYER '+(m.id+1):'FRIEND',tint=id=>TINT[id]||TEAL;
+const here=m=>!m.away&&m.place===place,near=()=>[...mates.values()].filter(here),who=id=>id===me?P:mates.get(id),everyone=()=>[P,...near()],nameOf=m=>m.name||(mates.size>1?'PLAYER '+(m.id+1):'FRIEND'),tint=id=>TINT[id]||TEAL;
 const base={update,updateBoar,hurtBoar,hurtPlayer,spawnWorld,respawn,drawHUD,useVault,gain};
 /* party.js adds to these: what to do with a message, and what goes along with the position */
 const on={},extra=[];
@@ -150,15 +150,15 @@ function foes(all){const pl=everyone();return boars.filter(b=>shared(b)&&!(b.pro
 const pics=()=>{const now=Look.art(),o={};for(const d in now)o[d]=[0,1,3].map(i=>now[d][i].toDataURL());return o};
 function beat(){
   const now=Look.art(),all=++seq%10===0;
-  const m={k:'me',q:seq,pl:place,x:r1(P.x),y:r1(P.y),dir:P.dir,s:P.state,t:r2(P.t),a:r2(P.aim),n:P.step,an:r1(P.anim||0),hp:Math.round(P.hp),max:P.max,dead:P.dead?1:0,inv:r2(P.inv),lv:P.lv,c:Classes.id,busy:menu||dialog?1:0};
+  const m={k:'me',nm:Creator.name,q:seq,pl:place,x:r1(P.x),y:r1(P.y),dir:P.dir,s:P.state,t:r2(P.t),a:r2(P.aim),n:P.step,an:r1(P.anim||0),hp:Math.round(P.hp),max:P.max,dead:P.dead?1:0,inv:r2(P.inv),lv:P.lv,c:Classes.id,busy:menu||dialog?1:0};
   for(const f of extra)f(m);if(host()){m.foes=foes(all);m.all=all?1:0}const s=JSON.stringify(m);
   for(const l of links){if(!open_line(l))continue;const line=l.fast?.readyState==='open'?l.fast:l.ch;
     if(l.art!==now){l.art=now;write(l,{k:'art',o:pics()})}
     if(line.bufferedAmount<24000)try{line.send(s)}catch(e){}}}      // a slow connection: skip one instead of piling them up, or everything arrives late and in one burst
 function meet(m,id){
   let a=mates.get(id);
-  if(!a){a={...newPlayer(),id,seen:0,x:fin(m.x),y:fin(m.y)};mates.set(id,a);say(mates.size>1?'PLAYER '+(id+1)+' IS HERE':'YOUR FRIEND IS HERE',tint(id));sfx.up();api.joined?.(a)}
-  if(m.q<=a.seen)return false;a.seen=fin(m.q);a.heard=performance.now();a.away=false;
+  if(!a){a={...newPlayer(),id,seen:0,x:fin(m.x),y:fin(m.y),name:Creator.clean(m.nm)};mates.set(id,a);say(a.name?a.name+' IS HERE':mates.size>1?'PLAYER '+(id+1)+' IS HERE':'YOUR FRIEND IS HERE',tint(id));sfx.up();api.joined?.(a)}
+  if(m.q<=a.seen)return false;a.name=Creator.clean(m.nm);a.seen=fin(m.q);a.heard=performance.now();a.away=false;
   a.tx=fin(m.x);a.ty=fin(m.y);const pl=m.pl==='deep'?'deep':'town';if(a.place!==pl||Math.hypot(a.tx-a.x,a.ty-a.y)>70){a.place=pl;a.x=a.tx;a.y=a.ty}
   if(['up','down','left','right'].includes(m.dir))a.dir=m.dir;
   if(a.state!==m.s||a.step!==m.n||m.t<a.t)a.t=fin(m.t);
@@ -254,7 +254,10 @@ const scene_=Home.scene,deep_=Depths.scene;
 Home.scene=function(list,seen){scene_(list,seen);people(list,seen)};
 Depths.scene=function(list){deep_(list);people(list,(x,y)=>x>cam.x-90&&x<cam.x+VW+90&&y>cam.y-90&&y<cam.y+VH+90)};
 /* an arrow at the edge of the screen for something out of view */
-function edge(x,y,col,s){[x,y]=Camera.toScreen(x,y);if(x>0&&x<VW&&y>0&&y<VH)return;const X=clamp(x,16,VW-16),Y=clamp(y,16,VH-46);disc(g,O,X,Y,5);disc(g,col,X,Y,4);ctext(s,clamp(X,22,VW-22),Y+8,col)}
+function edge(x,y,col,s){[x,y]=Camera.toScreen(x,y);if(x>0&&x<VW&&y>0&&y<VH)return;const f=hudScale(),e=tw(s)*f/2+4;let X=clamp(x,10,VW-10),Y=clamp(y,10,VH-40);
+  /* not over the party list or the map: slide along the edge, out of the corner */
+  const[a,b]=hudLeft,[c,d]=hudRight;if(X<a+e&&Y<b+8){if(x<10)Y=b+8;else X=a+e+4}else if(X>VW-c-e&&Y<d+8){if(x>VW-10)Y=d+8;else X=VW-c-e-4}
+  X=Math.round(X);tiny(X,Math.round(Y),()=>{disc(g,O,0,0,5);disc(g,col,0,0,4);ctext(s,(clamp(X,e,VW-e)-X)/f,8,col)})}
 drawHUD=function(){base.drawHUD();if(!started||menu||dialog)return;
   const lost=links.find(l=>l.away),s=lost&&Math.max(0,Math.ceil((lost.until-performance.now())/1000));
   if(lost)ctext(role==='host'?(links.length>1?'A FRIEND':'YOUR FRIEND')+' LOST THE CONNECTION. WAITING... '+s:'CONNECTION LOST. GETTING BACK... '+s,VW/2,VH-78,'#ffd45e');
@@ -324,7 +327,7 @@ function hang(){for(const l of links){if(l.ok)write(l,{k:'bye'});shut(l)}links=[
 /* a friend: the host is gone for good */
 function left(s,more){if(place==='deep')api.travel?.('town');stop();say(s,'#ffb0a0');menu_();if(more)note2(more)}
 /* the host: a friend is gone for good. The game goes on, and the code stays open */
-function forget(l){const a=mates.get(l.id);toss(l);if(a){mates.delete(l.id);say((mates.size?'PLAYER '+(l.id+1):'YOUR FRIEND')+' LEFT','#ffb0a0');send({k:'gone',i:l.id})}}
+function forget(l){const a=mates.get(l.id);toss(l);if(a){mates.delete(l.id);say((a.name||(mates.size?'PLAYER '+(l.id+1):'YOUR FRIEND'))+' LEFT','#ffb0a0');send({k:'gone',i:l.id})}}
 /* a line broke, for example because somebody's wifi was gone for a moment. Nobody is sent away: the game goes on, and they meet again under the same code */
 function dropped(l){if(!l.away){l.away=true;l.until=performance.now()+PATIENCE*1000;l.redo=performance.now()+4000;if(role==='guest')hits.clear()}shut(l);const a=mates.get(l.id);if(a)a.away=true;if(role==='guest')again()}
 function again(wait=0){clearTimeout(retry);retry=setTimeout(()=>{retry=0;if(role==='host'?playing:links[0]?.away)(role==='host'?open_:call)(room)},wait)}
@@ -354,7 +357,8 @@ function call(code){let answered=false;const l=links[0]||newLink();
 /* the save is loaded as always; only the place is another one, whatever floor you were on. Your spawn point stays what it was */
 function start(){if(floor2.state.on)floor2.leave();P.x=START.x;P.y=START.y;spawnWorld();snapCam();build()}
 /* down, felled, joined, news, pump, step, scene, hud and travel are filled in by party.js */
-const api={on:true,start,solo,act,mark(){stepped=true},count:z=>everyone().filter(p=>!p.dead&&Attacks.within(z,p)).length,who,say,send,sendTo,strike,near,everyone,mates,extra,handle:(k,f)=>on[k]=f,nameOf,tint,edge,master,friend,pictures,closed,
+const api={on:true,start,solo,act,mark(){stepped=true},count:z=>everyone().filter(p=>!p.dead&&Attacks.within(z,p)).length,who,say,send,sendTo,strike,near,everyone,mates,extra,handle:(k,f)=>on[k]=f,nameOf,
+  members:()=>playing?[...mates.values()].map(m=>({name:nameOf(m),hp:Math.round(m.hp),max:m.max,col:tint(m.id),away:m.away,dead:m.dead,down:m.dead&&m.down>0?Math.ceil(m.down):0})):[],tint,edge,master,friend,pictures,closed,
   get asking(){return!started},hostGame,join,hang,get code(){return box?.dataset.code},get says(){return box?.innerText},get linked(){return linked()},get role(){return role},get me(){return me},get mate(){return mates.values().next().value||null},get flying(){return flying},get links(){return links},
   get place(){return place},set place(v){place=v},get deep(){return place==='deep'},get extra_(){return near().length},get invite(){return role==='host'&&playing?'CODE FOR FRIENDS: '+room+' ('+(mates.size+1)+' OF '+FULL+')':''},down:null};
 Object.defineProperty(api,'art',{get:()=>pictures.get(api.mate?.id)});

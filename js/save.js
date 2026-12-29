@@ -25,7 +25,7 @@ function compose(){
     inventory:{...inv},
     equipped:{weapon:main.weapon||'starter',armor,wear:Equip.wornAll(),floor2Edge:S.gear.edge>0,floor2Coat:S.gear.coat>0},
     owned:{ironleaf:sword,fang:!!inv.fang,vest:!!inv.vest,sigil:!!inv.sigil,edge:S.gear.edge,coat:S.gear.coat},
-    appearance:{...appearance,armorVisual:armor,look:Creator.save()},
+    appearance:{...appearance,armorVisual:armor,look:Creator.save()},name:Creator.saveName(),chart:Chart.save(),
     cls:Classes.save(),dual:Dual.save(),styles:Styles.save(),skills:Skills.save(),guide:Guide.save(),hints:Hints.save(),side:Side.save(),depths:Depths.save(),wilds:Wilds.save(),hearth:Hearth.save(),first:First.save(),watch:Watch.save(),floor3:{...Floor3.save(),labyrinth:Labyrinth.save()},floor4:Floor4.save(),floor5:Floor5.save(),errands:Errands.save(),gorge:Gorge.save(),dusk:Dusk.save(),hollows:Hollows.save(),returns:Returns.save(),triumph:Triumph.save(),home:Home.save(),
     loadout:{...Equip.loadout},settings:{zoom:+Camera.pref.toFixed(3),volume},
     location:{floor:floorNow(),zone:where.zone,interior:where.interior,x:Math.round(P.x),y:Math.round(P.y)},
@@ -59,7 +59,7 @@ function restore(){
   spawn=d.spawn||null;if(spawn&&spawn.floor===1&&spawn.x<1500&&!/STONE/.test(spawn.name))spawn.name=TOWN_NAME.toUpperCase();   // the town was renamed: refresh the name in older saves
   appearance={tint:d.appearance?.tint||'default'};
   Equip.load(d.loadout);if(d.settings?.zoom)Camera.set(d.settings.zoom);if(d.settings?.volume>=0)volume=Math.min(1,+d.settings.volume);
-  restoreInput(d.main);setProgress(d.main);f2.load(d.floor2);spawnWorld();snapCam();Classes.load(d.cls);Dual.load(d.dual);Styles.load(d.styles);Skills.load(d.skills);Guide.load(d.guide);Hints.load(d.hints);Side.load(d.side);Depths.load(d.depths);Wilds.load(d.wilds);Hearth.load(d.hearth);First.load(d.first);Watch.load(d.watch);Floor3.load(d.floor3);Labyrinth.load(d.floor3?.labyrinth);Floor4.load(d.floor4);Floor5.load(d.floor5);Errands.load(d.errands);Gorge.load(d.gorge);Dusk.load(d.dusk);Hollows.load(d.hollows);Returns.load(d.returns);Triumph.load(d.triumph);Home.load(d.home);Creator.load(d.appearance?.look);
+  restoreInput(d.main);setProgress(d.main);f2.load(d.floor2);spawnWorld();snapCam();Classes.load(d.cls);Dual.load(d.dual);Styles.load(d.styles);Skills.load(d.skills);Guide.load(d.guide);Hints.load(d.hints);Side.load(d.side);Depths.load(d.depths);Wilds.load(d.wilds);Hearth.load(d.hearth);First.load(d.first);Watch.load(d.watch);Floor3.load(d.floor3);Labyrinth.load(d.floor3?.labyrinth);Floor4.load(d.floor4);Floor5.load(d.floor5);Errands.load(d.errands);Gorge.load(d.gorge);Dusk.load(d.dusk);Hollows.load(d.hollows);Returns.load(d.returns);Triumph.load(d.triumph);Home.load(d.home);Creator.load(d.appearance?.look,d.name);Chart.load(d.chart,d);
   const at=RELOAD_AT_SPAWN?spawn:null,loc=d.location;
   if(at)goSpawn(at);else if(!RELOAD_AT_SPAWN&&loc)goSpawn(loc);
   if(d.player?.hp>0)P.hp=Math.min(d.player.hp,P.max);
@@ -77,7 +77,7 @@ respawn=function(){
   if(at)banner={s:'WOKE AT '+at.name,t:0,small:true,col:'#a5e27a'};
 };
 wipe=function(){
-  busy=true;spawn=null;appearance={tint:'default'};Equip.reset();Guide.reset();Hints.reset();Side.reset();Depths.reset();Wilds.reset();Hearth.reset();First.reset();Watch.reset();Floor3.reset();Labyrinth.reset();Floor4.reset();Floor5.reset();Errands.reset();Gorge.reset();Dusk.reset();Hollows.reset();Returns.reset();Triumph.reset();Home.reset();Dual.reset();Styles.reset();Creator.reset();base.wipe();busy=false;
+  busy=true;spawn=null;appearance={tint:'default'};Equip.reset();Guide.reset();Hints.reset();Side.reset();Depths.reset();Wilds.reset();Hearth.reset();First.reset();Watch.reset();Floor3.reset();Labyrinth.reset();Floor4.reset();Floor5.reset();Errands.reset();Gorge.reset();Dusk.reset();Hollows.reset();Returns.reset();Triumph.reset();Home.reset();Dual.reset();Styles.reset();Creator.reset();Chart.reset();base.wipe();busy=false;
   try{localStorage.removeItem(KEY)}catch(e){}persist();
 };
 
@@ -90,7 +90,7 @@ press=function(code){
   }
   base.press(code);
 };
-const BTN=()=>({x:VW-27,y:VH-12,w:24,h:10});
+const BTN=()=>{const f=hudScale();return{x:VW-3-24*f,y:VH-2-10*f,w:24*f,h:10*f}};
 addEventListener('mousedown',e=>{                          // capture phase: the SAVE button must not swing the sword
   if(e.button!==0||menu||!started||e.target!==cv)return;
   const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*VW,y=(e.clientY-r.top)/r.height*VH,b=BTN();
@@ -101,7 +101,7 @@ addEventListener('mousedown',e=>{                          // capture phase: the
 drawMenu=function(){
   if(menu!=='pause'){confirmNew=false;return base.drawMenu()}
   buttons=[];const[x,y]=frameMenu('PAUSED',220,174);
-  button(x+30,y+30,78,14,'RESUME',()=>openMenu('pause'));button(x+112,y+30,78,14,'CHANGE LOOK',()=>openMenu('look'));
+  button(x+30,y+30,78,14,'RESUME',()=>openMenu('pause'));button(x+112,y+30,78,14,'NAME AND LOOK',()=>openMenu('look'));
   button(x+30,y+48,78,14,'SAVE GAME [G]',manualSave);button(x+112,y+48,78,14,'CHANGE KEYS',()=>openMenu('settings'));
   button(x+30,y+66,160,14,confirmNew?'CLICK AGAIN TO ERASE':'RESET / NEW GAME',()=>{if(Together.on){toastShow('ONLY WHEN YOU PLAY SOLO');return}if(!confirmNew){confirmNew=true;return}confirmNew=false;wipe();openMenu('pause');toastShow('NEW GAME')},confirmNew);
   button(x+30,y+84,160,14,Together.on?'PLAY SOLO':'PLAY WITH FRIENDS',()=>Together.on?Together.solo():Together.open());
@@ -111,7 +111,7 @@ drawMenu=function(){
 };
 drawHUD=function(){
   base.drawHUD();
-  if(started&&!menu&&!dialog){const b=BTN();R(g,'#2b1a22',b.x,b.y,b.w,b.h);R(g,'#e3c48a',b.x+1,b.y+1,b.w-2,b.h-2);ctext('SAVE',b.x+b.w/2,b.y+3,'#5a3526',null)}
+  if(started&&!menu&&!dialog)tiny(VW-3,VH-2,()=>{R(g,'#2b1a22',-24,-10,24,10);R(g,'#e3c48a',-23,-9,22,8);ctext('SAVE',-12,-7,'#5a3526',null)});
   if(P.dead&&!Together.down&&wakeAt()&&!onF2()){R(g,'#140c14',VW/2-110,VH/2+6,220,10);ctext('PRESS '+K('reset')+' TO WAKE AT '+spawn.name,VW/2,VH/2+8,'#fff8e7')}
 };
 render=function(){

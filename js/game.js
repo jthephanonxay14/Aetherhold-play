@@ -169,13 +169,12 @@ function slot(x,y,key,label,cd,max){
   ctext(key,x+13,y+28,'#fff8e7','#2b1a22');
 }
 function bar(x,y,w,h,v,c,hi){R(g,'#2b1a22',x-1,y-1,w+2,h+2);R(g,'#6b5040',x,y,w,h);R(g,c,x,y,Math.ceil(w*v),h);R(g,hi,x,y,Math.ceil(w*v),1)}
-/* the small map shows 48 x 85 tiles around the player, so it is as easy to read as when the floor was that small */
-const mapSpot=()=>P.x>2900?{x:668,y:816}:inRoom()?TOWERS[3]:P;       // indoors: the door you came in by
-function miniMap(x,y){if(inKeep()&&window.Watch)return Watch.mini(x,y);const p=mapSpot(),s=2/3,w=48,h=85.5,a=Math.round(clamp((p.x-OUT.x0)/T-w/2,0,MCOLS-w)*2)/2,b=Math.round(clamp(p.y/T+EXTR-h/2,0,MROWS-h)*2)/2;
-  g.save();g.beginPath();g.rect(x,y,32,57);g.clip();g.drawImage(MINI,a,b,w,h,x,y,32,57);mapDots(x-a*s,y-b*s,s,false);g.restore()}
+/* where you are on the map of the floor. The small map itself is in chart.js */
+const mapSpot=()=>P.x>2900?{x:668,y:816}:inRoom()?window.Watch?.state.found?TOWERS[3]:{x:-1e5,y:0}:P;       // indoors: the door you came in by
+
 function mapDots(ox,oy,s,big){ox-=OUT.x0/T*s;oy+=EXTR*s;const f=s/T,dot=(x,y,c,n)=>{R(g,'#2b1a22',ox+x*f-n,oy+y*f-n,n*2+1,n*2+1);R(g,c,ox+x*f-n+1,oy+y*f-n+1,n*2-1,n*2-1)};
   for(const n of NPCS)dot(n.x,n.y,n.color,big?2:1);
-  if(big)for(const b of boars)if(b.lord||b.prop||b.keep||b.quiet&&b.dead)continue;else if(!b.dead)dot(b.x,b.y,b.boss?'#ff9b7a':b.spit?'#c58bff':'#ff5747',(big?2:1)+(b.boss?1:0));else if(big)ctext(Math.ceil(Math.max(0,b.rt))+'S',ox+b.hx*f,oy+b.hy*f-2,'#fff');
+  if(big)for(const b of boars)if(b.lord||b.prop||b.keep||b.quiet&&b.dead||window.Chart&&!Chart.known(1,b.hx??b.x,b.hy??b.y))continue;else if(!b.dead)dot(b.x,b.y,b.boss?'#ff9b7a':b.spit?'#c58bff':'#ff5747',(big?2:1)+(b.boss?1:0));else if(big)ctext(Math.ceil(Math.max(0,b.rt))+'S',ox+b.hx*f,oy+b.hy*f-2,'#fff');
   if(!big||(time*3|0)%3)dot(mapSpot().x,mapSpot().y,'#fff',big?3:2)}
 function button(x,y,w,h,label,fn,on){const over=mouse.x>=x&&mouse.x<x+w&&mouse.y>=y&&mouse.y<y+h;
   R(g,'#2b1a22',x,y,w,h);R(g,on?'#ffd45e':over?'#fff3d6':'#e3c48a',x+1,y+1,w-2,h-2);ctext(label,x+w/2,y+(h-5>>1),'#5a3526',null);buttons.push({x,y,w,h,fn})}
@@ -214,10 +213,10 @@ function drawMenu(){
       .forEach(([a,b],i)=>{const ry=y+40+i*23,lock=i===4&&P.lv<CFG.sweep.level;R(g,lock?'#cbb48a':'#e3c48a',x+10,ry,270,20);text(a,x+15,ry+3,lock?'#8a7661':'#2f7f86',null);text(b,x+15,ry+12,'#5a3526',null)})}
   if(menu==='map'){g.globalAlpha=.75;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;
     const s=Math.min(4,(VH-24)/MROWS),w=Math.round(MCOLS*s),h=Math.round(MROWS*s),x=(VW-w)/2|0,y=(VH-h)/2+5|0;
-    panel(x-4,y-4,w+8,h+8);g.drawImage(BIGMAP,x,y,w,h);mapDots(x,y,s,true);
+    panel(x-4,y-4,w+8,h+8);g.drawImage(BIGMAP,x,y,w,h);window.Chart?.cover(1,x,y,w,h);mapDots(x,y,s,true);
     ctext(WILD_NAME,VW/2,y+h*.36,'#fff');ctext(TOWN_NAME,VW/2,y+h*.96,'#fff');ctext('WORLD MAP',VW/2,3,'#ffd45e','#2b1a22');
     [['#fff','YOU'],['#ff5747','BOAR'],['#6fd6e8','WARDEN'],['#ffd45e','SMITH'],['#f2a7b8','BAKER']].forEach(([c,l],i)=>{R(g,c,x+w+12,y+10+i*11,5,5);text(l,x+w+21,y+10+i*11)});
-    button(x+w+12,y+h-16,50,13,'CLOSE',()=>openMenu('map'))}
+    text('DARK: NOT SEEN',x+w+12,y+68,'#c3beba');button(x+w+12,y+h-16,50,13,'CLOSE',()=>openMenu('map'))}
   if(menu==='settings'){const[x,y]=frameMenu('SETTINGS',368,216);window.Camera?.slider(x+10,y+199,186);window.Camera?.sound(x+206,y+199,152);
     ACTIONS.forEach(([a,label],i)=>{const col=i<10?0:1,row=i%10,rx=x+10+col*178,ry=y+25+row*14;
       text(label,rx,ry+4,'#5a3526',null);button(rx+96,ry,70,13,capture===a?'PRESS...':K(a),()=>{capture=a;note='PRESS A KEY OR MOUSE BUTTON. ESC CANCELS.'},capture===a)});
@@ -236,7 +235,7 @@ function drawHUD(){
   if(!window.floor2?.state.on)rows.push(...window.First?.rows()||[]);
   hudTracker(rows);
   const zn=zone==='town'?TOWN_NAME:zone==='vault'?'Cinder Vault':zone==='keep'?'The Underwatch':WILD_NAME,zs=zone==='town'?'SAFE ZONE':zone==='vault'?'FLOOR BOSS':'DANGER';
-  if(!window.floor2?.state.on)hudMap(zn,zone==='town'?'#a5e27a':'#ff8a7a',miniMap);
+  if(!window.floor2?.state.on)hudMap(zn,zone==='town'?'#a5e27a':'#ff8a7a');
   if(!dialog)window.Skills?.hotbar();
   if(zoneT>0&&started&&!menu&&!banner){g.globalAlpha=clamp(Math.min(zoneT,2.5-zoneT)*3,0,1);ctext(zn,VW/2,62,'#fff8e7','#2b1a22',2);ctext(zs,VW/2,76,zone==='town'?'#a5e27a':'#ff8a7a');g.globalAlpha=1}
   if(banner){const y=banner.small?54:64;g.globalAlpha=clamp((1.3-banner.t)*3,0,1);ctext(banner.s,VW/2,y,banner.col||(banner.small?'#a8e6ff':'#ffd45e'),'#2b1a22',banner.small?2:3);if(!banner.small&&banner.s==='LEVEL UP'){ctext('MAX HP +10   ATTACK +8%',VW/2,y+20);if(banner.unlock)ctext('NEW SKILL: HARVEST CRESCENT ['+K('skill2')+']',VW/2,y+30,'#ffd45e')}g.globalAlpha=1}

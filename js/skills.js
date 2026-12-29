@@ -264,7 +264,7 @@ function body(b,fn){
 /* the same badges under a boss's HP bar, with their names */
 const hudBoss_=hudBoss;
 hudBoss=function(...a){const r=hudBoss_(...a),b=boars.find(b=>(b.boss||b.lord||b.boss2)&&!b.dead&&b.fx);if(!b)return r;
-  const l=Object.keys(b.fx);let x=Math.round(VW/2-l.reduce((n,k)=>n+tw(STATUS[k].name)+16,-4)/2);for(const k of l){badge(k,b.fx[k],x,23);text(STATUS[k].name,x+11,26,STATUS[k].col,O);x+=tw(STATUS[k].name)+16}return r};
+  tiny(Math.round(VW/2),r.low,()=>{const l=Object.keys(b.fx);let x=-Math.round(l.reduce((n,k)=>n+tw(STATUS[k].name)+16,-4)/2);for(const k of l){badge(k,b.fx[k],x,0);text(STATUS[k].name,x+11,3,STATUS[k].col,O);x+=tw(STATUS[k].name)+16}});return r};
 function draw(){
   window.Classes?.fx();window.Mastery?.fx();window.Dual?.fx();window.Styles?.fx();window.Grit?.draw();window.Feel?.draw();
   for(const b of boars)if(b.fx&&!b.dead)status(b);
