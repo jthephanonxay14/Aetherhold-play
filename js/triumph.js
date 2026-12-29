@@ -37,14 +37,14 @@ function gained(a){const out=[],b=snap();
 function meet(b,id){
   const W=WHO[id],first=!S.met.includes(id)&&!(id==='grimtusk'&&gk>0);if(!S.met.includes(id)){S.met.push(id);save()}
   const show=()=>{card={id,t:0};banner=null;zoneT=0;beep(98,.9,'sawtooth',.06,-20);beep(196,.7,'triangle',.05,-30)};
-  if(!first||!W.look)return show();
-  const home=[cam.x+VW/2,cam.y+VH/2],y=b.y-14,to=on1()?[clamp(b.x,VW/2,Math.max(VW/2,WW-VW/2)),clamp(y,-EXT+VH/2,WH-VH/2)]:[b.x,y];
+  if(!first||!W.look||window.Together?.linked)return show();                 // a scene would freeze one player while the boss hits the others
+  const home=[cam.x+VW/2,cam.y+VH/2],y=b.y-14,to=on1()?lookF1(b.x,y):[b.x,y];
   P.state='idle';Attacks.cancel(b);
   Scenes.play([{pan:to,t:.7},{run(){show();shake=9;dust(b.x,b.y,24,'#c9a27a');sparks(b.x,b.y-18,30,[W.col,'#fff'],140)}},{wait:1.7},{pan:home,t:.6}],()=>{b.t=Math.max(b.t||0,1);card=null})}
 const on1=()=>!f2.state.on;
 function watch(dt){
   if(fight){const{b}=fight;
-    if(b.dead){const id=fight.id,time_=fight.t,old=S.best[id];if(!old||time_<old)S.best[id]=Math.round(time_*10)/10;win={id,t:0,time:time_,old,got:gained(fight.snap)};fight=null;save()}
+    if(b.dead){const id=fight.id,time_=fight.t,old=S.best[id];if((!old||time_<old)&&!window.Together?.linked)S.best[id]=Math.round(time_*10)/10;win={id,t:0,time:time_,old,got:gained(fight.snap)};fight=null;save()}
     else if(engaged(b)&&boars.includes(b)){fight.off=0;if(quiet())fight.t+=dt;fight.snap=snap()}
     else if((fight.off+=dt)>3||P.dead||!boars.includes(b)&&!inRoom())fight=null}
   if(!fight&&quiet()&&!win){const b=boars.find(b=>!b.dead&&who(b)&&engaged(b)&&!(b.lord&&!First.state.seen.includes('vault')));if(b){fight={b,id:who(b),t:0,off:0,snap:snap()};meet(b,fight.id)}}

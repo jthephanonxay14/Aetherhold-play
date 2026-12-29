@@ -413,7 +413,7 @@ function updateEnemy(e,dt){
   if(e.dead){if(e.elite||e.ambush||e.depth)return;e.rt-=dt;const s=e.route?e.route[0]:{x:e.hx,y:e.hy};if(e.rt<=0&&Math.hypot(P.x-s.x,P.y-s.y)>260&&!(e.group&&S.chests.includes(e.group)))Object.assign(e,newEnemy(e.type,s.x,s.y,e.group),{wp:1,leg:1});return}
   e.inv=Math.max(0,e.inv-dt);e.flash=Math.max(0,e.flash-dt);if(e.shot>0)e.shot-=dt;knock(e,dt);e.t-=dt;Attacks.tickCaster(e,dt,step);
   const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,safe=P.dead||safeAt(P.x,P.y);
-  if(!safe&&!e.hid&&!e.blind&&!e.aggro&&!e.back&&d<(e.elite?110:C.sight)&&engaged()<MAX_PULL)e.aggro=true;
+  if(!safe&&!e.hid&&!e.blind&&!e.aggro&&!e.back&&d<(e.elite?110:C.sight)&&engaged()<MAX_PULL+2*(window.Together?.extra_||0))e.aggro=true;
   if(e.aggro&&(safe||d>Math.max(190,C.sight*2.2)||Math.hypot(e.x-e.hx,e.y-e.hy)>LEASH)){e.aggro=false;e.back=true;e.state='idle';e.t=.5;Attacks.cancel(e)}
   if(!e.dead)for(const o of F.enemies){if(o===e||o.dead||o.prop||o.boss2)continue;const ax=e.x-o.x,ay=e.y-o.y,l=Math.hypot(ax,ay);if(l>0&&l<30)step(e,ax/l*40*dt,ay/l*40*dt)}
   const aim=()=>{e.cx=dx/d;e.cy=dy/d;e.face=dx>0?'r':'l'};
@@ -499,7 +499,10 @@ function hurtF2(e,dmg,kb,ang,big){
   num(e.x,e.y-(boss?40:20),''+dmg,big?'#ffd45e':'#fff8e7',big);sparks(e.x,e.y-9,big?16:8,['#fff','#ffd45e','#8cc152'],big?130:90);hitstop=big?.085:.045;shake=Math.max(shake,big?4:2);sfx.hit();
   if(!boss&&!e.elite&&(!heavy||big)&&e.state!=='lunge'){e.state='rest';e.t=big?.45:.2;e.chain=0;Attacks.cancel(e)}
   if(e.hp>0)return;
-  e.hp=0;e.dead=true;Attacks.cancel(e);shatter(e.x,e.y-9);sfx.die();
+  slain(e)}
+/* what a kill brings. Its own function, because a friend may land the last blow (together.js) */
+function slain(e){
+  const boss=!!e.boss2;e.hp=0;e.dead=true;Attacks.cancel(e);shatter(e.x,e.y-9);sfx.die();
   if(!boss){const C=e.C||E[e.type];e.rt=45;if(e.type==='wolf')bump('wolf');
     if(e.elite){if(ELITES[e.elite]){S.elites.push(e.elite);S.points++;inv.briarsteel=(inv.briarsteel||0)+2;inv.elderbark=(inv.elderbark||0)+2;
         window.Seals?.won(e.elite);banner={s:C.name+' FALLS. SEAL '+S.elites.length+'/3',t:-1,small:true,col:'#ffd45e'};sfx.up()}
@@ -579,6 +582,19 @@ function camTarget(x,y){
   if(x<-4500)return[VW>=512?(AR.x0+AR.x1)/2-VW/2:clamp(x-VW/2,AR.x0-16,AR.x1+16-VW),VH>=420?160-VH/2:clamp(y-VH/2,AR.y0-48,AR.y1+56-VH)];
   return[clamp(x-VW/2,X0,X0+MW-VW),clamp(y-VH/2,0,MH-VH)]}
 function camSnap(){[cam.x,cam.y]=camTarget(P.x,P.y)}
+/* foes, their shots and their warnings. Its own function, because playing together keeps them going while one player has a menu open */
+function foesStep(dt){
+    const all=window.Together?.on;if(all)Together.mark();
+    for(const e of[...F.enemies]){if(!(all||e.boss2||e.dead||e.aggro||e.ambush||Math.abs(e.x-P.x)<460&&Math.abs(e.y-P.y)<340))continue;
+      const d=window.Skills?Skills.tick(e,dt):dt;if(d===null)continue;const fn=e.boss2?updateBoss2:updateEnemy;all?Together.act(e,d,fn):fn(e,d)}
+    F.shots=F.shots.filter(o=>{o.t+=dt;for(let i=0;i<3;i++){o.x+=o.vx*dt/3;o.y+=o.vy*dt/3;
+        if(blocked(o.x,o.y,2)||safeAt(o.x,o.y)){fizzle(o.x,o.y);return false}
+        if(!P.dead&&P.inv<=0&&Math.hypot(o.x-P.x,o.y-P.y)<8){hurtPlayer(o.dmg,o.x-o.vx*.1,o.y-o.vy*.1);fizzle(o.x,o.y);return false}}
+      return o.t<o.life});
+    F.hazards=F.hazards.filter(h=>{h.t+=dt;if(h.t<h.tell)return true;
+      if(!h.done){h.done=true;shake=Math.max(shake,3);sparks(h.x,h.y-4,14,['#8cc152','#c9a27a'],90);if(!P.dead&&Math.hypot(P.x-h.x,P.y-h.y)<h.r+P.r*.5)hurtPlayer(h.dmg,h.x,h.y)}
+      return h.t<h.tell+.3});
+    Attacks.update(dt)}
 function update2(dt){
   time+=dt;shake*=Math.exp(-12*dt);
   if(dialog){const l=dialog.lines[dialog.i];if(dialog.n<l.length){const before=dialog.n|0;dialog.n=Math.min(l.length,dialog.n+dt*45);if((dialog.n|0)!==before&&before%3===0)sfx.talk()}}
@@ -590,16 +606,7 @@ function update2(dt){
       if(a){F.ambushLive=a.id;for(const o of F.enemies)if(o.aggro&&!o.boss2){o.aggro=false;o.back=true;Attacks.cancel(o)}['wolf','spore','golem'].forEach((t,i)=>{const g_=.6+i*2.1,e=newEnemy(t,a.x+Math.cos(g_)*44,a.y+Math.sin(g_)*34);e.ambush=a.id;e.aggro=true;e.state='rest';e.t=.9;F.enemies.push(e);sparks(e.x,e.y-8,14,['#ff5747','#fff'],70)});
         banner={s:'AMBUSH!',t:0,small:false,col:'#ff5747'};shake=6;beep(110,.5,'sawtooth',.07,60)}}
     updateFolk(dt);for(const c of CHESTS)if(c.cd>0)c.cd=Math.max(0,c.cd-dt);
-    for(const e of F.enemies){if(!(e.boss2||e.dead||e.aggro||e.ambush||Math.abs(e.x-P.x)<460&&Math.abs(e.y-P.y)<340))continue;
-      const d=window.Skills?Skills.tick(e,dt):dt;if(d!==null)(e.boss2?updateBoss2:updateEnemy)(e,d)}
-    F.shots=F.shots.filter(o=>{o.t+=dt;for(let i=0;i<3;i++){o.x+=o.vx*dt/3;o.y+=o.vy*dt/3;
-        if(blocked(o.x,o.y,2)||safeAt(o.x,o.y)){fizzle(o.x,o.y);return false}
-        if(!P.dead&&P.inv<=0&&Math.hypot(o.x-P.x,o.y-P.y)<8){hurtPlayer(o.dmg,o.x-o.vx*.1,o.y-o.vy*.1);fizzle(o.x,o.y);return false}}
-      return o.t<o.life});
-    F.hazards=F.hazards.filter(h=>{h.t+=dt;if(h.t<h.tell)return true;
-      if(!h.done){h.done=true;shake=Math.max(shake,3);sparks(h.x,h.y-4,14,['#8cc152','#c9a27a'],90);if(!P.dead&&Math.hypot(P.x-h.x,P.y-h.y)<h.r+P.r*.5)hurtPlayer(h.dmg,h.x,h.y)}
-      return h.t<h.tell+.3});
-    Attacks.update(dt);updateDrops(dt);F.drops=drops;
+    foesStep(dt);updateDrops(dt);F.drops=drops;
     for(const n of NODES)n.cd=Math.max(0,n.cd-dt);
     if(safeAt(P.x,P.y)&&!P.dead&&P.hp<P.max){F.regen=(F.regen||0)+dt*10;if(F.regen>=1){P.hp=Math.min(P.max,P.hp+(F.regen|0));F.regen%=1}}
   }
@@ -872,6 +879,7 @@ window.floor2={guard:()=>F.on?armorBonus():0,gather,nodeArt,door2:DOOR2,bossAt:B
     {...spot_(HERMIT.x+22,HERMIT.y+14),name:"HERMIT'S CAMP"},{...spot_(RM.inn.x0+176,92),name:'AMBER HEARTH INN'},...(window.Depths?[Depths.landmark]:[])],
   /* used by depths.js, wilds.js and hearth.js */
   /* used by floor3.js */
+  slain,step:foesStep,
   E,BOSSES,ATK,boss:newBoss2,shoot,toThrone:()=>place(ARENA_STAIRS.x,ARENA_STAIRS.y+44,'down'),
   make:newEnemy,fade,place,chestArt,openChest,taken,enterArena,well:{x:X0+60*T,y:92*T},innkeep:INNKEEP,people:PEOPLE,busy:()=>!!(folkNear()||chestNear()||hermitNear()||scholarNear()||tabletNear()||stoneNear()||nodeNear())};
 })();

@@ -13,7 +13,7 @@ const tell=(s,col='#ffd45e')=>{banner={s,t:0,small:true,col}};
 function reward(marks,xp,items={}){coins+=marks;if(marks)num(P.x,P.y-42,'+'+marks+' MARKS','#ffd45e');
   Object.entries(items).forEach(([k,n],i)=>{inv[k]=(inv[k]||0)+n;num(P.x,P.y+8+i*8,'+'+n+' '+ITEMS[k].name,'#fff3d6')});sfx.up();if(xp)gain(xp);save()}
 /* a camera stop that never shows past the edge of the map */
-const look=(x,y)=>[clamp(x,VW/2,Math.max(VW/2,WW-VW/2)),clamp(y,-EXT+VH/2,WH-VH/2)];
+const look=lookF1;
 
 /* ---------- lessons ---------- */
 const DUMMY={x:430,y:932};
@@ -77,9 +77,9 @@ function plan(b,dt){
     if(b.state!=='chase'||!due||b.boss&&!inClearing())return;
     b.n=(b.n||0)+1;if(b.n%(b.lord?3:2))return;
     const weak=b.lord?b.phase===2:b.hp<b.max/2,t=Attacks.cast(b,b.lord?weak?'cinder2':'cinder1':weak?'grimtusk2':'grimtusk',{dmg:b.lord?HIT.cinder+(weak?3:0):HIT.tusk});
-    b.face=dx>0?'r':'l';b.state='cast';b.t=b.max=t+dt;banner={s:b.casting,t:0,small:true,col:'#ff9b54'};return}
+    b.face=dx>0?'r':'l';b.state='cast';b.t=b.dur=t+dt;banner={s:b.casting,t:0,small:true,col:'#ff9b54'};return}
   if(b.spit){
-    if(P.lv<2||b.state==='windup'||b.state==='stagger'||!due||P.y>=WALL_Y-24||P.y<=ENEMY_NORTH||d>=CFG.spitter.sight)return;
+    if(P.lv<2||b.state==='windup'||b.state==='stagger'||!due||P.y>=WALL_Y-24||!fields(P.x,P.y)||d>=CFG.spitter.sight)return;
     b.n=(b.n||0)+1;b.fan=b.n%3===1;
     if(b.n%3===2){zone_({owner:b,x:P.x,y:P.y,r:20,tell:.95,dmg:HIT.patch});b.swing=.95;b.state='rest';b.t=1.7+dt;beep(180,.4,'sine',.04,150)}
     return}
@@ -218,7 +218,7 @@ update=function(dt){
   const frozen=dialog||hitstop>0;base.update(dt);if(!onF1())return;
   for(const m of MIRRORS)m.spin=Math.max(0,m.spin-dt);
   if(menu==='class')wasClassMenu=true;else if(wasClassMenu){wasClassMenu=false;rackDone=true}
-  if(warp||P.dead||!inRoom()&&P.y>WALL_Y-10){if(Attacks.count)Attacks.clear();for(const b of boars)if(b.queue)Attacks.cancel(b)}
+  if(!window.Together?.linked&&(warp||P.dead||!inRoom()&&P.y>WALL_Y-10)){if(Attacks.count)Attacks.clear();for(const b of boars)if(b.queue)Attacks.cancel(b)}
   if(frozen||dialog||warp||menu)return;
   for(const b of boars)if((b.casting||b.swing>0)&&(b.dead||!b.lord&&!b.boss&&(b.state==='stagger'||b.fx?.stun)||b.casting&&b.state!=='cast')){Attacks.cancel(b);b.swing=0}
   Attacks.update(dt);if(P.dead)return;
@@ -240,7 +240,7 @@ function flat(cx,cy){
     const h=yc(HATCH),x=h.x-10,y=h.y-18,open_=solved('yard')&&opening;R(g,O,x,y,20,20);R(g,'#8f8a96',x+1,y+1,18,18);R(g,O,x+3,y+3,14,14);
     if(open_){for(let i=0;i<4;i++)R(g,['#6b5040','#543d32','#3d2b26','#261a1a'][i],x+4,y+4+i*3,12,3)}else{R(g,'#8c5a32',x+4,y+4,12,12);R(g,'#6b4024',x+9,y+4,2,12);R(g,'#c9c2b8',x+6,y+9,8,2)}}
   for(const b of boars)if(!b.dead&&b.spit&&b.fan&&b.state==='windup'){g.globalAlpha=b.t>CFG.spitter.windup*.3?.35:.7;const a=Math.atan2(b.cy,b.cx);
-    for(const s of[-.34,.34])for(let i=12;i<150;i+=8){const x=b.x+Math.cos(a+s)*i,y=b.y+Math.sin(a+s)*i;if(y>BOAR_LIMIT||y<ENEMY_NORTH||blocked(x,y,2))break;R(g,'#ff5747',x-1,y-1,3,3)}g.globalAlpha=1}
+    for(const s of[-.34,.34])for(let i=12;i<150;i+=8){const x=b.x+Math.cos(a+s)*i,y=b.y+Math.sin(a+s)*i;if(y>BOAR_LIMIT||atHollow(x,y)||blocked(x,y,2))break;R(g,'#ff5747',x-1,y-1,3,3)}g.globalAlpha=1}
   if(inRoom()){g.save();g.beginPath();g.rect(ROOM.x0,ROOM.y0,400,272);g.clip();Attacks.draw(cx,cy);g.restore()}else Attacks.draw(cx,cy)}
 function rail(x0,x1,y){return{y,d(){for(let x=x0;x<=x1;x+=C){R(g,O,x-2,y-11,5,12);R(g,'#a8713f',x-1,y-10,3,10)}for(const h of[8,4]){R(g,O,x0,y-h-1,x1-x0,4);R(g,'#c08a4e',x0,y-h,x1-x0,2)}}}}
 function side(x,y0,y1){return{y:y1,d(){R(g,O,x-2,y0-8,4,y1-y0);R(g,'#c08a4e',x-1,y0-8,2,y1-y0);for(let y=y0;y<=y1;y+=C){R(g,O,x-2,y-11,5,12);R(g,'#a8713f',x-1,y-10,3,10)}}}}

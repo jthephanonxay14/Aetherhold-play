@@ -7,15 +7,16 @@ const COL={spikes:['#ff5747','#8cc152'],rock:['#ff8a3a','#c9a27a'],poison:['#b04
 const hash=(i,s)=>{const v=Math.sin(i*127.1+s*311.7)*43758.5453;return v-Math.floor(v)};
 
 /* ---------- zones ---------- */
-function add(z){zones.push(Object.assign({kind:'circle',style:'spikes',t:-(z.delay||0),tell:.8,dmg:30,r:30,r0:0,half:.4,len:100,w:24,ang:0,linger:0,landed:false,tick:0,seed:Math.random()*99},z))}
-function inside(z){
-  const dx=P.x-z.x,dy=P.y-z.y,d=Math.hypot(dx,dy),pad=P.r*.5;
+function add(z){const n=Object.assign({kind:'circle',style:'spikes',t:-(z.delay||0),tell:.8,dmg:30,r:30,r0:0,half:.4,len:100,w:24,ang:0,linger:0,landed:false,tick:0,seed:Math.random()*99},z);zones.push(n);api.tap?.(n)}
+function inside(z,who=P){
+  const dx=who.x-z.x,dy=who.y-z.y,d=Math.hypot(dx,dy),pad=who.r*.5;
   if(z.kind==='circle')return d<z.r+pad;
   if(z.kind==='ring')return d>z.r0-pad&&d<z.r+pad;
   if(z.kind==='cone')return d<z.r+pad&&(d<12||angDiff(Math.atan2(dy,dx),z.ang)<=z.half);
   const a=dx*Math.cos(z.ang)+dy*Math.sin(z.ang),p=-dx*Math.sin(z.ang)+dy*Math.cos(z.ang);return a>-pad&&a<z.len+pad&&Math.abs(p)<z.w/2+pad}
 function centre(z){if(z.kind!=='lane')return[z.x,z.y];const a=clamp((P.x-z.x)*Math.cos(z.ang)+(P.y-z.y)*Math.sin(z.ang),0,z.len);return[z.x+Math.cos(z.ang)*a,z.y+Math.sin(z.ang)*a]}
-function hit(z,v){if(P.dead||!inside(z))return;const[x,y]=centre(z);hurtPlayer(v,x,y)}
+/* playing together: a `share` zone splits its damage between everyone in it, a `split` zone hits harder for everyone in it */
+function hit(z,v){if(P.dead||!inside(z))return;if(z.share||z.split){const n=Math.max(1,window.Together?.count?.(z)||1);v=Math.round(z.share?v/n:v*n)}const[x,y]=centre(z);hurtPlayer(v,x,y)}
 function impact(z){
   const[c1,c2]=COL[z.style],big=z.r>=45||z.kind==='lane';
   const x=z.kind==='lane'?z.x+Math.cos(z.ang)*z.len/2:z.x,y=z.kind==='lane'?z.y+Math.sin(z.ang)*z.len/2:z.y;
@@ -24,7 +25,7 @@ function impact(z){
   hit(z,z.dmg)}
 function update(dt){
   clock+=dt;flash=Math.max(0,flash-dt);
-  zones=zones.filter(z=>{z.t+=dt;if(z.t<z.tell)return true;
+  zones=zones.filter(z=>{z.t+=dt;if(z.on!==undefined&&z.t<z.tell-.5){const p=window.Together?.who?.(z.on);if(p&&!p.dead){z.x=p.x;z.y=p.y}}if(z.t<z.tell)return true;
     if(!z.landed){z.landed=true;impact(z)}
     else if(z.linger&&z.t<z.tell+z.linger&&(z.tick+=dt)>.45){z.tick=0;hit(z,Math.round(z.dmg*.45))}
     return z.t<z.tell+Math.max(z.linger,.4)})}
@@ -61,6 +62,7 @@ function draw(cx,cy){
     g.globalAlpha=.16;g.fillStyle=c1;path(z,1);g.fill('evenodd');
     g.globalAlpha=.22+.25*k;g.fillStyle=hot?'#fff':c1;path(z,k);g.fill('evenodd');
     g.globalAlpha=.95;g.strokeStyle=hot?'#fff':c1;g.lineWidth=1.5;g.setLineDash([5,3]);g.lineDashOffset=-clock*24;path(z,1);g.stroke();g.setLineDash([]);
+    if(z.label)ctext(z.label,z.x,z.y-z.r-12,hot?'#fff':c1);
     if(z.kind!=='lane'&&z.r>26)for(let i=0;i<6;i++){const a=i*TAU/6+clock*2,d=z.r*(1-k*.6);R(g,c2,z.x+Math.cos(a)*d,z.y+Math.sin(a)*d,2,2)}
     g.globalAlpha=1}
 }
@@ -129,5 +131,7 @@ function cast(e,id,o){
   e.queue=e.queue||[];e.casting=M.title;e.castT=M.dur;M.run(e,o);beep(110,.6,'sawtooth',.06,180);shake=Math.max(shake,3);
   if(e.boss2)banner={s:M.title,t:0,small:true,col:'#ff9b54'};
   return Math.max(M.dur,e.castT)}
-return{add,update,draw,aura,screenFlash,cast,cancel,tickCaster,clear(){zones=[];flash=0},get count(){return zones.length},get zones(){return zones},MOVES,SETS};
+/* tap: together.js listens here, so that every warning also shows for the friends */
+const api={tap:null,within:inside,add,update,draw,aura,screenFlash,cast,cancel,tickCaster,clear(){zones=[];flash=0},get count(){return zones.length},get zones(){return zones},MOVES,SETS};
+return api;
 })();

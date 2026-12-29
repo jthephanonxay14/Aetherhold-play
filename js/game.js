@@ -1,7 +1,7 @@
 "use strict";
 /* game.js: input, update, rendering, HUD, menus, main loop */
 function roomCam(x,y){return[VW>=432?ROOM.x0+200-VW/2:clamp(x-VW/2,ROOM.x0-16,ROOM.x1+16-VW),VH>=336?ROOM.y0+128-VH/2:clamp(y-VH/2,ROOM.y0-48,ROOM.y1+56-VH)]}
-function snapCam(){if(P.x>1500){[cam.x,cam.y]=roomCam(P.x,P.y);return}cam.x=clamp(P.x-VW/2,0,Math.max(0,WW-VW));cam.y=clamp(P.y-VH/2,-EXT,Math.max(0,WH-VH))}
+function snapCam(){if(P.x>1500){[cam.x,cam.y]=roomCam(P.x,P.y);return}[cam.x,cam.y]=camF1(P.x-VW/2,P.y-VH/2)}
 /* ================= input ================= */
 const keys={},mouse={x:VW/2,y:VH/2-40,used:false};
 const ALT={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'};
@@ -72,7 +72,7 @@ function update(dt){
   const z=inRoom()?'vault':P.y<WALL_Y-20?'wild':P.y>WALL_Y+20?'town':zone;if(z!==zone){zone=z;zoneT=2.5;shots=[];for(const b of boars)if(b.spit&&b.state==='windup'){b.state='rest';b.t=1}}
   zoneT=Math.max(0,zoneT-dt);if(!dialog){qShow=Math.max(0,qShow-dt);hShow=Math.max(0,hShow-dt)}lvfx=Math.max(0,lvfx-dt);wild+=((zone!=='town'?1:0)-wild)*(1-Math.exp(-2*dt));
   const lx=mouse.used?clamp((mouse.x-VW/2)*.12,-28,28):0,ly=mouse.used?clamp((mouse.y-VH/2)*.12,-18,18):0;
-  let tx=VW>=WW?(WW-VW)/2:clamp(P.x+lx-VW/2,0,WW-VW),ty=VH>=WH?(WH-VH)/2:clamp(P.y-8+ly-VH/2,-EXT,WH-VH);
+  let[tx,ty]=camF1(P.x+lx-VW/2,P.y-8+ly-VH/2);
   if(inRoom())[tx,ty]=roomCam(P.x+lx,P.y-8+ly);
   const k=1-Math.exp(-8*dt);cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;
 }
@@ -83,7 +83,7 @@ function render(){
   const cx=Math.round(cam.x)+sx,cy=Math.round(cam.y)+sy;
   g.setTransform(1,0,0,1,0,0);R(g,'#2c4a2c',0,0,VW,VH);
   g.translate(-cx,-cy);
-  g.drawImage(GROUND,0,0);g.drawImage(NGROUND,0,-EXT);
+  g.drawImage(LAND,OUT.x0,-EXT);
   if(inRoom()){R(g,'#140f1c',cx,cy,VW,VH);g.drawImage(ROOMBG,ROOM.x0-16,ROOM.y0-48);
     arch(STAIRS.x,STAIRS.y,floor1BossDefeated,'#a8e6ff');
     if(floor1BossDefeated)for(let i=0;i<6;i++){R(g,'#2b1a22',STAIRS.x-13+i,STAIRS.y-4-i*5,26-i*2,5);R(g,i%2?'#c3beba':'#aba5ad',STAIRS.x-12+i,STAIRS.y-4-i*5,24-i*2,3)}
@@ -92,7 +92,7 @@ function render(){
     drawLordTells()}
   const seen=(x,y,m=110)=>x>cx-m&&x<cx+VW+m&&y>cy-m&&y<cy+VH+m;
   for(const b of boars)if(!b.dead&&b.spit&&b.state==='windup'){g.globalAlpha=b.t>CFG.spitter.windup*.3?.4:.8;
-    for(let i=12;i<CFG.spitter.shot*CFG.spitter.life;i+=4){const x=b.x+b.cx*i,y=b.y+b.cy*i;if(y>BOAR_LIMIT||y<ENEMY_NORTH||blocked(x,y,2))break;if(i%8===0)R(g,'#ff5747',x-1,y-1,3,3)}g.globalAlpha=1}
+    for(let i=12;i<CFG.spitter.shot*CFG.spitter.life;i+=4){const x=b.x+b.cx*i,y=b.y+b.cy*i;if(y>BOAR_LIMIT||atHollow(x,y)||blocked(x,y,2))break;if(i%8===0)R(g,'#ff5747',x-1,y-1,3,3)}g.globalAlpha=1}
   for(const b of boars)if(!b.dead&&!b.spit&&b.state==='windup'){g.globalAlpha=.35;for(let i=10;i<70;i+=4)R(g,'#ff5747',b.x+b.cx*i-3,b.y+b.cy*i-3,6,5);g.globalAlpha=1}
   if(P.state==='charge'){g.globalAlpha=.3;for(let i=12;i<70;i+=5)R(g,'#7fe3f0',P.x+Math.cos(P.aim)*i-1,P.y+Math.sin(P.aim)*i-1,3,3);g.globalAlpha=1}
   if(P.state==='charge2'){const S=CFG.sweep;g.globalAlpha=.45;for(let a=-S.half;a<=S.half;a+=.09)R(g,'#ffd45e',P.x+Math.cos(P.aim+a)*S.range,P.y-6+Math.sin(P.aim+a)*S.range,3,3);g.globalAlpha=1}
@@ -138,7 +138,8 @@ function render(){
   for(const p of parts){g.globalAlpha=clamp(1.4*(1-p.t/p.life),0,1);if(p.tri){for(let i=0;i<p.s;i++)R(g,p.c,p.x,p.y+i,i+1,1)}else R(g,p.c,p.x,p.y,p.s,p.s)}
   g.globalAlpha=1;
   for(const n of nums)ctext(n.s,n.x,n.y,n.c,'#2b1a22',n.big&&n.t<.12?2:1);
-  for(let i=0;i<60;i++){const x=(i*97+time*(9+i%5))%WW,y=(i*53+time*(6+i%3)+Math.sin(time+i)*8)%WH;if(seen(x,y,2))R(g,y<WALL_Y?(i%2?'#d9e88a':'#e0a64a'):(i%2?'#ffd9df':'#fff3d6'),x,y,2,1)}
+  /* the same 60 specks everywhere: they repeat every WW x WH */
+  const rep=(v,c,n)=>c+((v-c)%n+n)%n;for(let i=0;i<60;i++){const x=rep(i*97+time*(9+i%5),cx,WW),y=rep(i*53+time*(6+i%3)+Math.sin(time+i)*8,cy,WH);if(seen(x,y,2))R(g,y<WALL_Y?(i%2?'#d9e88a':'#e0a64a'):(i%2?'#ffd9df':'#fff3d6'),x,y,2,1)}
   if(debug){
     g.strokeStyle='#ff00c8';g.lineWidth=1;for(const s of solids)g.strokeRect(Math.round(s.x)+.5,Math.round(s.y)+.5,s.w-1,s.h-1);
     for(const e of[P,...boars.filter(b=>!b.dead)]){g.strokeStyle=e.inv>0?'#00e5ff':'#ff0';g.strokeRect(Math.round(e.x-e.r)+.5,Math.round(e.y-e.r*.6)+.5,e.r*2,Math.round(e.r*1.2))}
@@ -166,7 +167,10 @@ function slot(x,y,key,label,cd,max){
   ctext(key,x+13,y+28,'#fff8e7','#2b1a22');
 }
 function bar(x,y,w,h,v,c,hi){R(g,'#2b1a22',x-1,y-1,w+2,h+2);R(g,'#6b5040',x,y,w,h);R(g,c,x,y,Math.ceil(w*v),h);R(g,hi,x,y,Math.ceil(w*v),1)}
-function mapDots(ox,oy,s,big){oy+=EXTR*s;const f=s/T,dot=(x,y,c,n)=>{R(g,'#2b1a22',ox+x*f-n,oy+y*f-n,n*2+1,n*2+1);R(g,c,ox+x*f-n+1,oy+y*f-n+1,n*2-1,n*2-1)};
+/* the small map shows 48 x 85 tiles around the player, so it is as easy to read as when the floor was that small */
+function miniMap(x,y){const p=P.x>2900?{x:668,y:816}:inRoom()?DOOR:P,s=2/3,w=48,h=85.5,a=Math.round(clamp((p.x-OUT.x0)/T-w/2,0,MCOLS-w)*2)/2,b=Math.round(clamp(p.y/T+EXTR-h/2,0,MROWS-h)*2)/2;
+  g.save();g.beginPath();g.rect(x,y,32,57);g.clip();g.drawImage(MINI,a,b,w,h,x,y,32,57);mapDots(x-a*s,y-b*s,s,false);g.restore()}
+function mapDots(ox,oy,s,big){ox-=OUT.x0/T*s;oy+=EXTR*s;const f=s/T,dot=(x,y,c,n)=>{R(g,'#2b1a22',ox+x*f-n,oy+y*f-n,n*2+1,n*2+1);R(g,c,ox+x*f-n+1,oy+y*f-n+1,n*2-1,n*2-1)};
   for(const n of NPCS)dot(n.x,n.y,n.color,big?2:1);
   if(big)for(const b of boars)if(b.lord||b.prop)continue;else if(!b.dead)dot(b.x,b.y,b.boss?'#ff9b7a':b.spit?'#c58bff':'#ff5747',(big?2:1)+(b.boss?1:0));else if(big)ctext(Math.ceil(Math.max(0,b.rt))+'S',ox+b.hx*f,oy+b.hy*f-2,'#fff');
   if(!big||(time*3|0)%3)dot(inRoom()?DOOR.x:P.x,inRoom()?DOOR.y:P.y,'#fff',big?3:2)}
@@ -206,9 +210,9 @@ function drawMenu(){
      ['COMET LUNGE  ['+K('skill')+']',`${m(CFG.skill.dmg)} DAMAGE PIERCING DASH. ${CFG.skill.cooldown}S COOLDOWN.`],['SPRINT  [HOLD '+K('sprint')+']','RUN FASTER WHILE STAMINA LASTS.'],[(P.lv>=CFG.sweep.level?'HARVEST CRESCENT  ['+K('skill2')+']':'HARVEST CRESCENT - LOCKED'),P.lv>=CFG.sweep.level?`${m(CFG.sweep.dmg)} DAMAGE WIDE SWEEP. ${CFG.sweep.cooldown}S COOLDOWN.`:'UNLOCKS AT LEVEL '+CFG.sweep.level+'.']]
       .forEach(([a,b],i)=>{const ry=y+40+i*23,lock=i===4&&P.lv<CFG.sweep.level;R(g,lock?'#cbb48a':'#e3c48a',x+10,ry,270,20);text(a,x+15,ry+3,lock?'#8a7661':'#2f7f86',null);text(b,x+15,ry+12,'#5a3526',null)})}
   if(menu==='map'){g.globalAlpha=.75;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;
-    const s=Math.min(4,(VH-24)/MROWS),w=Math.round(COLS*s),h=Math.round(MROWS*s),x=(VW-w)/2|0,y=(VH-h)/2+5|0;
+    const s=Math.min(4,(VH-24)/MROWS),w=Math.round(MCOLS*s),h=Math.round(MROWS*s),x=(VW-w)/2|0,y=(VH-h)/2+5|0;
     panel(x-4,y-4,w+8,h+8);g.drawImage(BIGMAP,x,y,w,h);mapDots(x,y,s,true);
-    ctext(WILD_NAME,VW/2,y+h*.23,'#fff');ctext(TOWN_NAME,VW/2,y+h*.93,'#fff');ctext('WORLD MAP',VW/2,3,'#ffd45e','#2b1a22');
+    ctext(WILD_NAME,VW/2,y+h*.36,'#fff');ctext(TOWN_NAME,VW/2,y+h*.96,'#fff');ctext('WORLD MAP',VW/2,3,'#ffd45e','#2b1a22');
     [['#fff','YOU'],['#ff5747','BOAR'],['#6fd6e8','WARDEN'],['#ffd45e','SMITH'],['#f2a7b8','BAKER']].forEach(([c,l],i)=>{R(g,c,x+w+12,y+10+i*11,5,5);text(l,x+w+21,y+10+i*11)});
     button(x+w+12,y+h-16,50,13,'CLOSE',()=>openMenu('map'))}
   if(menu==='settings'){const[x,y]=frameMenu('SETTINGS',368,216);window.Camera?.slider(x+10,y+199,186);window.Camera?.sound(x+206,y+199,152);
@@ -229,7 +233,7 @@ function drawHUD(){
   if(!window.floor2?.state.on)rows.push(...window.First?.rows()||[]);
   hudTracker(rows);
   const zn=zone==='town'?TOWN_NAME:zone==='vault'?'Cinder Vault':WILD_NAME,zs=zone==='town'?'SAFE ZONE':zone==='vault'?'FLOOR BOSS':'DANGER';
-  if(!window.floor2?.state.on)hudMap(zn,zone==='town'?'#a5e27a':'#ff8a7a',(x,y)=>{g.drawImage(MINI,x,y,32,57);mapDots(x,y,2/3,false)});
+  if(!window.floor2?.state.on)hudMap(zn,zone==='town'?'#a5e27a':'#ff8a7a',miniMap);
   if(!dialog)window.Skills?.hotbar();
   if(zoneT>0&&started&&!menu&&!banner){g.globalAlpha=clamp(Math.min(zoneT,2.5-zoneT)*3,0,1);ctext(zn,VW/2,62,'#fff8e7','#2b1a22',2);ctext(zs,VW/2,76,zone==='town'?'#a5e27a':'#ff8a7a');g.globalAlpha=1}
   if(banner){const y=banner.small?54:64;g.globalAlpha=clamp((1.3-banner.t)*3,0,1);ctext(banner.s,VW/2,y,banner.col||(banner.small?'#a8e6ff':'#ffd45e'),'#2b1a22',banner.small?2:3);if(!banner.small&&banner.s==='LEVEL UP'){ctext('MAX HP +10   ATTACK +8%',VW/2,y+20);if(banner.unlock)ctext('NEW SKILL: HARVEST CRESCENT ['+K('skill2')+']',VW/2,y+30,'#ffd45e')}g.globalAlpha=1}
@@ -245,7 +249,7 @@ function drawHUD(){
       R(g,'#2b1a22',bx,by,bw,12);R(g,dialog.sel===i?'#ffd45e':'#e3c48a',bx+1,by+1,bw-2,10);ctext(c,bx+bw/2,by+4,'#5a3526',null);choiceBtns.push({x:bx,y:by,w:bw,h:12})});
     if(!choosing()&&(time*3|0)%2){const t='['+K('interact')+']';text(t,x+w-tw(t)-8,y+43,'#b5503c',null)}
   }
-  if(P.dead){g.globalAlpha=.55;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;ctext('YOUR AVATAR SHATTERED',VW/2,VH/2-12,'#ff8a7a','#000',2);ctext('PRESS '+K('reset')+' TO RETURN TO TOWN',VW/2,VH/2+8,'#fff8e7');ctext('YOU KEEP YOUR LEVEL AND ITEMS',VW/2,VH/2+18,'#a5e27a')}
+  if(P.dead&&!window.Together?.down){g.globalAlpha=.55;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;ctext('YOUR AVATAR SHATTERED',VW/2,VH/2-12,'#ff8a7a','#000',2);ctext('PRESS '+K('reset')+' TO '+(window.Together?.deep?'WAKE UP':'RETURN TO TOWN'),VW/2,VH/2+8,'#fff8e7');ctext('YOU KEEP YOUR LEVEL AND ITEMS',VW/2,VH/2+18,'#a5e27a')}
   if(!started){
     g.globalAlpha=.6;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;
     const w=200,h=60,x=(VW-w)/2|0,y=(VH-h)/2|0;panel(x,y,w,h);

@@ -203,9 +203,9 @@ function drawBush(p){const im=p.img,x=Math.round(p.x-im.width/2),y=Math.round(p.
 function blocked(x,y,r){
   if(x>1500)return roomBlocked(x,y,r);
   if(x-r<BOUND.x0||x+r>BOUND.x1||y-r<BOUND.y0||y+r*.5>BOUND.y1)return true;
-  return solids.some(s=>x+r>s.x&&x-r<s.x+s.w&&y+r*.6>s.y&&y-r*.6<s.y+s.h);
+  return woods(x,y,r)||solids.some(s=>x+r>s.x&&x-r<s.x+s.w&&y+r*.6>s.y&&y-r*.6<s.y+s.h);
 }
-const stop=(e,x,y)=>e.lord?blocked(x,y,e.r):blocked(x,y,e.r)||(e.boss?(x<ARENA.x0+18||x>ARENA.x1-18||y<ARENA.y0+24||y>ARENA.y1-6):e.boar&&(y>BOAR_LIMIT||y<ENEMY_NORTH));
+const stop=(e,x,y)=>e.lord?blocked(x,y,e.r):blocked(x,y,e.r)||(e.boss?(x<ARENA.x0+18||x>ARENA.x1-18||y<ARENA.y0+24||y>ARENA.y1-6):e.boar&&(y>BOAR_LIMIT||atHollow(x,y)));
 function move(e,dx,dy){ // substeps + axis separation so dashes never tunnel
   const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/3));let bumped=false;
   for(let i=0;i<n;i++){
@@ -296,7 +296,7 @@ function updateSpitter(b,dt){
   const C=CFG.spitter;
   if(b.dead){b.rt-=dt;if(b.rt<=0&&Math.hypot(P.x-b.hx,P.y-b.hy)>90){Object.assign(b,newSpitter(b.hx,b.hy));sparks(b.x,b.y-7,20,['#d9b8ff','#fff'])}return}
   b.inv=Math.max(0,b.inv-dt);b.flash=Math.max(0,b.flash-dt);knock(b,dt);b.t-=dt;
-  const dx=P.x-b.x,dy=P.y-b.y,d=Math.hypot(dx,dy)||1,see=!P.dead&&P.y<WALL_Y&&P.y>ENEMY_NORTH&&d<C.sight;
+  const dx=P.x-b.x,dy=P.y-b.y,d=Math.hypot(dx,dy)||1,see=!P.dead&&fields(P.x,P.y)&&d<C.sight;
   b.aggro=see;
   if(b.state==='windup'){
     if(!see){b.state='wander';b.t=.8;return}
@@ -314,7 +314,7 @@ function fizzle(x,y){sparks(x,y-8,7,['#c58bff','#e8ffb0','#fff'],55)}
 function updateShots(dt){
   shots=shots.filter(o=>{o.t+=dt;
     for(let i=0;i<3;i++){o.x+=o.vx*dt/3;o.y+=o.vy*dt/3;
-      if(o.y>BOAR_LIMIT||blocked(o.x,o.y,2)||(o.boss?o.y>ARENA.y1:o.y<ENEMY_NORTH&&o.x<1500)){fizzle(o.x,Math.min(o.y,BOAR_LIMIT));return false} // obstacle or safe-zone border
+      if(o.y>BOAR_LIMIT||blocked(o.x,o.y,2)||(o.boss?o.y>ARENA.y1:atHollow(o.x,o.y))){fizzle(o.x,Math.min(o.y,BOAR_LIMIT));return false} // obstacle or safe-zone border
       if(!P.dead&&P.inv<=0&&Math.hypot(o.x-P.x,o.y-P.y)<8){hurtPlayer(o.dmg||CFG.spitter.dmg,o.x-o.vx*.1,o.y-o.vy*.1);fizzle(o.x,o.y);return false}}
     if(o.t>(o.life||CFG.spitter.life)){fizzle(o.x,o.y);return false}
     return true})}
@@ -350,8 +350,10 @@ function updateBoss(b,dt){
 function hurtBoss(b,dmg,kb,ang,big){
   const C=CFG.boss;dmg=Math.round(dmg*atkMul()+rand(-1,2));b.hp-=dmg;b.inv=CFG.boar.iframes;b.flash=.1;b.kx=Math.cos(ang)*kb*.1;b.ky=Math.sin(ang)*kb*.1;
   num(b.x,b.y-36,''+dmg,big?'#ffd45e':'#fff8e7',big);sparks(b.x,b.y-12,big?18:9,['#fff','#ffd45e','#ff9b54'],big?140:90);hitstop=big?.085:.045;shake=Math.max(shake,big?4:2);sfx.hit();
-  if(b.hp>0)return;
-  b.hp=0;b.dead=true;b.rt=bossRt=C.respawn;gk++;bountyKill('tusk');shots=shots.filter(o=>!o.boss);for(const o of[-14,0,14])shatter(b.x+o,b.y-14);sfx.die();
+  if(b.hp<=0)bossWon(b)}
+/* what a win over Grimtusk brings. Its own function, because a friend may land the last blow (together.js) */
+function bossWon(b){
+  const C=CFG.boss;b.hp=0;b.dead=true;b.rt=bossRt=C.respawn;gk++;bountyKill('tusk');shots=shots.filter(o=>!o.boss);for(const o of[-14,0,14])shatter(b.x+o,b.y-14);sfx.die();
   const add=(type,n)=>drops.push({type,n,x:b.x,y:b.y,vx:rand(-60,60),vy:rand(-40,40),z:10,vz:rand(70,130),t:0});
   for(let i=0;i<4;i++)add('coin',10+(Math.random()*6|0));add('potion',1);
   inv.tusk=(inv.tusk||0)+1;num(P.x,P.y+12,'+1 GRIMTUSK IVORY','#fff3d6'); // every kill, straight into the bag
@@ -379,7 +381,7 @@ function updateLord(b,dt){
   b.inv=Math.max(0,b.inv-dt);b.flash=Math.max(0,b.flash-dt);knock(b,dt);
   if(P.dead){b.state='intro';b.t=1;return}
   b.t-=dt;const p2=b.phase===2,dx=P.x-b.x,dy=P.y-b.y,d=Math.hypot(dx,dy)||1;
-  const go=(st,t)=>{b.state=st;b.t=b.max=t},tell=(st,c)=>{go(st,c.tell*(p2?C.p2.tell:1));beep(90,.45,'sawtooth',.06,40)};
+  const go=(st,t)=>{b.state=st;b.t=b.dur=t},tell=(st,c)=>{go(st,c.tell*(p2?C.p2.tell:1));beep(90,.45,'sawtooth',.06,40)};
   const aim=()=>{b.cx=dx/d;b.cy=dy/d;b.ang=Math.atan2(dy,dx);b.face=dx>0?'r':'l'};
   const hit=v=>hurtPlayer(Math.round(v*(p2?C.p2.dmg:1)),b.x,b.y),spd=C.speed*(p2?C.p2.speed:1);
   const boom=(n=7)=>{shake=Math.max(shake,n);beep(70,.4,'square',.08,-30)};
@@ -404,7 +406,7 @@ function updateLord(b,dt){
       if(p2)tell('tellRing',C.ring);else go('recover',1.1)}break;
     case'tellRing':if(b.t<=0){boom();if(d>C.slam.r-P.r&&d<C.ring.r+P.r)hit(C.ring.dmg);
       for(let a=0;a<TAU;a+=.22)dust(b.x+Math.cos(a)*100,b.y+Math.sin(a)*100,2,'#ff9b54');go('recover',.9)}break;
-    case'tellCharge':if(b.t>b.max*.35)aim();b.anim+=dt*14;if(b.t<=0){go('charge',C.charge.time);b.hit=false}break;
+    case'tellCharge':if(b.t>b.dur*.35)aim();b.anim+=dt*14;if(b.t<=0){go('charge',C.charge.time);b.hit=false}break;
     case'charge':{const bumped=move(b,b.cx*C.charge.speed*dt,b.cy*C.charge.speed*dt);b.anim+=dt*16;dust(b.x,b.y,2,'#ff9b54');
       if(!b.hit&&d<b.r+P.r+3&&P.inv<=0){b.hit=true;hit(C.charge.dmg)}
       if(bumped||b.t<=0){if(bumped)boom(4);if(--b.chain>0){aim();go('tellCharge',.45)}else go('recover',1)}break}
@@ -443,7 +445,7 @@ function drawLordTells(){
   for(const h of hazards){if(h.t<0)continue;const k=Math.min(1,h.t/h.tell);
     if(!h.done){g.globalAlpha=.3;disc(g,'#ff5747',h.x,h.y,h.r,h.r);g.globalAlpha=.45;disc(g,'#ff9b3a',h.x,h.y,h.r*k|0,h.r*k|0);g.globalAlpha=1;ring(h.x,h.y,h.r);R(g,'#ffd45e',h.x-2,h.y-(1-k)*120-4,4,7)}
     else{disc(g,'#ffd45e',h.x,h.y,h.r,h.r*.7|0);R(g,'#fff',h.x-3,h.y-26,6,26)}}
-  for(const b of boars){if(!b.lord||b.dead||!b.state.startsWith('tell'))continue;const k=clamp(1-b.t/b.max,0,1);
+  for(const b of boars){if(!b.lord||b.dead||!b.state.startsWith('tell'))continue;const k=clamp(1-b.t/b.dur,0,1);
     if(b.state==='tellCleave'){const c=C.cleave;for(const[r,al]of[[c.r,.25],[c.r*k,.45]]){g.globalAlpha=al;g.fillStyle='#ff5747';g.beginPath();g.moveTo(b.x,b.y);g.arc(b.x,b.y,r,b.ang-c.half,b.ang+c.half);g.fill()}
       g.globalAlpha=1;for(let a=-c.half;a<=c.half;a+=.07)R(g,flash?'#fff':'#ff5747',b.x+Math.cos(b.ang+a)*c.r,b.y+Math.sin(b.ang+a)*c.r,2,2)}
     if(b.state==='tellSlam'){const r=C.slam.r;g.globalAlpha=.25;disc(g,'#ff5747',b.x,b.y,r,r);g.globalAlpha=.4;disc(g,'#ff5747',b.x,b.y,r*k|0,r*k|0);g.globalAlpha=1;ring(b.x,b.y,r)}
@@ -467,8 +469,8 @@ function updateBoar(b,dt){
   b.inv=Math.max(0,b.inv-dt);b.flash=Math.max(0,b.flash-dt);knock(b,dt);
   if(dialog)return;
   b.t-=dt;const dx=P.x-b.x,dy=P.y-b.y,d=Math.hypot(dx,dy)||1;
-  if(!P.dead&&P.y<WALL_Y&&P.y>ENEMY_NORTH&&d<C.sight)b.aggro=true;
-  if(P.dead||d>C.sight*2.4||P.y>WALL_Y||P.y<ENEMY_NORTH)b.aggro=false;
+  if(!P.dead&&fields(P.x,P.y)&&d<C.sight)b.aggro=true;
+  if(P.dead||d>C.sight*2.4||!fields(P.x,P.y))b.aggro=false;
   let sx=0,sy=0;
   switch(b.state){
     case'wander':

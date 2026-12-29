@@ -105,41 +105,45 @@ prop((function(){const[c,x]=mk(34,38),O='#2b1a22';for(const i of[3,26]){R(x,O,i,
   for(const[px,py]of[[4,11],[14,13],[24,10]]){R(x,'#f6efe0',px,py,7,10);R(x,'#8a7661',px+1,py+3,5,1);R(x,'#8a7661',px+1,py+5,4,1);R(x,'#b5503c',px+3,py,1,2)}return c})(),BOARD_AT.x,BOARD_AT.y,28,9);
 for(const[x,y,i]of[[70,690,APPLE],[700,690,TREE],[60,900,AUTUMN],[712,915,APPLE],[80,1045,TREE],[690,1050,AUTUMN],[170,1068,APPLE],[610,1068,TREE]])prop(i,x,y,12,9,1,true);
 for(const[x,y]of[[215,748],[558,752],[252,996],[524,996],[330,960],[440,960],[150,815],[622,818]])prop(BUSH,x,y,18,7);
-for(let x=8;x<WW;x+=16)if(Math.abs(x-GATE_X)>44)prop(WALL,x,WALL_Y+10,0,0);
-solids.push({x:0,y:WALL_Y-10,w:GATE_X-36,h:20},{x:GATE_X+36,y:WALL_Y-10,w:WW-GATE_X-36,h:20});
+/* the whole of Floor 1 in world pixels. The town and its first fields keep their old place (x 0 to 768, y -272 to 1088); the outer fields lie west, east and north of them.
+   Stay between x -1000 and 1500: beyond that the position means another place */
+const OUT={x0:-384,x1:1152},HOLLOW={x0:168,x1:712,y0:-284,y1:40};
+for(let x=OUT.x0+8;x<OUT.x1;x+=16)if(Math.abs(x-GATE_X)>44)prop(WALL,x,WALL_Y+10,0,0);
+solids.push({x:OUT.x0,y:WALL_Y-10,w:GATE_X-36-OUT.x0,h:20},{x:GATE_X+36,y:WALL_Y-10,w:OUT.x1-GATE_X-36,h:20},
+  {x:OUT.x0,y:WALL_Y,w:14-OUT.x0,h:WH-WALL_Y},{x:WW-14,y:WALL_Y,w:OUT.x1-WW+14,h:WH-WALL_Y});
 prop(TOWER,GATE_X-49,WALL_Y+12,28,22);prop(TOWER,GATE_X+49,WALL_Y+12,28,22);
-// outskirts forest edge: two staggered layers
-for(let y=60,i=0;y<WALL_Y-30;y+=38,i++){prop(i%2?PINE:DARK,30+(i%3)*5,y,12,9,1,true);prop(i%2?DARK:PINE,WW-30-(i%3)*5,y+12,12,9,1,true);if(i%2){prop(BUSH2,68,y+20,18,7);prop(BUSH2,WW-68,y+4,18,7)}}
-for(let x=70,i=0;x<WW-40;x+=40,i++){prop(i%2?PINE:DARK,x,48+(i%3)*7,12,9,1,true);if(i%3===0)prop(BUSH2,x+18,78,18,7)}
+// what is left of the old forest edge: a few trees at the sides, and the belt in front of the hollow
+for(let y=60,i=0;y<WALL_Y-30;y+=38,i++){if(i%4!==1)continue;prop(i%2?PINE:DARK,30+(i%3)*5,y,12,9,1,true);prop(i%2?DARK:PINE,WW-30-(i%3)*5,y+12,12,9,1,true);if(i%2){prop(BUSH2,68,y+20,18,7);prop(BUSH2,WW-68,y+4,18,7)}}
+for(let x=70,i=0;x<WW-40;x+=40,i++){if(x<HOLLOW.x0||x>HOLLOW.x1)continue;prop(i%2?PINE:DARK,x,48+(i%3)*7,12,9,1,true);if(i%3===0)prop(BUSH2,x+18,78,18,7)}
 for(const[x,y,i]of[[110,180,TREE],[180,185,PINE],[380,260,AUTUMN],[405,285,TREE],[590,140,PINE],[625,160,DARK],[95,400,APPLE],[190,400,TREE],[450,500,PINE],[480,520,DARK],[640,540,TREE],[120,545,AUTUMN],[545,240,TREE]])prop(i,x,y,12,9,1,true);
 for(const[x,y]of[[300,455],[520,190],[175,330],[610,400],[400,60],[230,560]])prop(ROCK,x,y,22,11);
 prop(STUMP,440,190,15,9);prop(STUMP,290,510,15,9);
 for(const[x,y]of[[135,190],[205,192],[355,268],[430,292],[570,150],[470,512],[330,100],[612,545],[100,330],[680,320]])prop(BUSH,x,y,18,7);
-for(let c=0;c<COLS;c++){props.push({img:FH,x:c*T+8,y:18,oy:1},{img:FH,x:c*T+8,y:WH-3,oy:1})}
-for(let r=2;r<ROWS;r++){props.push({img:FV,x:8,y:r*T-2,oy:1},{img:FV,x:WW-8,y:r*T-2,oy:1})}
-const BOUND={x0:14,x1:WW-14,y0:20,y1:WH-7};
+for(let c=0;c<COLS;c++){const x=c*T+8;if(x>HOLLOW.x0&&x<HOLLOW.x1)props.push({img:FH,x,y:18,oy:1});props.push({img:FH,x,y:WH-3,oy:1})}
+for(let r=40;r<ROWS;r++){props.push({img:FV,x:8,y:r*T-2,oy:1},{img:FV,x:WW-8,y:r*T-2,oy:1})}
+const BOUND={x0:OUT.x0+14,x1:OUT.x1-14,y0:20,y1:WH-7};
 
-/* ---- north clearing: lives at negative y ---- */
-const EXTR=17,EXT=EXTR*T,MROWS=ROWS+EXTR,ENEMY_NORTH=40;
+/* ---- north clearing: lives at negative y. EXT: how far the land goes north of y 0. OLDN: the strip with the hollow in it ---- */
+const EXTR=72,EXT=EXTR*T,OLDN=17*T,MROWS=ROWS+EXTR,MCOLS=(OUT.x1-OUT.x0)/T;
 const ARENA={x0:228,x1:652,y0:-224,y1:-14},GAP={x0:428,x1:516},LAIR={x:410,y:-135};
-const inClearing=()=>P.y<-8;
+const inHollow=(x,y)=>y<-8&&y>HOLLOW.y0&&x>HOLLOW.x0&&x<HOLLOW.x1,inClearing=()=>inHollow(P.x,P.y);
+/* where boars and spitters live and see you: everywhere past the wall, but not at the hollow */
+const atHollow=(x,y)=>x>HOLLOW.x0&&x<HOLLOW.x1&&y>HOLLOW.y0&&y<HOLLOW.y1,fields=(x,y)=>x<1500&&y<WALL_Y&&!atHollow(x,y);
 (function(){
   for(let i=props.length-1;i>=0;i--){const p=props[i];if((p.tree&&p.y<70||p.img===FH&&p.y===18)&&p.x>GAP.x0&&p.x<GAP.x1)props.splice(i,1)}
   for(let i=solids.length-1;i>=0;i--){const q=solids[i],cx=q.x+q.w/2;if(q.y<70&&q.w<=14&&cx>GAP.x0&&cx<GAP.x1)solids.splice(i,1)}
   BOUND.y0=-EXT+14;
-  solids.push({x:0,y:-EXT,w:ARENA.x0,h:EXT+14},{x:ARENA.x1,y:-EXT,w:WW-ARENA.x1,h:EXT+14},{x:0,y:-EXT,w:WW,h:EXT+ARENA.y0},
+  const H=HOLLOW;solids.push({x:H.x0,y:H.y0,w:ARENA.x0-H.x0,h:14-H.y0},{x:ARENA.x1,y:H.y0,w:H.x1-ARENA.x1,h:14-H.y0},{x:H.x0,y:H.y0,w:H.x1-H.x0,h:ARENA.y0-H.y0},
     {x:ARENA.x0,y:ARENA.y1,w:GAP.x0-ARENA.x0,h:30},{x:GAP.x1,y:ARENA.y1,w:ARENA.x1-GAP.x1,h:30});
-  for(let y=-196,i=0;y<-20;y+=44,i++){for(let x=30+(i%2)*22;x<ARENA.x0-14;x+=44)prop((x+i)%3?PINE:DARK,x,y+(x%7),0,0,1,true);
-    for(let x=ARENA.x1+28+(i%2)*20;x<WW-20;x+=44)prop((x+i)%3?DARK:PINE,x,y+(x%5),0,0,1,true)}
-  for(let x=26,i=0;x<WW-16;x+=34,i++)prop(i%2?PINE:DARK,x,-226+(i%3)*5,0,0,1,true);
+  for(let y=-196,i=0;y<-20;y+=44,i++){for(let x=H.x0+12+(i%2)*22;x<ARENA.x0-14;x+=44)prop((x+i)%3?PINE:DARK,x,y+(x%7),0,0,1,true);
+    for(let x=ARENA.x1+28+(i%2)*20;x<H.x1;x+=44)prop((x+i)%3?DARK:PINE,x,y+(x%5),0,0,1,true)}
+  for(let x=H.x0+12,i=0;x<H.x1;x+=34,i++){prop(i%2?PINE:DARK,x,-226+(i%3)*5,0,0,1,true);prop(i%2?DARK:PINE,Math.min(x+15,H.x1-8),-258+(i%2)*6,0,0,1,true)}
   for(let y=-200;y<-20;y+=38){prop(ROCK,ARENA.x0-6,y,0,0);prop(ROCK,ARENA.x1+6,y+14,0,0)}
   for(let x=ARENA.x0+10;x<ARENA.x1;x+=30)if(x<GAP.x0-8||x>GAP.x1+8)prop(ROCK,x,8+(x%3),0,0);
-  for(let x=8;x<WW;x+=16)props.push({img:FH,x,y:-EXT+18,oy:1});
-  for(let y=-EXT+30;y<30;y+=16)props.push({img:FV,x:8,y,oy:1},{img:FV,x:WW-8,y,oy:1});
 })();
-const[NGROUND,nx]=mk(WW,EXT);
+const[NGROUND,nx]=mk(WW,OLDN);
 (function(){
-  R(nx,'#6b9a41',0,0,WW,EXT);
+  const EXT=OLDN;R(nx,'#6b9a41',0,0,WW,EXT);
   for(let i=0;i<260;i++)disc(nx,['#639139','#72a246','#679640'][i%3],srand()*WW,srand()*EXT,6+srand()*14|0,4+srand()*8|0);
   const cx=440,cy=EXT-120;disc(nx,'#8f8a45',cx,cy,192,92);disc(nx,'#a98f5c',cx,cy,182,84);disc(nx,'#b59a66',cx,cy,150,66);
   for(let i=0;i<1400;i++){const x=srand()*WW|0,y=srand()*EXT|0;R(nx,i%3?'#5f9140':'#9cc75c',x,y,1,2)}
@@ -154,6 +158,56 @@ const grass=[];
 for(let k=0;k<95;k++){const cx=40+srand()*(WW-80),cy=70+srand()*(WALL_Y-110);
   for(let i=0;i<9;i++){const x=cx+srand()*44-22,y=cy+srand()*26-13;if(pathDist(x,y)>22)grass.push({x:x|0,y:y|0,h:5+srand()*5|0,p:srand()*6})}}
 
+/* ================= the outer fields: hunting grounds around the old land, joined by paths =================
+   GLADES: x, y and which woods grow there (0 pines in the west, 1 mixed in the north, 2 autumn in the east). Each one is a home for a pack.
+   Own random numbers (wr), so that nothing drawn elsewhere changes. No quest, chest or secret lies out here */
+const GLADES=[[-205,430,0],[-195,60,0],[-215,-330,0],[-160,-790,0],[130,-1000,1],[250,-540,1],[450,-840,1],[690,-560,1],[920,-960,2],[985,-430,2],[965,40,2],[955,430,2]];
+const WAYS=[[[140,470],[40,478],[-90,455],[-205,430]],[[140,250],[40,215],[-80,120],[-195,60]],[[-205,430],[-262,300],[-240,170],[-195,60]],[[-195,60],[-262,-80],[-250,-210],[-215,-330]],
+  [[-215,-330],[-280,-480],[-230,-640],[-160,-790]],[[-160,-790],[-60,-930],[130,-1000]],[[-215,-330],[-50,-420],[90,-450],[250,-540]],[[250,-540],[300,-690],[450,-840]],[[130,-1000],[290,-960],[450,-840]],[[250,-540],[420,-470],[560,-480],[690,-560]],
+  [[450,-840],[600,-760],[690,-560]],[[450,-840],[680,-930],[920,-960]],[[690,-560],[840,-420],[985,-430]],[[920,-960],[1040,-800],[1020,-620],[985,-430]],[[985,-430],[1050,-260],[1010,-90],[965,40]],[[640,240],[740,205],[860,130],[965,40]],[[965,40],[1045,170],[1030,310],[955,430]],[[640,240],[730,300],[830,395],[955,430]]];
+const WSEGS=WAYS.flatMap(p=>p.slice(1).map((b,i)=>[p[i],b])),wayDist=(x,y)=>{let d=1e9;for(const[a,b]of WSEGS)d=Math.min(d,segDist(x,y,a,b));return d};
+/* a pack: three boars around the middle and a spitter behind them. PACKS and MORE: [x, y, spitter?]. MORE: the outer ones of each pack. The same for solo and for friends (user's rule) */
+const PACKS=GLADES.flatMap(([x,y],i)=>{const s=i%2?-1:1;return[[x-42*s,y-8],[x+36*s,y+20],[x-4*s,y+48],[x+8*s,y-52,1]]});
+const MORE=[[205,435],[565,290],[330,95],...GLADES.flatMap(([x,y],i)=>{const s=i%2?-1:1;return[[x+66*s,y-24],[x-68*s,y+34],[x-50*s,y-46,1]]})];
+/* the trees out here are many and never move, so they are looked up by place instead of one by one */
+const WOODS=new Map(),wkey=(x,y)=>Math.floor(x/64)*1000+Math.floor(y/64);
+const woods=(x,y,r)=>{for(let a=-1;a<2;a+=2)for(let b=-1;b<2;b+=2){const l=WOODS.get(wkey(x+a*20,y+b*20));if(l)for(const s of l)if(x+r>s.x&&x-r<s.x+s.w&&y+r*.6>s.y&&y-r*.6<s.y+s.h)return true}return false};
+let LAND;
+(function(){
+  let ws=90210;const wr=()=>(ws=(ws*16807)%2147483647)/2147483647,X=OUT.x0,W=OUT.x1-X,H=EXT+WH,Y=-EXT;
+  const old=(x,y,m=0)=>x>-m&&x<WW+m&&y>16-m&&y<WALL_Y||x>HOLLOW.x0-m&&x<HOLLOW.x1+m&&y>HOLLOW.y0-m&&y<=16;
+  const put=(img,x,y,bw,bh,tree)=>{const p={img,x,y,tree:!!tree,oy:1};props.push(p);if(img===BUSH||img===BUSH2){p.bush=true;p.rustle=0;bushes.push(p);return}if(bw){const s={x:x-bw/2,y:y-bh,w:bw,h:bh},k=wkey(x,y-bh/2);WOODS.has(k)?WOODS.get(k).push(s):WOODS.set(k,[s])}};
+  /* trees, bushes and rocks, never too close to each other, to a path or to a glade */
+  const set=[],free=(x,y,gap)=>!set.some(o=>Math.abs(o[0]-x)<gap&&Math.abs(o[1]-y)<gap*.8);
+  const KINDS=[[PINE,PINE,DARK,TREE],[DARK,TREE,PINE,DARK,APPLE],[AUTUMN,AUTUMN,TREE,APPLE,AUTUMN]],land=(x,y)=>{let d=1e9,k=1;for(const[a,b,w]of GLADES){const e=(a-x)**2+(b-y)**2;if(e<d){d=e;k=w}}return[Math.sqrt(d),k]};
+  for(let i=0;i<5200;i++){const x=X+44+wr()*(W-88),y=Y+66+wr()*(WALL_Y-Y-110),u=wr(),grove=Math.sin(x*.013+y*.004)+Math.sin(y*.015-x*.006+2);
+    if(old(x,y,14))continue;const[d,k]=land(x,y);if(d<98||wayDist(x,y)<32||!free(x,y,grove>.1?38:74))continue;set.push([x,y]);
+    if(u<.76)put(KINDS[k][wr()*KINDS[k].length|0],x|0,y|0,12,9,true);else if(u<.9)put(k===2?BUSH:BUSH2,x|0,y|0);else if(u<.97)put(ROCK,x|0,y|0,22,11);else put(STUMP,x|0,y|0,15,9)}
+  /* the edge of the world: two rows of trees and a fence */
+  for(let y=Y+58,i=0;y<WALL_Y-24;y+=38,i++)for(const[x,s]of[[X,1],[OUT.x1,-1]]){put(i%2?PINE:DARK,x+s*(28+i%3*5),y,12,9,true);if(i%3===0)put(BUSH2,x+s*56,y+16)}
+  for(let x=X+66,i=0;x<OUT.x1-50;x+=38,i++){put(i%2?DARK:PINE,x,Y+52+i%3*6,12,9,true);if(i%4===0)put(BUSH2,x+18,Y+76)}
+  for(let x=X+8;x<OUT.x1;x+=16)props.push({img:FH,x,y:Y+18,oy:1});for(let y=Y+30;y<WALL_Y;y+=16)props.push({img:FV,x:X+8,y,oy:1},{img:FV,x:OUT.x1-8,y,oy:1});
+  /* deep woods left and right of the town. Nobody can go there */
+  for(let y=WALL_Y+48,i=0;y<WH+30;y+=34,i++)for(let k=0;k<9;k++)for(const s of[0,1]){const x=(s?WW+28:X+18)+k*40+i%2*18;if(s||x<-18)put((k+i)%3?DARK:PINE,x|0,y+k%3*5,0,0,true)}
+  for(const p of[...props])if(p.x<0)p.x=Math.round(p.x);
+  /* the ground */
+  const[c,x]=mk(W,H),V=[['#6b9a40','#7aaa46','#6a9440'],['#659139','#72a246','#6f9f43'],['#7dab48','#84ab4a','#73a345']];LAND=c;x.translate(-X,-Y);
+  R(x,'#73a345',X,Y,W,H);const blob=(a,b)=>{const k=land(a,b)[1];disc(x,V[k][wr()*3|0],a,b,6+wr()*18|0,4+wr()*10|0)};
+  for(let i=0;i<2300;i++)blob(X+wr()*W,Y+wr()*(WALL_Y-Y));
+  R(x,'#466f37',X,WALL_Y,-X,WH-WALL_Y);R(x,'#466f37',WW,WALL_Y,OUT.x1-WW,WH-WALL_Y);
+  x.drawImage(GROUND,0,0);const hw=HOLLOW.x1-HOLLOW.x0;x.drawImage(NGROUND,HOLLOW.x0,0,hw,OLDN,HOLLOW.x0,-OLDN,hw,OLDN);
+  for(let i=0;i<230;i++){const a=wr()*(WALL_Y-20);blob(wr()*26-13,a);blob(WW+wr()*26-13,a);const b=wr()*WW;if(b<HOLLOW.x0-20||b>HOLLOW.x1+20)blob(b,wr()*26-13)}
+  for(let i=0;i<90;i++){const a=HOLLOW.y0+wr()*280;blob(HOLLOW.x0+wr()*20-12,a);blob(HOLLOW.x1+wr()*20-8,a);blob(HOLLOW.x0+wr()*hw,-OLDN-wr()*16)}
+  const free_=(a,b)=>!old(a,b,-16)&&b<WALL_Y-4;
+  for(let i=0;i<23000;i++){const a=X+wr()*W|0,b=Y+wr()*(WALL_Y-Y)|0;if(!free_(a,b))continue;R(x,'#5f9140',a,b,1,2);R(x,'#5f9140',a+2,b+1,1,2);R(x,'#9cc75c',a+1,b-1,1,2)}
+  for(const[a,b]of GLADES)for(const[col,r]of[['#8f8a45',46],['#a98f5c',40],['#b59a66',28]])for(let i=0;i<8;i++){const q=i*TAU/8;disc(x,col,a+Math.cos(q)*r*.55,b+Math.sin(q)*r*.34,r*(.6+(i*37%5)*.05)|0,r*(.4+(i*23%4)*.04)|0)}
+  for(const[lim,col]of[[17,'#8f8a45'],[13,'#a98457'],[11,'#c09a66']])for(const[p,q]of WSEGS){const x0=Math.min(p[0],q[0])-20,x1=Math.max(p[0],q[0])+20,y0=Math.min(p[1],q[1])-20,y1=Math.max(p[1],q[1])+20;
+    for(let b=y0-y0%2;b<y1;b+=2)for(let a=x0-x0%2;a<x1;a+=2)if(segDist(a,b,p,q)+wr()*5-2.5<lim)R(x,col,a,b,2,2)}
+  for(const[p,q]of WSEGS)for(let i=0;i<Math.hypot(q[0]-p[0],q[1]-p[1])*.35;i++){const k=wr();R(x,wr()<.5?'#d8b57e':'#9c7a50',p[0]+(q[0]-p[0])*k+wr()*18-9,p[1]+(q[1]-p[1])*k+wr()*18-9,2,1)}
+  for(let i=0;i<1500;i++){const a=X+20+wr()*(W-40)|0,b=Y+20+wr()*(WALL_Y-Y-50)|0,col=['#fff3d6','#f2a7b8','#ffd45e','#b9a4ef'][wr()*4|0];if(!free_(a,b)||wayDist(a,b)<20||land(a,b)[0]<48)continue;R(x,'#4f8038',a,b+2,1,2);R(x,col,a-1,b,3,1);R(x,col,a,b-1,1,3);R(x,'#e8912f',a,b)}
+  for(let k=0;k<230;k++){const cx=X+40+wr()*(W-80),cy=Y+90+wr()*(WALL_Y-Y-140);if(old(cx,cy,24)||land(cx,cy)[0]<66)continue;for(let i=0;i<9;i++){const a=cx+wr()*44-22,b=cy+wr()*26-13;if(wayDist(a,b)>22)grass.push({x:a|0,y:b|0,h:5+wr()*5|0,p:wr()*6})}}
+})();
+
 /* fountain (animated) */
 const FOUNT={x:384,y:858};solids.push({x:FOUNT.x-33,y:FOUNT.y-30,w:66,h:30});
 function drawFountain(){const x=FOUNT.x,y=FOUNT.y-16,O='#2b1a22';
@@ -166,14 +220,15 @@ function drawGrass(a){const sway=Math.sin(time*2+a.p+a.x*.03)*2,d=a.x-P.x,push=M
   for(let k=-1;k<=1;k++){const h=a.h-Math.abs(k)*2;for(let i=0;i<h;i++)R(g,i>h-3?'#b9d96a':i>2?'#6fa343':'#4c7d35',a.x+k*2+Math.round((t+k)*(i/h)*(i/h)),a.y-i)}}
 
 /* map pictures: s = pixels per tile */
-function makeMap(s){const[c,x]=mk(COLS*s,MROWS*s),f=s/T;x.translate(0,EXTR*s);
-  R(x,'#5f8f3c',0,-EXTR*s,c.width,EXTR*s);disc(x,'#b59a66',440*f,-120*f,Math.max(2,190*f|0),Math.max(2,90*f|0));R(x,'#c09a66',456*f,-50*f,Math.ceil(34*f),Math.ceil(150*f));
-  R(x,'#5f8f3c',0,0,c.width,ROWS*s);R(x,'#7fae4a',0,WALL_Y*f,c.width,ROWS*s-WALL_Y*f);
+function makeMap(s){const[c,x]=mk(MCOLS*s,MROWS*s),f=s/T,L=OUT.x0/T;x.translate(-L*s,EXTR*s);
+  R(x,'#5f8f3c',L*s,-EXTR*s,c.width,c.height);R(x,'#35592f',L*s,WALL_Y*f,c.width,c.height);disc(x,'#b59a66',440*f,-120*f,Math.max(2,190*f|0),Math.max(2,90*f|0));R(x,'#c09a66',456*f,-50*f,Math.ceil(34*f),Math.ceil(150*f));
+  R(x,'#7fae4a',0,WALL_Y*f,COLS*s,ROWS*s-WALL_Y*f);
+  for(let r=-EXTR;r<WALL_Y/T;r++)for(let q=L;q<L+MCOLS;q++)if(wayDist(q*T+8,r*T+8)<15)R(x,'#c09a66',q*s,r*s,s,s);for(const[a,b]of GLADES)disc(x,'#b59a66',a*f,b*f,Math.max(1,46*f|0),Math.max(1,30*f|0));
   for(let r=0;r<ROWS;r++)for(let q=0;q<COLS;q++){if(inCobble(q,r))R(x,'#c9bb9f',q*s,r*s,s,s);else if(r*T<WALL_Y&&pathDist(q*T+8,r*T+8)<15)R(x,'#c09a66',q*s,r*s,s,s)}
   for(const p of props){if(p.tree||p.img===BUSH||p.img===BUSH2)disc(x,'#2f5c34',p.x*f,(p.y-12)*f,Math.max(0,s*.7|0),Math.max(0,s*.6|0));
     else if(p.house)R(x,['#b5503c','#2f7f86','#8a5a9a','#c98a35'][HOUSES.indexOf(p.img)],(p.x-p.img.width/2)*f,(p.y-60)*f,Math.ceil(p.img.width*f),Math.ceil(50*f));
     else if(p.img===ROCK)R(x,'#aeabb2',(p.x-10)*f,(p.y-12)*f,Math.ceil(20*f),Math.ceil(12*f))}
-  R(x,'#8c8a94',0,(WALL_Y-8)*f,(GATE_X-36)*f,Math.max(2,s));R(x,'#8c8a94',(GATE_X+36)*f,(WALL_Y-8)*f,c.width,Math.max(2,s));
+  R(x,'#8c8a94',L*s,(WALL_Y-8)*f,(GATE_X-36-OUT.x0)*f,Math.max(2,s));R(x,'#8c8a94',(GATE_X+36)*f,(WALL_Y-8)*f,c.width,Math.max(2,s));
   disc(x,'#4fa8d0',FOUNT.x*f,(FOUNT.y-16)*f,Math.max(1,36*f|0),Math.max(1,18*f|0));R(x,'#b5503c',480*f,766*f,Math.ceil(40*f),Math.ceil(20*f));
   return c}
 const MINI=makeMap(1),BIGMAP=makeMap(4);
@@ -185,6 +240,8 @@ const doorOpen=()=>gk>0||floor1BossDefeated;
 const nearDoor=()=>!inRoom()&&Math.hypot(P.x-DOOR.x,P.y-DOOR.y-8)<30;
 const nearExit=()=>inRoom()&&Math.hypot(P.x-EXITD.x,P.y-EXITD.y+8)<30;
 const nearStairs=()=>inRoom()&&Math.hypot(P.x-STAIRS.x,P.y-STAIRS.y-10)<32;
+/* a camera corner, or a point to look at, that never shows past the edge of Floor 1 */
+const camF1=(x,y)=>[VW>=OUT.x1-OUT.x0?(OUT.x0+OUT.x1-VW)/2:clamp(x,OUT.x0,OUT.x1-VW),VH>=WH+EXT?(WH-EXT-VH)/2:clamp(y,-EXT,WH-VH)],lookF1=(x,y)=>{const[a,b]=camF1(x-VW/2,y-VH/2);return[a+VW/2,b+VH/2]};
 const say=(s,col='#ffb0a0')=>banner={s,t:0,small:true,col};
 /* room art */
 const[ROOMBG,rx]=mk(432,336);

@@ -12,7 +12,7 @@ const BOLD={swordsman:1.3,healer:1.35};          // swings against bosses and na
 const LIST={
   swordsman:{name:'SWORDSMAN',weapon:'SWORD',hurt:.9,lines:['UP CLOSE. A THREE-HIT COMBO,','DASHES AND WIDE SWEEPS.'],note:'TAKES 10% LESS DAMAGE'},
   archer:{name:'ARCHER',weapon:'BOW',hurt:1.15,lines:['FROM AFAR. HOLD ATTACK TO DRAW,','LET GO TO SHOOT.'],note:'TAKES 15% MORE DAMAGE'},
-  mage:{name:'MAGE',weapon:'STAFF',hurt:1.2,lines:['HOLD ATTACK TO THROW ORBS THAT','BURST. SPELLS HIT WHOLE GROUPS.'],note:'TAKES 20% MORE DAMAGE'},
+  mage:{name:'MAGE',weapon:'STAFF',hurt:1.15,lines:['HOLD ATTACK TO THROW ORBS THAT','BURST. SPELLS HIT WHOLE GROUPS.'],note:'TAKES 15% MORE DAMAGE'},
   healer:{name:'HEALER',weapon:'MACE',hurt:1,lines:['UP CLOSE. EVERY SWING THAT HITS','HEALS YOU. SHIELDS AND CIRCLES.'],note:'SWINGS HIT 20% LIGHTER'}};
 /* weapon colours: handle, its bands, and the glowing part */
 const LOOK={starterbow:['#a8713f','#d9b27c'],reedbow:['#5d8f3e','#c8f0a0'],tuskbow:['#7a3f2c','#fff3d6'],thornbow:['#5a3468','#ff8ab0'],mistbow:['#7f98ab','#7fe8dc'],heronbow:['#5f7f9c','#ffffff'],duskbow:['#4a4478','#ffd45e'],

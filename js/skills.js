@@ -117,7 +117,7 @@ function apply(b,type,dur){
   if(type==='stun'&&!boss&&b.f2){Attacks.cancel(b);b.state='rest';b.t=.4;b.chain=0}}
 /* one sound per effect. Quiet for damage ticks, none when the foe is out of view, and never two of a kind at once */
 const SOUND={burn(){beep(180,.22,'sawtooth',.045,420);beep(900,.1,'square',.015,-500)},bleed(){beep(640,.09,'sawtooth',.045,-430);setTimeout(()=>beep(190,.1,'triangle',.05,-80),70)},
-  slow(){beep(1500,.14,'triangle',.05,500);setTimeout(()=>beep(2100,.2,'sine',.04,-300),80)},stun(){beep(120,.16,'square',.06,-60);[1320,990,1320].forEach((n,i)=>setTimeout(()=>beep(n,.09,'triangle',.045),60+i*75))},
+  slow(){beep(1500,.14,'triangle',.034,500);setTimeout(()=>beep(2100,.2,'sine',.027,-300),80)},stun(){beep(120,.16,'square',.045,-60);[1320,990,1320].forEach((n,i)=>setTimeout(()=>beep(n,.09,'triangle',.029),60+i*75))},
   tick_burn(){beep(260,.05,'sawtooth',.014,160)},tick_bleed(){beep(210,.05,'triangle',.022,-70)}},heard={};
 function noise(id,b){if(Math.abs(b.x-P.x)>VW/2+20||Math.abs(b.y-P.y)>VH/2+20||time-(heard[id]??-9)<.14&&time>=heard[id])return;heard[id]=time;SOUND[id]()}
 /* what comes off a foe while an effect lasts: embers and smoke, drops of blood, flakes of ice */
@@ -333,7 +333,7 @@ function skillSlot(x,y,key,id){
   ctext(key,x+13,y+28,'#fff8e7',O)}
 /* the in-game bar: small cells side by side, the key on the lower edge, and no cell for an empty skill slot */
 const CELL=22,STEP=23;let healBox=null;
-const bladeIcon=(x,y)=>{const c={edge:'#e0588a',mistsaber:'#3fb8ac',streamsword:'#3f8fd0',dusksword:'#7a62d0',fang:'#d9533f',ironleaf:'#5fae4a',starter:'#6c7686'}[Equip.weaponId()];for(let i=0;i<11;i++)R(g,c,x-5+i,y+4-i,3,2);R(g,'#b5503c',x-5,y+1,2,2);R(g,'#b5503c',x-3,y+3,4,2);R(g,'#b5503c',x-7,y+6,3,3)};
+const bladeIcon=(x,y)=>{const c={edge:'#e0588a',mistsaber:'#3fb8ac',streamsword:'#3f8fd0',dusksword:'#7a62d0',fang:'#d9533f',ironleaf:'#5fae4a',starter:'#6c7686'}[window.Equip?Equip.weaponId():'starter'];for(let i=0;i<11;i++)R(g,c,x-5+i,y+4-i,3,2);R(g,'#b5503c',x-5,y+1,2,2);R(g,'#b5503c',x-3,y+3,4,2);R(g,'#b5503c',x-7,y+6,3,3)};
 function cell(x,key,paint,cd=0,max=1,dim=false){const y=-CELL-2;
   R(g,O,x+1,y,CELL-2,CELL);R(g,O,x,y+1,CELL,CELL-2);R(g,'#b98552',x+1,y+1,CELL-2,CELL-2);R(g,'#f6e3b4',x+2,y+2,CELL-4,CELL-4);
   paint(x+11,y+10);

@@ -14,7 +14,7 @@ const readJSON=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){retur
 const onF2=()=>f2.state.on;
 const floorNow=()=>!onF2()?1:Floor5.inside()?5:Floor4.inside()?4:Floor3.inside()?3:2;
 /* with a friend you stay on Floor 1, so a spawn point on another floor has to wait until you play solo */
-const wakeAt=()=>spawn&&(!Together.on||spawn.floor===1)?spawn:null;
+const wakeAt=()=>spawn&&(!Together.on||spawn.floor===1&&!Together.deep)?spawn:null;
 const useKey=()=>bind.inventory==='KeyE'||!Object.values(bind).includes('KeyE')?'KeyE':bind.interact;
 
 /* ---------- compose and write ---------- */
@@ -104,15 +104,15 @@ drawMenu=function(){
   button(x+30,y+30,78,14,'RESUME',()=>openMenu('pause'));button(x+112,y+30,78,14,'CHANGE LOOK',()=>openMenu('look'));
   button(x+30,y+48,78,14,'SAVE GAME [G]',manualSave);button(x+112,y+48,78,14,'CHANGE KEYS',()=>openMenu('settings'));
   button(x+30,y+66,160,14,confirmNew?'CLICK AGAIN TO ERASE':'RESET / NEW GAME',()=>{if(Together.on){toastShow('ONLY WHEN YOU PLAY SOLO');return}if(!confirmNew){confirmNew=true;return}confirmNew=false;wipe();openMenu('pause');toastShow('NEW GAME')},confirmNew);
-  button(x+30,y+84,160,14,Together.on?'PLAY SOLO':'PLAY WITH A FRIEND',()=>Together.on?Together.solo():Together.open());
+  button(x+30,y+84,160,14,Together.on?'PLAY SOLO':'PLAY WITH FRIENDS',()=>Together.on?Together.solo():Together.open());
   Camera.slider(x+12,y+104,196);Camera.sound(x+12,y+122,196);
   ctext('SPAWN: '+(spawn?spawn.name:'NOT SET'),VW/2,y+144,'#2f7f86',null);
-  ctext('KEYBINDS, ZOOM AND VOLUME ARE KEPT ON RESET',VW/2,y+158,'#8a7661',null);
+  ctext(Together.invite||'KEYBINDS, ZOOM AND VOLUME ARE KEPT ON RESET',VW/2,y+158,'#8a7661',null);
 };
 drawHUD=function(){
   base.drawHUD();
   if(started&&!menu&&!dialog){const b=BTN();R(g,'#2b1a22',b.x,b.y,b.w,b.h);R(g,'#e3c48a',b.x+1,b.y+1,b.w-2,b.h-2);ctext('SAVE',b.x+b.w/2,b.y+3,'#5a3526',null)}
-  if(P.dead&&wakeAt()&&!onF2()){R(g,'#140c14',VW/2-110,VH/2+6,220,10);ctext('PRESS '+K('reset')+' TO WAKE AT '+spawn.name,VW/2,VH/2+8,'#fff8e7')}
+  if(P.dead&&!Together.down&&wakeAt()&&!onF2()){R(g,'#140c14',VW/2-110,VH/2+6,220,10);ctext('PRESS '+K('reset')+' TO WAKE AT '+spawn.name,VW/2,VH/2+8,'#fff8e7')}
 };
 render=function(){
   base.render();

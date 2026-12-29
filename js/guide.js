@@ -59,15 +59,48 @@ const setPin=id=>{pin=id;stamp=-1;save()};
 function refresh(){ // nearest-target search runs 5 times a second, not every frame
   if(time-stamp<.2&&time>=stamp&&target?.floor===onF2())return;
   stamp=time;cache=quests();const q=active(cache),t=window.Depths?.inside()?Depths.goal(q):q&&q.to();target={t,floor:onF2()}}
+/* ---------- the way there: around walls, trees and cliffs ----------
+   A* over 16 px cells, a few cells per frame. Where finding the way is the challenge (OPEN says no) the arrow stays a straight one, and also when there is no way.
+   Nobody may learn anything secret from it: it only leads to targets that already have an arrow */
+const CELL=16,WORK=260,MOST=16000,AHEAD=84;
+/* Floor 1, Floor 2 outside, Floor 4, and Floor 5 without its maze. Not: the fog of Floor 3, both labyrinths, the dungeons with puzzles, the hidden places, rooms */
+const OPEN=(x,y)=>!window.Hollows?.at(x)&&(x>-1000&&x<1500||x>-4500&&x<=-1000||x>-60000&&x<-50000||x>-84000&&x<-84000+150*16);
+let way=null,job=null,again=0;
+const cid=(i,j)=>i*1e5+j+5e4,mid=v=>v*CELL+CELL/2,off=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function begin_(t){const i=Math.floor(P.x/CELL),j=Math.floor(P.y/CELL),s={i,j,g:0,f:0,from:null};
+  job={t:{x:t.x,y:t.y},heap:[s],best:new Map([[cid(i,j),0]]),wall:new Map(),n:0,near:null}}
+const put=(h,o)=>{let k=h.push(o)-1;while(k){const p=k-1>>1;if(h[p].f<=o.f)break;h[k]=h[p];k=p}h[k]=o},take=h=>{const top=h[0],o=h.pop();if(h.length){let k=0;for(;;){let c=2*k+1;if(c>=h.length)break;if(c+1<h.length&&h[c+1].f<h[c].f)c++;if(h[c].f>=o.f)break;h[k]=h[c];k=c}h[k]=o}return top};
+function shut(i,j){const k=cid(i,j);let v=job.wall.get(k);if(v===undefined){v=blocked(mid(i),mid(j),P.r+1)||!OPEN(mid(i),mid(j));job.wall.set(k,v)}return v}
+function work(){
+  const T_=job.t;for(let n=0;n<WORK;n++){
+    if(!job.heap.length||job.n++>MOST){way={t:T_,pts:null};job=null;return}
+    const o=take(job.heap);if(o.g>job.best.get(cid(o.i,o.j)))continue;
+    if(Math.hypot(mid(o.i)-T_.x,mid(o.j)-T_.y)<30){const pts=[{x:T_.x,y:T_.y}];for(let q=o;q;q=q.from)pts.push({x:mid(q.i),y:mid(q.j)});pts.reverse();way={t:T_,pts,k:0};job=null;return}
+    for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){if(!a&&!b)continue;const i=o.i+a,j=o.j+b;if(shut(i,j)||a&&b&&(shut(i,o.j)||shut(o.i,j)))continue;
+      const g_=o.g+(a&&b?1.414:1),k=cid(i,j);if(g_>=(job.best.get(k)??1e9))continue;job.best.set(k,g_);put(job.heap,{i,j,g:g_,f:g_+Math.hypot(mid(i)-T_.x,mid(j)-T_.y)/CELL,from:o})}}}
+const clear_=(a,b)=>{const n=Math.ceil(off(a,b)/6);for(let i=1;i<n;i++)if(blocked(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n,P.r-1))return false;return true};
+/* the next point to walk to, or null for a straight arrow */
+function lead(t){
+  if(!OPEN(P.x,P.y)||!OPEN(t.x,t.y)||off(P,t)>4000){way=job=null;return null}
+  const moved=!way||off(way.t,t)>40;
+  if(!job&&(moved||way.lost&&time>again||time-again>4||time<again-4)){again=time+(way?.lost?.6:0);begin_(t)}
+  if(job)work();
+  if(!way?.pts||off(way.t,t)>400)return null;
+  const l=way.pts;let near=1e9;for(let i=0;i<l.length;i++){const d=off(P,l[i]);if(d<near){near=d;way.k=i}}
+  way.lost=near>60;if(way.lost)return null;
+  let to=null,run=0;for(let i=way.k+1;i<l.length&&run<AHEAD;i++){run+=off(l[i],l[i-1]);if(!clear_(P,l[i]))break;to=l[i]}
+  return to||l[Math.min(way.k+1,l.length-1)]}
+const wayLeft=()=>{if(!way?.pts)return 0;let n=0;for(let i=way.k+1;i<way.pts.length;i++)n+=off(way.pts[i],way.pts[i-1]);return n};
 function chevron(x,y,a,col){
   const c=Math.cos(a),s=Math.sin(a),dot=(f,l,k,w)=>R(g,k,x+c*f-s*l-w/2,y+s*f+c*l-w/2,w,w);
   for(const[k,w]of[['#2b1a22',4],[col,2]])for(let i=0;i<=6;i++){dot(3-i*.85,i*.8,k,w);dot(3-i*.85,-i*.8,k,w)}}
 function draw(){
   if(mode==='off'||P.dead||dialog)return;refresh();const t=target&&target.t;if(!t)return;
-  const ox=P.x,oy=P.y-8,dx=t.x-ox,dy=t.y-8-oy,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
-  if(d<90){ // close enough: a small bobbing marker on the target itself
+  const ox=P.x,oy=P.y-8,d=Math.hypot(t.x-ox,t.y-P.y),to=d<44?null:lead(t),e=to||t,a=Math.atan2(e.y-8-oy,e.x-ox);
+  if(d<90&&!(to&&wayLeft()>170)){ // close enough: a small bobbing marker on the target itself
     g.globalAlpha=.8;chevron(t.x,t.y-(t.boss||t.boss2?52:32)+Math.sin(time*5)*2,Math.PI/2,'#ffd45e');g.globalAlpha=1;return}
-  if(mode==='line'){g.globalAlpha=.35;for(let i=22+(time*14)%8;i<Math.min(d-20,130);i+=8)R(g,'#ffd45e',ox+Math.cos(a)*i-1,oy+Math.sin(a)*i-1,2,2)}
+  if(mode==='line'){g.globalAlpha=.6;const l=to&&way?.pts?[P,...way.pts.slice(way.k+1)]:[P,t];let run=0,next=22+(time*14)%8;
+    for(let i=1;i<l.length&&run<130;i++){const p=l[i-1],q=l[i],s=off(p,q)||1;for(;next<=run+s&&next<130;next+=8){const k=(next-run)/s;R(g,'#ffd45e',p.x+(q.x-p.x)*k-1,p.y+(q.y-p.y)*k-9,2,2)}run+=s}}
   g.globalAlpha=.75;const r=(mode==='line'?22:24)+Math.sin(time*4)*1.5;chevron(ox+Math.cos(a)*r,oy+Math.sin(a)*r,a,'#ffd45e');g.globalAlpha=1}
 
 /* ---------- tracker marker + quest log ---------- */
@@ -95,6 +128,6 @@ drawMenu=function(){
   ctext('CLICK A QUEST TO PIN IT.  J CLOSES.',VW/2,y+157,'#b5503c',null);
   MODES.forEach((m,i)=>button(x+48+i*70,y+168,64,13,'GUIDE '+m.toUpperCase(),()=>setMode(m),mode===m))};
 
-return{draw,quests,pin:setPin,setMode,get mode(){return mode},get pinned(){return pin},get target(){return target&&target.t},goal(){refresh();return target&&target.t},current:()=>active(quests()),
+return{draw,quests,pin:setPin,setMode,lead,get way(){return way},get mode(){return mode},get pinned(){return pin},get target(){return target&&target.t},goal(){refresh();return target&&target.t},current:()=>active(quests()),
   save:()=>({mode,pin}),load(d){mode=MODES.includes(d?.mode)?d.mode:'arrow';pin=typeof d?.pin==='string'?d.pin:null;stamp=-1},reset(){pin=null;stamp=-1}};
 })();

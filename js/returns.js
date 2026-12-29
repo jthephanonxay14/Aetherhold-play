@@ -25,7 +25,7 @@ function fell(id){const H=HUNTS[id];S.hunts.push(id);reward(H.marks,0,H.items);t
 function newSilver(){const H=HUNTS.silvermane,p=far(H.spots);return{...newBoar(p.x,p.y),rare:'silvermane',elite:'silvermane',C:H,r:H.r,...f1hp(H.hp),state:'idle',t:1}}
 function think(b,dt){
   const H=b.C;if(b.dead)return;b.inv=Math.max(0,b.inv-dt);b.flash=Math.max(0,b.flash-dt);knock(b,dt);b.t-=dt;Attacks.tickCaster(b,dt,move);
-  const dx=P.x-b.x,dy=P.y-b.y,d=Math.hypot(dx,dy)||1,safe=P.dead||P.y>WALL_Y-24||P.y<ENEMY_NORTH;
+  const dx=P.x-b.x,dy=P.y-b.y,d=Math.hypot(dx,dy)||1,safe=P.dead||P.y>WALL_Y-24||!fields(P.x,P.y);
   if(!safe&&!b.aggro&&d<105)b.aggro=true;
   if(b.aggro&&(safe||Math.hypot(b.x-b.hx,b.y-b.hy)>260||d>260)){b.aggro=false;b.state='idle';Attacks.cancel(b)}
   const walk=(x,y,v)=>{const l=Math.hypot(x,y)||1;b.face=x>0?'r':'l';b.anim+=dt*6;if(move(b,x/l*v*dt,y/l*v*dt))move(b,-y/l*v*dt,x/l*v*dt)};

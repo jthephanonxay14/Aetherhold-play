@@ -24,7 +24,7 @@ const CFG={
     tusk:{name:'TUSK HUNT',target:'OLD GRIMTUSK',short:'GRIMTUSK',need:1,col:100,xp:150}},
   boar:{hp:85,dmg:14,wander:22,chase:44,sight:82,windup:.6,charge:.38,chargeSpeed:175,rest:.8,iframes:.22,respawn:7,xp:25}
 };
-const T=16, COLS=48, ROWS=68, WW=COLS*T, WH=ROWS*T;
+const T=16, COLS=48, ROWS=68, WW=COLS*T, WH=ROWS*T;      // Floor 1's town and the fields right in front of it. The land around them: OUT in maps.js
 
 /* ================= canvas ================= */
 const cv=document.getElementById('game'), g=cv.getContext('2d');
@@ -35,6 +35,8 @@ function resize(){
   VW=Math.max(1,Math.floor(W/SCALE)); VH=Math.max(1,Math.floor(H/SCALE));
   cv.width=VW; cv.height=VH;
   cv.style.width=VW*SCALE/d+'px'; cv.style.height=VH*SCALE/d+'px';
+  // on whole screen pixels: centered by CSS, an odd window size would put the picture half a pixel off and soften it
+  cv.style.position='absolute';cv.style.left=Math.floor((W-VW*SCALE)/2)/d+'px';cv.style.top=Math.floor((H-VH*SCALE)/2)/d+'px';
   g.imageSmoothingEnabled=false;
 }
 addEventListener('resize',resize); resize();
@@ -113,7 +115,7 @@ let shots=[],bossRt=0,wasIn=false,slamFx=null;
 let P,boars,parts,nums,ghosts,drops=[],dialog,shake=0,hitstop=0,time=0,kills=0,coins=0,sword=false,quest='none',qn=0,choiceBtns=[],gk=0,armor=null,floor1BossDefeated=false,warp=null,hazards=[],bounty={boar:null,spit:null,tusk:null},qShow=0,bq='none',hShow=0,inv={hide:0,potion:0},started=false,muted=!!SAVE.muted,debug=false,banner=null,zone='town',zoneT=0,wild=0,lvfx=0,toast=null;
 let menu=null,capture=null,note='',confirmWipe=false,buttons=[];
 const cam={x:0,y:0};
-function spawnWorld(){boars=[...HOMES.map(h=>newBoar(h[0],h[1])),...SPITTER_HOMES.map(h=>newSpitter(h[0],h[1])),newBoss(),...(floor1BossDefeated?[]:[newLord()])];warp=null;hazards=[];shots=[];wasIn=false;parts=[];nums=[];ghosts=[];dialog=null;banner=null;hitstop=shake=lvfx=0;zone=P.y<WALL_Y?'wild':'town';wild=zone==='wild'?1:0}
+function spawnWorld(){boars=[...HOMES.map(h=>newBoar(h[0],h[1])),...SPITTER_HOMES.map(h=>newSpitter(h[0],h[1])),...[...PACKS,...MORE].map(h=>h[2]?newSpitter(h[0],h[1]):newBoar(h[0],h[1])),newBoss(),...(floor1BossDefeated?[]:[newLord()])];warp=null;hazards=[];shots=[];wasIn=false;parts=[];nums=[];ghosts=[];dialog=null;banner=null;hitstop=shake=lvfx=0;zone=P.y<WALL_Y?'wild':'town';wild=zone==='wild'?1:0}
 function setProgress(s){P.lv=s.lv||1;P.xp=s.xp||0;P.max=CFG.player.hp+(P.lv-1)*10;P.hp=P.max;coins=s.coins||0;sword=!!s.sword;bossRt=s.bossRt||0;gk=s.gk||0;if(s.weapon==='ironleaf')sword=true;quest=s.quest||'none';bq=s.bq||'none';qn=s.qn||0;kills=s.kills||0;inv={hide:0,potion:0,...s.inv};if(s.weapon==='fang'&&!inv.fang)inv.fang=1;
   floor1BossDefeated=!!s.floor1BossDefeated;
   armor=s.armor==='vest'&&inv.vest?'vest':null;bounty={boar:null,spit:null,tusk:null,...s.bounty};
