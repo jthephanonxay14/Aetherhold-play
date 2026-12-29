@@ -98,13 +98,14 @@ addEventListener('mousedown',e=>{                          // capture phase: the
 /* ---------- drawing ---------- */
 drawMenu=function(){
   if(menu!=='pause'){confirmNew=false;return base.drawMenu()}
-  buttons=[];const[x,y]=frameMenu('PAUSED',220,156);
+  buttons=[];const[x,y]=frameMenu('PAUSED',220,174);
   button(x+30,y+30,78,14,'RESUME',()=>openMenu('pause'));button(x+112,y+30,78,14,'CHANGE LOOK',()=>openMenu('look'));
   button(x+30,y+48,78,14,'SAVE GAME [G]',manualSave);button(x+112,y+48,78,14,'CHANGE KEYS',()=>openMenu('settings'));
   button(x+30,y+66,160,14,confirmNew?'CLICK AGAIN TO ERASE':'RESET / NEW GAME',()=>{if(!confirmNew){confirmNew=true;return}confirmNew=false;wipe();openMenu('pause');toastShow('NEW GAME')},confirmNew);
-  Camera.slider(x+12,y+86,196);Camera.sound(x+12,y+104,196);
-  ctext('SPAWN: '+(spawn?spawn.name:'NOT SET'),VW/2,y+126,'#2f7f86',null);
-  ctext('KEYBINDS, ZOOM AND VOLUME ARE KEPT ON RESET',VW/2,y+140,'#8a7661',null);
+  button(x+30,y+84,160,14,'PLAY WITH A FRIEND [TEST]',()=>{if(window.Together&&!Together.on)Together.open()},!!window.Together?.on);
+  Camera.slider(x+12,y+104,196);Camera.sound(x+12,y+122,196);
+  ctext('SPAWN: '+(spawn?spawn.name:'NOT SET'),VW/2,y+144,'#2f7f86',null);
+  ctext('KEYBINDS, ZOOM AND VOLUME ARE KEPT ON RESET',VW/2,y+158,'#8a7661',null);
 };
 drawHUD=function(){
   base.drawHUD();
@@ -122,7 +123,7 @@ render=function(){
 window.SaveSys={useKey,manualSave,persist,spawn:()=>spawn,spawnName:()=>spawn&&spawn.name,setSpawn,landmarks,compose};
 
 /* ---------- boot + auto-save ---------- */
-restore();Equip.settle();ready=true;persist();if(Dual.trial)({'#dual':Dual,'#home':Home,'#floor4':Floor4,'#underfall':Floor4,'#floor5':Floor5,'#belltower':Floor5,'#crossbows':Styles,'#orbit':Styles,'#ribbon':Styles,'#silk':Hollows,'#drill':Hollows,'#together':Together}[location.hash]||Floor3).startTrial();
+restore();Equip.settle();ready=true;persist();if(Dual.trial)({'#dual':Dual,'#home':Home,'#floor4':Floor4,'#underfall':Floor4,'#floor5':Floor5,'#belltower':Floor5,'#crossbows':Styles,'#orbit':Styles,'#ribbon':Styles,'#silk':Hollows,'#drill':Hollows,'#together':Together}[location.hash.split('=')[0]]||Floor3).startTrial();
 addEventListener('beforeunload',()=>{persist();toastShow('GAME SAVED')});
 addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)persist();else if(started)toastShow('GAME SAVED')});

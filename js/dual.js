@@ -11,7 +11,7 @@ const ONE=CFG.combo,TWO=[
   {w:.07,a:.09,r:.17,dmg:14,kb:110,reach:28,arc:1.35,lunge:50},
   {w:.10,a:.10,r:.20,dmg:18,kb:140,reach:30,arc:1.5,lunge:70},
   {w:.13,a:.10,r:.30,dmg:26,kb:270,reach:38,arc:.6,lunge:130}];
-const duel=location.hash==='#dual',trial=duel||/^#(floor3|labyrinth|home|floor4|underfall|floor5|belltower|crossbows|orbit|ribbon|silk|drill|together)$/.test(location.hash);      // #floor3 is a look at Floor 3, see startTrial there
+const duel=location.hash==='#dual',trial=duel||/^#(floor3|labyrinth|home|floor4|underfall|floor5|belltower|crossbows|orbit|ribbon|silk|drill|together(=[A-Za-z]{4})?)$/.test(location.hash);      // #floor3 is a look at Floor 3, see startTrial there
 if(trial)Storage.prototype.setItem=Storage.prototype.removeItem=Storage.prototype.clear=()=>{};      // the real save cannot be touched, not even by NEW GAME
 let S={open:false,on:false},act=null,ready=0,cuts=[];
 /* two different swords, always. Equip holds which one is in which hand */
