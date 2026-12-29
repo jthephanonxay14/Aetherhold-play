@@ -122,7 +122,7 @@ render=function(){
 window.SaveSys={useKey,manualSave,persist,spawn:()=>spawn,spawnName:()=>spawn&&spawn.name,setSpawn,landmarks,compose};
 
 /* ---------- boot + auto-save ---------- */
-restore();Equip.settle();ready=true;persist();if(Dual.trial)({'#dual':Dual,'#home':Home,'#floor4':Floor4,'#underfall':Floor4,'#floor5':Floor5,'#belltower':Floor5,'#crossbows':Styles,'#orbit':Styles,'#ribbon':Styles,'#silk':Hollows,'#drill':Hollows}[location.hash]||Floor3).startTrial();
+restore();Equip.settle();ready=true;persist();if(Dual.trial)({'#dual':Dual,'#home':Home,'#floor4':Floor4,'#underfall':Floor4,'#floor5':Floor5,'#belltower':Floor5,'#crossbows':Styles,'#orbit':Styles,'#ribbon':Styles,'#silk':Hollows,'#drill':Hollows,'#together':Together}[location.hash]||Floor3).startTrial();
 addEventListener('beforeunload',()=>{persist();toastShow('GAME SAVED')});
 addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)persist();else if(started)toastShow('GAME SAVED')});

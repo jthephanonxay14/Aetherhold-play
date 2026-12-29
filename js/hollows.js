@@ -102,6 +102,8 @@ function silk(dt){for(const b of BUDS)if(!has('silk','buds'))b.t=Math.max(0,b.t-
 
 /* ---------- the drill hall ---------- */
 function struck(m){if(!live('range')||has('range',m.k))return;
+  /* bolts leave faster than they land, so a second one is often on its way to a mark that is already down. It goes back into the magazine: only a real miss costs the try */
+  if(m.on&&m.k==='six'){const b=window.Styles?.bolts,n=Styles.BOLT.mag-SIX.filter(q=>q.on).length;if(b&&b.n<n){b.n++;b.load=0;b.idle=0;beep(620,.05,'triangle',.03,80)}return}
   if(!up(m)){if(m.on)return;beep(1300,.05,'square',.02,-300);sparks(m.x,m.y-12,3,['#c3c4d2'],40);return}
   if(m.blue){for(const q of LINES)q.on=false;num(m.x,m.y-30,'NOT THE BLUE ONES','#8fb8ff');beep(150,.35,'square',.05,-50);shake=Math.max(shake,3);return}
   m.on=true;sparks(m.x,m.y-14,10,['#ff6b5e','#ffd45e','#fff'],80);const l=MARKS.filter(q=>q.k===m.k&&!q.blue),n=l.filter(q=>q.on).length;num(m.x,m.y-30,n+' / '+l.length,'#ffd45e');beep(480+n*45,.1,'triangle',.05,160);
@@ -163,7 +165,7 @@ update=function(dt){
   const r=roomOf(p,P);if(r){room=r;p.seen.add(r.id)}
   if(dialog||menu||f2.state.fade||hitstop>0)return;clock+=dt;p===SILK?silk(dt):range(dt)};
 const tip=()=>{const p=here();if(!p||!room||!live(p.id))return null;if(room.id==='loom'&&S.silk.parts.length===3)return['ALL THREE THREADS ARE BACK.','DRAW ONE LOOP AROUND THE LOOM.'];return has(p.id,room.id)?null:TIPS[room.id]};
-drawHUD=function(){base.drawHUD();if(!started||menu||dialog||P.dead||!inside())return;const l=tip();if(l)l.forEach((s,i)=>text(s,6,VH-20+i*9,'#fff8e7',O));
+drawHUD=function(){base.drawHUD();if(!started||menu||dialog||P.dead||!inside())return;const l=tip();if(l){const y=VH-(6+Math.max(...l.map(tw))>VW/2-60?50:20);l.forEach((s,i)=>text(s,6,y+i*9,'#fff8e7',O))}
   if(runT>0){const w=120,x=(VW-w)/2|0;R(g,O,x-1,17,w+2,7);R(g,'#5a4638',x,18,w,5);R(g,runT<4?'#ff6b5e':'#ffd45e',x,18,Math.ceil(w*runT/RUN_TIME),5)}};
 
 /* ---------- ground: painted once per place, on the first visit ---------- */
