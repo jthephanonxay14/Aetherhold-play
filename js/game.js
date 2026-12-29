@@ -33,7 +33,7 @@ addEventListener('keydown',e=>{
   const c=e.code;
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(!/^F\d/.test(c))e.preventDefault();
-  if(!started){begin();return}
+  if(!started){if(!window.Together?.asking||c==='Enter'&&!Together.on)begin();return}
   if(capture){if(!e.repeat)rebind(capture,c);return}
   keys[c]=true;if(e.repeat)return;
   if(c==='Escape'){if(menu)openMenu(menu);else openMenu('settings');return}
@@ -43,7 +43,7 @@ addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 function track(e){const b=cv.getBoundingClientRect();mouse.x=(e.clientX-b.left)/b.width*VW;mouse.y=(e.clientY-b.top)/b.height*VH;mouse.used=true}
 cv.addEventListener('pointermove',track);
-cv.addEventListener('mousedown',e=>{e.preventDefault();track(e);if(!started){begin();return}cv.focus();
+cv.addEventListener('mousedown',e=>{e.preventDefault();track(e);if(!started){if(!window.Together?.asking)begin();return}cv.focus();
   const code='Mouse'+e.button;
   if(capture){if(e.button===0&&capture!=='attack'){capture=null;note='CANCELLED. LEFT CLICK IS KEPT FOR ATTACK.'}else rebind(capture,code);return}
   keys[code]=true;
@@ -250,7 +250,8 @@ function drawHUD(){
     g.globalAlpha=.6;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;
     const w=200,h=60,x=(VW-w)/2|0,y=(VH-h)/2|0;panel(x,y,w,h);
     ctext('AETHERHOLD',VW/2,y+11,'#2f7f86','#e3c48a',3);
-    if((time*2|0)%2)ctext('CLICK TO ENTER',VW/2,y+h-18,'#2f7f86',null);
+    if(window.Together?.asking)ctext('HOW DO YOU WANT TO PLAY?',VW/2,y+h-18,'#2f7f86',null);
+    else if((time*2|0)%2)ctext('CLICK TO ENTER',VW/2,y+h-18,'#2f7f86',null);
   }
   if(menu)drawMenu();
 }
@@ -259,10 +260,11 @@ P=newPlayer();setProgress(SAVE);spawnWorld();snapCam();
 let last=performance.now(),acc=0;const STEP=1/60;
 let lastSave=0;
 function frame(now){
+  requestAnimationFrame(frame);                                            // first, so that one error can never stop the game for good
   if(started&&now-lastSave>1000){lastSave=now;save()}
   acc+=Math.min(.1,(now-last)/1000);last=now;
-  while(acc>=STEP){if(started&&!menu)update(STEP);else time+=STEP;acc-=STEP}
-  render();requestAnimationFrame(frame);
+  while(acc>=STEP){acc-=STEP;if(started&&!menu)update(STEP);else time+=STEP}
+  render();
 }
 function boot(d){if(d&&d.P){Object.assign(P,d.P);spawnWorld();snapCam()}requestAnimationFrame(frame)}
 addEventListener('pagehide',save);addEventListener('beforeunload',save);

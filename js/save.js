@@ -13,6 +13,8 @@ const toastShow=m=>{toastMsg=window.Dual?.trial&&/SAVE/.test(m)?'TRIAL: NOTHING 
 const readJSON=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const onF2=()=>f2.state.on;
 const floorNow=()=>!onF2()?1:Floor5.inside()?5:Floor4.inside()?4:Floor3.inside()?3:2;
+/* with a friend you stay on Floor 1, so a spawn point on another floor has to wait until you play solo */
+const wakeAt=()=>spawn&&(!Together.on||spawn.floor===1)?spawn:null;
 const useKey=()=>bind.inventory==='KeyE'||!Object.values(bind).includes('KeyE')?'KeyE':bind.interact;
 
 /* ---------- compose and write ---------- */
@@ -71,8 +73,8 @@ const isActive=l=>spawn&&spawn.floor===l.floor&&spawn.name===l.name;
 function setSpawn(l){spawn={floor:l.floor,x:l.x,y:l.y,name:l.name};sfx.up();persist();banner={s:'SPAWN SET: '+l.name,t:0,small:true,col:'#ffd45e'}}
 
 respawn=function(){
-  busy=true;base.respawn();if(spawn)goSpawn(spawn);P.hp=P.max;busy=false;persist();
-  if(spawn)banner={s:'WOKE AT '+spawn.name,t:0,small:true,col:'#a5e27a'};
+  busy=true;base.respawn();const at=wakeAt();if(at)goSpawn(at);P.hp=P.max;busy=false;persist();
+  if(at)banner={s:'WOKE AT '+at.name,t:0,small:true,col:'#a5e27a'};
 };
 wipe=function(){
   busy=true;spawn=null;appearance={tint:'default'};Equip.reset();Guide.reset();Hints.reset();Side.reset();Depths.reset();Wilds.reset();Hearth.reset();First.reset();Floor3.reset();Labyrinth.reset();Floor4.reset();Floor5.reset();Errands.reset();Gorge.reset();Dusk.reset();Hollows.reset();Returns.reset();Triumph.reset();Home.reset();Dual.reset();Styles.reset();Creator.reset();base.wipe();busy=false;
@@ -101,8 +103,8 @@ drawMenu=function(){
   buttons=[];const[x,y]=frameMenu('PAUSED',220,174);
   button(x+30,y+30,78,14,'RESUME',()=>openMenu('pause'));button(x+112,y+30,78,14,'CHANGE LOOK',()=>openMenu('look'));
   button(x+30,y+48,78,14,'SAVE GAME [G]',manualSave);button(x+112,y+48,78,14,'CHANGE KEYS',()=>openMenu('settings'));
-  button(x+30,y+66,160,14,confirmNew?'CLICK AGAIN TO ERASE':'RESET / NEW GAME',()=>{if(!confirmNew){confirmNew=true;return}confirmNew=false;wipe();openMenu('pause');toastShow('NEW GAME')},confirmNew);
-  button(x+30,y+84,160,14,'PLAY WITH A FRIEND [TEST]',()=>{if(window.Together&&!Together.on)Together.open()},!!window.Together?.on);
+  button(x+30,y+66,160,14,confirmNew?'CLICK AGAIN TO ERASE':'RESET / NEW GAME',()=>{if(Together.on){toastShow('ONLY WHEN YOU PLAY SOLO');return}if(!confirmNew){confirmNew=true;return}confirmNew=false;wipe();openMenu('pause');toastShow('NEW GAME')},confirmNew);
+  button(x+30,y+84,160,14,Together.on?'PLAY SOLO':'PLAY WITH A FRIEND',()=>Together.on?Together.solo():Together.open());
   Camera.slider(x+12,y+104,196);Camera.sound(x+12,y+122,196);
   ctext('SPAWN: '+(spawn?spawn.name:'NOT SET'),VW/2,y+144,'#2f7f86',null);
   ctext('KEYBINDS, ZOOM AND VOLUME ARE KEPT ON RESET',VW/2,y+158,'#8a7661',null);
@@ -110,7 +112,7 @@ drawMenu=function(){
 drawHUD=function(){
   base.drawHUD();
   if(started&&!menu&&!dialog){const b=BTN();R(g,'#2b1a22',b.x,b.y,b.w,b.h);R(g,'#e3c48a',b.x+1,b.y+1,b.w-2,b.h-2);ctext('SAVE',b.x+b.w/2,b.y+3,'#5a3526',null)}
-  if(P.dead&&spawn&&!onF2()){R(g,'#140c14',VW/2-110,VH/2+6,220,10);ctext('PRESS '+K('reset')+' TO WAKE AT '+spawn.name,VW/2,VH/2+8,'#fff8e7')}
+  if(P.dead&&wakeAt()&&!onF2()){R(g,'#140c14',VW/2-110,VH/2+6,220,10);ctext('PRESS '+K('reset')+' TO WAKE AT '+spawn.name,VW/2,VH/2+8,'#fff8e7')}
 };
 render=function(){
   base.render();
@@ -123,7 +125,7 @@ render=function(){
 window.SaveSys={useKey,manualSave,persist,spawn:()=>spawn,spawnName:()=>spawn&&spawn.name,setSpawn,landmarks,compose};
 
 /* ---------- boot + auto-save ---------- */
-restore();Equip.settle();ready=true;persist();if(Dual.trial)({'#dual':Dual,'#home':Home,'#floor4':Floor4,'#underfall':Floor4,'#floor5':Floor5,'#belltower':Floor5,'#crossbows':Styles,'#orbit':Styles,'#ribbon':Styles,'#silk':Hollows,'#drill':Hollows,'#together':Together}[location.hash.split('=')[0]]||Floor3).startTrial();
+restore();Equip.settle();ready=true;persist();if(Dual.trial)({'#dual':Dual,'#home':Home,'#floor4':Floor4,'#underfall':Floor4,'#floor5':Floor5,'#belltower':Floor5,'#crossbows':Styles,'#orbit':Styles,'#ribbon':Styles,'#silk':Hollows,'#drill':Hollows}[location.hash]||Floor3).startTrial();if(Together.on)Together.start();
 addEventListener('beforeunload',()=>{persist();toastShow('GAME SAVED')});
 addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)persist();else if(started)toastShow('GAME SAVED')});
