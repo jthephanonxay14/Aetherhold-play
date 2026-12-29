@@ -44,7 +44,8 @@ function drawSilver(b){const im=Foes.art('silvermane',b.anim)[b.face==='r'?0:1],
 function appear(){
   if(!open())return;
   if(on1()&&!done('silvermane')&&!boars.some(b=>b.rare)){const b=newSilver();boars.push(b);spotted=b}
-  if(on2()&&!done('gloamtail')&&!f2.state.enemies.some(e=>e.elite==='gloamtail')){const H=HUNTS.gloamtail,p=far(H.spots),e=f2.make('wolf',p.x,p.y);
+  if(on2()&&!done('gloamtail')&&!f2.state.enemies.some(e=>e.elite==='gloamtail')){const H=HUNTS.gloamtail,F=f2.state,by=(o,q,r)=>(o.route||[o]).some(a=>Math.hypot(a.x-q.x,a.y-q.y)<r),alone=H.spots.filter(q=>!F.enemies.some(o=>(o.elite||o.boss2)&&!o.dead&&by(o,q,330))),p=far(alone.length?alone:H.spots),e=f2.make('wolf',p.x,p.y);
+    F.enemies=F.enemies.filter(o=>o.prop||o.elite||o.boss2||!o.pack||!by(o,p,260));e.pack='gloamtail';      // a place of its own, like every strong foe on Floor 2
     Object.assign(e,{C:{...f2.E.wolf,name:H.name,hp:H.hp,dmg:H.dmg,speed:H.speed,xp:H.xp,sight:150,col:[60,90]},hp:tough(H.hp,2),r:H.r,elite:'gloamtail',look:'gloamtail',count:0,fell:()=>fell('gloamtail')});e.max=e.hp;f2.state.enemies.push(e);boars=f2.state.enemies}
   /* one line the first time you are back on each floor */
   if(dialog||menu||P.dead||warp||f2.state.fade||banner)return;const k=on1()?'silvermane':on2()?'gloamtail':null;

@@ -17,10 +17,10 @@ const PATHS=[
 const HALLS=[[97.5,39.5,109,46.5],[99,55,110,70],[96.5,72.5,108,84],[98,87.5,109.5,93.8]];
 /* camps: a common cache in the middle, foes around it. Both come back, so this is where groups can hunt */
 const CAMPS=[
-  [[-23,64],['wolf','wolf','wolf','wolf']],[[-31,69],['golem','spore','wolf','wolf']],[[-9,73],['wolf','wolf','spore','wolf']],[[-30,94],['golem','golem','spore']],[[-8,100],['wolf','spore','spore','wolf']],
-  [[-26,31],['spore','spore','golem','wolf']],[[-14,21],['wolf','wolf','wolf']],[[-31,8],['golem','golem','wolf']],
-  [[17,125],['wolf','wolf','spore','wolf']],[[41,132],['wolf','wolf','wolf','golem']],[[62,132],['spore','spore','wolf','spore']],[[88,130],['wolf','golem','wolf']],[[-19,129],['golem','spore','spore']],[[58,114],['wolf','wolf','spore']],
-  [[104,63],['golem','spore','golem']],[[102,79],['golem','wolf','spore','wolf']],[[97,97],['spore','golem','wolf']],[[106,22],['spore','wolf','golem']]];
+  [[-23,64],['wolf','wolf','wolf']],[[-31,69],['golem','spore','wolf']],[[-9,73],['wolf','wolf','spore']],[[-30,94],['golem','golem','spore']],[[-8,100],['wolf','spore','wolf']],
+  [[-26,31],['spore','golem','spore']],[[-14,21],['wolf','wolf','wolf']],[[-31,8],['golem','golem','wolf']],
+  [[17,125],['wolf','wolf','spore']],[[41,132],['wolf','wolf','golem']],[[62,132],['spore','spore','wolf']],[[88,130],['wolf','golem','wolf']],[[-19,129],['golem','spore','spore']],[[58,114],['wolf','wolf','spore']],
+  [[104,63],['golem','spore','golem']],[[102,79],['golem','spore','wolf']],[[106,22],['spore','wolf','golem']]];
 const ROAM=[['wolf',-1,56],['spore',-12,46],['wolf',-22,46],['golem',-34,58],['spore',-27,76],['wolf',-12,88],['golem',-25,102],['wolf',-1,80],['wolf',-35,78],['spore',-3,67],
   ['wolf',-2,8],['spore',-17,5],['golem',-26,14],['wolf',-19,36],['golem',-2,33],['spore',-35,38],['wolf',-1,22],
   ['wolf',3,124],['spore',-3,132],['wolf',22,134],['spore',37,118],['wolf',46,120],['golem',30,131],['wolf',74,132],['spore',67,118],['wolf',90,120],['golem',104,128],['spore',-12,121],['wolf',-34,130],['wolf',104,112],['spore',12,110],['wolf',79,126],
@@ -44,6 +44,8 @@ const NODES=[['ironbark',-7,55],['ironbark',-20,51],['ironbark',-26,60],['ironba
 const STONES=[{id:'wolfwood',name:'WOLFWOOD STONE',t:[-14.5,59.5],wake:true},{id:'meadow',name:'MEADOW STONE',t:[33,121],wake:true},{id:'ruins',name:'OUTER RUINS STONE',t:[102.6,60],wake:true}];
 const BREAK=[...[[-6,51.5],[-19,78],[-27,83],[24,116],[53,125],[74,121],[100,50],[106,60],[100,81],[103,95]].map(t=>['crate',...t]),
   ...[[-12,52],[-3,86],[-24,52],[-17,97],[12,116],[34,108],[45,125],[80,112],[-9,18],[-28,24]].map(t=>['bush',...t])];
+/* old foes and one chest that stood too close to someone else. `t` in floor2.js stays, because the old trees were planted around it */
+const MOVED={palecap:[74,16],stone:[71,19.5],captain:[100,99],alpha1:[-6,70],mother:[27,7],e3:[80,93]};
 const NAMES=[['THE WOLFWOOD',-23,69],['SOUTH MEADOWS',52,130],['OUTER RUINS',99,98]];
 
 /* ---------- landmarks: something to see from afar, one in each part ---------- */
@@ -61,6 +63,9 @@ const LOG=(()=>{const[c,x]=mk(98,38);R(x,O,6,11,86,25);R(x,'#5a4038',7,12,84,23)
 /* picture, where, how wide and deep it blocks */
 const SIGHTS=[{img:OAK,t:[-21,69],w:26,h:10},{img:TOWER,t:[106,42],w:46,h:16},{img:LOG,t:[-19,14.5],w:84,h:14},
   ...Array.from({length:7},(_,i)=>{const a=-.4+i*(Math.PI*2)/8;return{img:MENHIR,t:[55+Math.cos(a)*3.6,119.5+Math.sin(a)*2.6],w:12,h:7}})];
+/* an old post with antlers tied to it */
+const POST=(()=>{const[c,x]=mk(20,30);R(x,O,8,8,5,21);R(x,'#6b4a35',9,9,3,19);R(x,'#8f6a4a',9,9,1,19);for(const[a,b,w,h]of[[2,2,3,9],[4,9,6,3],[0,1,2,4],[16,2,3,9],[11,9,6,3],[18,1,2,4],[6,4,2,5],[13,4,2,5]])R(x,O,a,b,w,h);
+  for(const[a,b,w,h]of[[3,3,1,7],[4,10,5,1],[17,3,1,7],[12,10,5,1]])R(x,'#f0e6cc',a,b,w,h);R(x,'#b5503c',8,14,5,2);return c})();
 const GOLD=makeTree('#8a4f28','#b06a32','#d9964a'),RUST=makeTree('#6f3a26','#96522e','#c07a3e');
-return{ADD,PATHS,HALLS,CAMPS,ROAM,PATROLS,CHESTS,NODES,STONES,BREAK,NAMES,SIGHTS,GOLD,RUST,glow:[[-20.2,14],[-17.6,14]]};
+return{ADD,PATHS,HALLS,CAMPS,ROAM,PATROLS,CHESTS,NODES,STONES,BREAK,NAMES,MOVED,POST,SIGHTS,GOLD,RUST,glow:[[-20.2,14],[-17.6,14]]};
 })();

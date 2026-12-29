@@ -16,7 +16,8 @@ const E={
   wolf:{name:'THORN WOLF',many:'THORN WOLVES',hp:340,dmg:28,speed:64,r:8,xp:70,col:[10,18],sight:78},
   spore:{name:'SPORECASTER',many:'SPORECASTERS',hp:270,dmg:24,speed:30,r:8,xp:85,col:[12,20],sight:105},
   golem:{name:'MOSS GOLEM',many:'MOSS GOLEMS',hp:800,dmg:42,speed:26,r:12,xp:150,col:[25,40],sight:68}};
-const LEASH=170,MAX_PULL=3,GAP=104;
+/* Room to fight (the user's rule: one fight at a time). SPACE: px between two packs. OWN: around an elite. RING: Gravehorn's ground, WAKE: how far in he notices you, HOLD: how far you may back off */
+const LEASH=170,MAX_PULL=3,GAP=104,SPACE=270,OWN=330,RING=158,WAKE=138,HOLD=250;
 const BOSSES={
   field:{name:'GRAVEHORN, THE ANTLERED HUSK',short:'GRAVEHORN',hp:3800,r:17,speed:40,contact:22,col:450,xp:900,pool:['charge','slam','roots']},
   queen:{name:'THE BRIAR SOVEREIGN',short:'SOVEREIGN',hp:6200,r:18,speed:38,contact:26,col:900,xp:1800,pool:['cleave','slam','roots','volley']}};
@@ -73,7 +74,7 @@ const CACHE_T=180;
 /* gear materials in the one-time chests */
 for(const[id,m]of Object.entries({w1:{thornleaf:4},w2:{elderbark:3},w3:{briarsteel:3,elderbark:3},w4:{briarsteel:4},e1:{briarsteel:4,elderbark:4},e2:{briarsteel:3},e3:{elderbark:4},e4:{briarsteel:3},n1:{briarsteel:4,elderbark:4},n2:{elderbark:4,moonbloom:2}}))Object.assign(CHESTS.find(c=>c.id===id),m);
 const OLDC=CHESTS.length;CHESTS.push(...OL.CHESTS);OL.CAMPS.forEach(([t],i)=>CHESTS.push({id:'c'+i,t,common:true,cd:0,col:55+i%3*15,potion:i%3===0?1:0,glowcap:i%4===1?2:0,ironbark:i%4===2?3:0,thornleaf:i%4===3?3:0,briarsteel:i%3===1?2:0,elderbark:i%3===2?2:0}));
-for(const c of CHESTS){c.x=wx(c.t[0])+8;c.y=wy(c.t[1])+10}
+for(const c of CHESTS){const t=OL.MOVED[c.id]||c.t;c.x=wx(t[0])+8;c.y=wy(t[1])+10}
 const taken=c=>c.common?c.cd>0:S.chests.includes(c.id);
 
 /* chest guards that need a fixed spot: chest id + guard number */
@@ -114,7 +115,7 @@ function kindAt(i,j,grain=0){
     if(e<.55?worn>.5:worn>.42-Math.min(e,3)*.05)k=e<.55?7:3;break}
   const rag=(vn(i*1.1,j*1.1)-.5)*.5+grain*.12;
   if(pathDist(x,y)<(x<34&&y>40?.75:1.3)+rag)k=1;
-  if((x-48)**2+((y-101)*1.3)**2<60+rag*14)k=1;
+  if((x-48)**2+((y-101)*1.3)**2<60+rag*14||(x-48)**2+(y-19)**2<(RING/T/GROW)**2+rag*14)k=1;      // South Camp, and Gravehorn's ring
   if((x-48)**2/150+(y-70)**2/80<1)k=2;
   if(i>=TOWN.x0-1&&i<TOWN.x1&&j>=TOWN.y0-1&&j<TOWN.y1&&LANES.some(([a,b,c,d])=>Math.abs(i+.5-clamp(i+.5,a,c))<1&&Math.abs(j+.5-clamp(j+.5,b,d))<1))k=2;
   return k}
@@ -165,7 +166,7 @@ const HERMIT_AT=[21,73],SCHOLAR_AT=[67,74];
 const TABLETS=[['t1',80,48],['t2',91,68],['t3',76,90]].map(([id,tx,ty])=>({id,x:wx(tx)+8,y:wy(ty)+10,t:[tx,ty]}));
 const SITES=[['a1',86,54],['a2',74,80],['a3',68,48]].map(([id,tx,ty])=>({id,x:wx(tx)+8,y:wy(ty)+8,t:[tx,ty]}));
 /* waystones: the village one is always there; the field ones wake when their keeper falls */
-const STONES=[{id:'home',name:'MOSSBELL VILLAGE',t:[44.3,72.2]},{id:'thornfang',name:'WEST THICKET STONE',t:[5,58]},{id:'palecap',name:'DEEP WOODS STONE',t:[59,27]},...OL.STONES].map(o=>({...o,x:wx(o.t[0])+8,y:wy(o.t[1])+10}));
+const STONES=[{id:'home',name:'MOSSBELL VILLAGE',t:[44.3,72.2]},{id:'thornfang',name:'WEST THICKET STONE',t:[5,58]},{id:'palecap',name:'DEEP WOODS STONE',t:[59,27]},...OL.STONES].map(o=>{const t=o.id==='palecap'?OL.MOVED.stone:o.t;return{...o,x:wx(t[0])+8,y:wy(t[1])+10}});
 const ELITES={
   thornfang:{type:'wolf',name:'THORNFANG',t:[8,56],hp:2100,dmg:46,speed:74,xp:600,scale:2},
   mireback:{type:'golem',name:'OLD MIREBACK',t:[90,82],hp:3000,dmg:62,speed:30,xp:800,scale:2.1,group:'x1'},
@@ -188,8 +189,8 @@ const trails=(l,roads)=>l.map(c=>{const[x,y]=c.t;let best=null,bd=1e9;for(const 
 const TRAILS=trails([...CHESTS.slice(0,OLDC),...STONES.slice(0,3),...TABLETS,...SITES,{t:HERMIT_AT},{t:SCHOLAR_AT},...Object.values(ELITES),...Object.values(QUEST_FOES)],PATHS2);
 const trailDist=lineTo(TRAILS);
 /* the same three rules for the new land */
-const NEWT=lineTo(trails([...OL.CHESTS,...OL.STONES,...OL.CAMPS.map(([t])=>({t})),...OL.NODES.map(([,a,b])=>({t:[a,b]})),...OL.SIGHTS.map(o=>({t:o.t}))],ROADS));
-const clear2=[...OL.CHESTS.map(c=>[...c.t,3.6]),...OL.STONES.map(o=>[...o.t,3]),...OL.CAMPS.map(([t])=>[...t,6]),...OL.NODES.map(([,a,b])=>[a,b,2]),...ROAM_.map(([,a,b])=>[a,b,2.4]),...OL.BREAK.map(([,a,b])=>[a,b,1.6]),...OL.SIGHTS.map(o=>[...o.t,3.4])];
+const NEWT=lineTo(trails([...Object.values(OL.MOVED).map(t=>({t})),...OL.CHESTS,...OL.STONES,...OL.CAMPS.map(([t])=>({t})),...OL.NODES.map(([,a,b])=>({t:[a,b]})),...OL.SIGHTS.map(o=>({t:o.t}))],ROADS));
+const clear2=[...Object.values(OL.MOVED).map(t=>[...t,4]),...OL.CHESTS.map(c=>[...c.t,3.6]),...OL.STONES.map(o=>[...o.t,3]),...OL.CAMPS.map(([t])=>[...t,6]),...OL.NODES.map(([,a,b])=>[a,b,2]),...ROAM_.map(([,a,b])=>[a,b,2.4]),...OL.BREAK.map(([,a,b])=>[a,b,1.6]),...OL.SIGHTS.map(o=>[...o.t,3.4])];
 const open2=(x,y)=>newDist(x,y)<1.9||NEWT(x,y)<1.3||clear2.some(([a,b,r])=>Math.hypot(x-a,y-b)<r);
 /* the old land. Its outer rows used to be a closed wall of trees: they are thinned out now, in a way that leaves every other tree where it was */
 for(let j=1;j<OLDH;j+=2)for(let i=1;i<OLDW;i+=2){
@@ -211,6 +212,8 @@ for(let j=1;j<H;j+=2)for(let i=I0+2;i<I1;i+=2){if(i>0&&i<OLDW&&j<OLDH)continue;
   if(!edge&&(a>(clump>.5?Math.min(.96,d*1.75):d*.3)||open2(x,y)||tdist(x,y)<1.8||trailDist(x,y)<1.4||clear.some(([a,b,r])=>Math.hypot(x-a,y-b)<r)||x>94&&ALLH.some(([a,b,c,d])=>x>a-.5&&x<c+.5&&y>b-.5&&y<d+1)))continue;
   prop2((x<0&&y>39&&y<111?[OL.GOLD,OL.RUST,GNARL,OL.GOLD]:y>111?[OAK,PINE,PINE,OL.GOLD]:[OAK,GNARL,DARK,PINE])[b*4|0],X0+u*T,v*T+8,12,9,true)}}
 for(const o of OL.SIGHTS)prop2(o.img,wx(o.t[0])+8,wy(o.t[1])+8,o.w,o.h);
+/* antler posts around Gravehorn's ground, open to the north and south. You can walk between them */
+for(let i=0;i<20;i++){const a=(i+.5)*TAU/20;if(Math.abs(Math.cos(a))>.25)prop2(OL.POST,BOSS_AT.x+Math.cos(a)*(RING+6),BOSS_AT.y+Math.sin(a)*(RING+6))}
 /* broken walls stand along the edges of the old rooms, with a few fallen stones beside them */
 const roomFor=(tx,ty)=>!(tdist(tx,ty)<2.2||trailDist(tx,ty)<2||open2(tx,ty)||newDist(tx,ty)<2.4||clear.some(([a,b,r])=>Math.hypot(tx-a,ty-b)<r));
 for(const[a,b,c,d]of[...HALLS.slice(0,-1),...OL.HALLS]){const wall=(tx,ty)=>{if(vn(tx*.55+7,ty*.55)<.36||!roomFor(tx,ty))return;prop2(RUIN,wx(tx),wy(ty)+8,30,11);if(rnd()<.18&&roomFor(tx+1.6,ty+1.4))prop2(ROCK,wx(tx+1.6),wy(ty+1.4),22,11)};
@@ -415,11 +418,14 @@ const HUSK=art(["b..b...........b..b.","bb.b..b.....b..b.bb.",".bbbbbb.....bbbbb
 const QUEENART=[PAL,{...PAL,g:'#7a3048',G:'#b04a62',d:'#4a1c30',e:'#fff'}].map(p=>art(["....e...e...e....","....G..GGG..G....","....GGGGGGGGG....",".....gwwwwwg.....",".....wrwwwrw.....","......wwwww......",".r...gGGGGGg...r.",".gg.gggGrGggg.gg.","..ggggGGrGGgggg..","....dgggrgggd....","...dggGGrGGggd...","..dgggGGGGGgggd..",".dggrggGGGggrggd.",".dgggggggggggggd.","ddggdggdddggdggdd","d.dd.dd...dd.dd.d"],p));
 function newEnemy(type,x,y,group){const C=E[type],hp=tough(C.hp,x<-70000?5:x<-50000?4:x<-12000?3:2);return{f2:true,type,x,y,hx:x,hy:y,r:C.r,hp,max:hp,group,state:'idle',t:rand(.3,1.5),inv:0,flash:0,kx:0,ky:0,face:'r',anim:0,cx:1,cy:0,aggro:false,dead:false,rt:0}}
 function newBoss2(kind,x,y){const C=BOSSES[kind],hp=tough(C.hp,x<-70000?5:x<-50000?4:x<-12000?3:2);return{f2:true,boss2:kind,x,y,hx:x,hy:y,r:C.r,hp,max:hp,state:'idle',t:1.5,dur:1,inv:0,flash:0,kx:0,ky:0,face:'r',anim:0,cx:1,cy:0,ang:0,phase:1,last:'',aggro:false,dead:false,away:0}}
-function foe(id,D){const e=newEnemy(D.type,wx(D.t[0])+8,wy(D.t[1])+8,D.group);
+const homeOf=(id,D)=>{const t=OL.MOVED[id]||D.t;return{x:wx(t[0])+8,y:wy(t[1])+8}};
+function foe(id,D){const h=homeOf(id,D),e=newEnemy(D.type,h.x,h.y,D.group);e.pack=id;
   e.C={...E[D.type],name:D.name,hp:D.hp,dmg:D.dmg,speed:D.speed,xp:D.xp,sight:150,col:[60,90]};e.hp=e.max=tough(D.hp,2);e.r=Math.round(e.r*1.3);e.elite=id;e.scale=D.scale;e.count=0;return e}
 function along(pts,f){const L=pts.slice(1).map((b,i)=>Math.hypot(b[0]-pts[i][0],b[1]-pts[i][1]));let d=f*L.reduce((a,b)=>a+b,0),i=0;
   while(i<L.length-1&&d>L[i])d-=L[i++];const k=clamp(d/(L[i]||1),0,1);return{x:wx(pts[i][0]+(pts[i+1][0]-pts[i][0])*k)+8,y:wy(pts[i][1]+(pts[i+1][1]-pts[i][1])*k)+8}}
-function newPatrol(type,route,i,n){const pts=Array.from({length:5},(_,k)=>along(route,.06+.88*(i+.12+.19*k)/n)),e=newEnemy(type,pts[0].x,pts[0].y);e.route=pts;e.wp=1;e.leg=1;return e}
+/* walks about 200 px of its path, around `at` (0 to 1). The second one follows a little behind */
+function newPatrol(type,route,at,i){const L=route.slice(1).reduce((s,b,k)=>s+Math.hypot(b[0]-route[k][0],b[1]-route[k][1]),0)*GROW*T,w=Math.min(.4,100/L);
+  const pts=Array.from({length:5},(_,k)=>along(route,clamp(at+w*(k-2)/2-i*28/L,.02,.98))),e=newEnemy(type,pts[0].x,pts[0].y);e.route=pts;e.wp=1;e.leg=1;return e}
 function newProp(kind,tx,ty){return{f2:true,prop:kind,x:wx(tx)+8,y:wy(ty)+10,r:8,hp:kind==='crate'?30:1,max:30,inv:0,flash:0,kx:0,ky:0,dead:false,rt:0,state:'idle',aggro:false}}
 function syncQuestFoes(){if(!F.on)return;const want=[];
   if(atStep('ambush','captain'))want.push('captain');if(atStep('alpha','alpha'))want.push('alpha1','alpha2','alpha3');if(atStep('alpha','mother'))want.push('mother');
@@ -428,15 +434,27 @@ function syncQuestFoes(){if(!F.on)return;const want=[];
 function spot(list,x,y,gap=GAP){const ok=(a,b)=>!blocked(a,b,10)&&!safeAt(a,b)&&!list.some(o=>!o.prop&&(o.route?o.route:[o]).some(q=>Math.hypot(q.x-a,q.y-b)<gap));
   for(let r=0;r<=200;r+=16)for(let k=0;k<12;k++){const a=x+Math.cos(k*TAU/12)*r,b=y+Math.sin(k*TAU/12)*r;if(ok(a,b))return[a,b]}
   return gap>40?spot(list,x,y,gap-24):[x,y]}
-function populate(){const list=[];
-  for(const[id,D]of Object.entries(ELITES))if(!S.elites.includes(id))list.push(foe(id,D));
-  for(const[types,route]of[...PATROLS,...OL.PATROLS])types.forEach((t,i)=>{const e=newPatrol(t,route,i,types.length),room=q=>Math.min(1e4,...list.map(o=>Math.hypot(o.x-q.x,o.y-q.y)));
-    if(room(e)<GAP){const k=e.route.reduce((b,q,j)=>room(q)>room(e.route[b])?j:b,0);e.x=e.hx=e.route[k].x;e.y=e.hy=e.route[k].y;e.wp=k<4?k+1:3;e.leg=k<4?1:-1}list.push(e)});
-  for(const c of CHESTS)if(c.guard&&!S.chests.includes(c.id))c.guard.forEach((t,i)=>{const a=1.9+i*TAU/c.guard.length;const at=GUARD_AT[c.id+i];list.push(newEnemy(t,...(at?spot(list,wx(at[0])+8,wy(at[1])+8,80):spot(list,c.x+Math.cos(a)*72,c.y+Math.sin(a)*56,80)),c.id))});
-  for(const[t,x,y]of[...ROAM,...ROAM_])list.push(newEnemy(t,...spot(list,wx(x)+8,wy(y)+8)));
+/* foes stand in packs of one to three. A pack is only placed where it leaves room to every pack before it, so what comes first in here wins:
+   Gravehorn, elites and quest foes (their ground stays empty even when they are gone), chest guards, camps, patrols, single foes */
+function populate(){const list=[],packs=[];
+  const claim=(pts,r)=>packs.push({pts,r}),free=(pts,r=SPACE)=>packs.every(q=>q.pts.every(a=>pts.every(b=>Math.hypot(a.x-b.x,a.y-b.y)>=Math.max(r,q.r))));
+  const join=(id,l,r=SPACE)=>{claim(l.flatMap(e=>e.route||[e]),r);for(const e of l){e.pack=id;list.push(e)}};
+  claim([BOSS_AT],OWN+60);
+  for(const[id,D]of Object.entries(ELITES)){claim([homeOf(id,D)],OWN);if(!S.elites.includes(id))list.push(foe(id,D))}
+  for(const[id,D]of Object.entries(QUEST_FOES))claim([homeOf(id,D)],SPACE);
+  for(const o of SITES)claim([o],200);
+  for(const c of CHESTS)if(c.guard?.length){const l=[];
+    c.guard.forEach((t,i)=>{const a=1.9+i*TAU/c.guard.length,at=!OL.MOVED[c.id]&&GUARD_AT[c.id+i];l.push(newEnemy(t,...(at?spot(l,wx(at[0])+8,wy(at[1])+8,60):spot(l,c.x+Math.cos(a)*62,c.y+Math.sin(a)*48,60)),c.id))});
+    if(S.chests.includes(c.id))continue;join(c.id,l)}
+  OL.CAMPS.forEach(([[x,y],kinds],n)=>{const l=[];kinds.forEach((t,i)=>{const a=.6+i*TAU/kinds.length;l.push(newEnemy(t,...spot(l,wx(x)+8+Math.cos(a)*70,wy(y)+8+Math.sin(a)*56,60)))});if(free(l))join('camp'+n,l)});
+  [...PATROLS,...OL.PATROLS].forEach(([types,route],n)=>{for(const at of[.5,.2,.8]){const l=types.slice(0,2).map((t,i)=>newPatrol(t,route,at,i));if(free(l.flatMap(e=>e.route))){join('walk'+n,l);break}}});
+  [...ROAM,...OL.ROAM].forEach(([t,x,y],n)=>{const e=newEnemy(t,...spot([],wx(x)+8,wy(y)+8));if(free([e]))join('one'+n,[e])});
   for(const b of[...BREAK,...OL.BREAK])list.push(newProp(...b));
-  if(!S.fieldBoss)list.push(newBoss2('field',BOSS_AT.x,BOSS_AT.y));return list}
+  if(!S.fieldBoss)list.push(Object.assign(newBoss2('field',BOSS_AT.x,BOSS_AT.y),{pack:'field'}));return list}
 const engaged=()=>F.enemies.reduce((n,o)=>n+(o.aggro&&!o.dead&&!o.boss2?1:0),0);
+/* one fight at a time: while a pack is after you, nobody of another pack joins in on its own. Hitting them still does it.
+   Only foes with a `pack` follow this: the open land of Floor 2 */
+const elsewhere=e=>!!e.pack&&F.enemies.some(o=>o.aggro&&!o.dead&&o.pack!==e.pack);
 const guarded=c=>!!c.guard&&F.enemies.some(e=>e.group===c.id&&!e.dead);
 
 function step(e,dx,dy){const ox=e.x,oy=e.y;const hit=move(e,dx,dy);if(safeAt(e.x,e.y)){e.x=ox;e.y=oy;return true}return hit}
@@ -447,7 +465,7 @@ function updateEnemy(e,dt){
   if(e.dead){if(e.elite||e.ambush||e.depth)return;e.rt-=dt;const s=e.route?e.route[0]:{x:e.hx,y:e.hy};if(e.rt<=0&&Math.hypot(P.x-s.x,P.y-s.y)>260&&!(e.group&&S.chests.includes(e.group)))Object.assign(e,newEnemy(e.type,s.x,s.y,e.group),{wp:1,leg:1});return}
   e.inv=Math.max(0,e.inv-dt);e.flash=Math.max(0,e.flash-dt);if(e.shot>0)e.shot-=dt;knock(e,dt);e.t-=dt;Attacks.tickCaster(e,dt,step);
   const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,safe=P.dead||safeAt(P.x,P.y);
-  if(!safe&&!e.hid&&!e.blind&&!e.aggro&&!e.back&&d<(e.elite?110:C.sight)&&engaged()<MAX_PULL+2*(window.Together?.extra_||0))e.aggro=true;
+  if(!safe&&!e.hid&&!e.blind&&!e.aggro&&!e.back&&d<(e.elite?110:C.sight)&&engaged()<MAX_PULL+2*(window.Together?.extra_||0)&&!elsewhere(e))e.aggro=true;
   if(e.aggro&&(safe||d>Math.max(190,C.sight*2.2)||Math.hypot(e.x-e.hx,e.y-e.hy)>LEASH)){e.aggro=false;e.back=true;e.state='idle';e.t=.5;Attacks.cancel(e)}
   if(!e.dead)for(const o of F.enemies){if(o===e||o.dead||o.prop||o.boss2)continue;const ax=e.x-o.x,ay=e.y-o.y,l=Math.hypot(ax,ay);if(l>0&&l<30)step(e,ax/l*40*dt,ay/l*40*dt)}
   const aim=()=>{e.cx=dx/d;e.cy=dy/d;e.face=dx>0?'r':'l'};
@@ -493,7 +511,8 @@ function updateBoss2(b,dt){
   const C=BOSSES[b.boss2],A=ATK[b.boss2],p2=b.phase===2,queen=b.boss2==='queen',two=queen?'THE BRIARS ERUPT':C.two;if(b.dead)return;      // two: this boss has a second half
   b.inv=Math.max(0,b.inv-dt);b.flash=Math.max(0,b.flash-dt);knock(b,dt);b.t-=dt;Attacks.tickCaster(b,dt,move);
   const dx=P.x-b.x,dy=P.y-b.y,d=Math.hypot(dx,dy)||1;
-  const here=b.here?b.here():queen?inArena():!inArena()&&Math.hypot(P.x-b.hx,P.y-b.hy)<290;      // room for those who fight from afar
+  const here=b.here?b.here():queen?inArena():!inArena()&&(b.aggro?Math.hypot(P.x-b.hx,P.y-b.hy)<HOLD:Math.hypot(P.x-b.hx,P.y-b.hy)<WAKE&&!elsewhere(b));      // he only wakes inside his ring, then there is room for those who fight from afar
+  if(b.boss2==='field'){const l=Math.hypot(b.x-b.hx,b.y-b.hy);if(l>RING){b.x=b.hx+(b.x-b.hx)*RING/l;b.y=b.hy+(b.y-b.hy)*RING/l}}                          // and never leaves it
   if(P.dead||!here){if(b.aggro||b.casting){Attacks.cancel(b);b.n=0}b.aggro=false;b.state='idle';b.t=1.2;b.away+=dt;if(b.away>6){b.hp=b.max;b.phase=1}
     const hx=b.hx-b.x,hy=b.hy-b.y,l=Math.hypot(hx,hy);if(l>5)move(b,hx/l*C.speed*dt,hy/l*C.speed*dt);return}
   b.away=0;if(!b.aggro){b.aggro=true;banner={s:C.short+' AWAKENS',t:0,small:true,col:'#ff9b54'}}
@@ -899,7 +918,7 @@ wipe=function(){leave();F.fade=null;base.wipe();S=blank();save2()};
 
 /* handle used by save.js (and handy in the console) */
 const spot_=(x,y)=>({x:Math.round(x),y:Math.round(y)});
-window.floor2={guard:()=>F.on?armorBonus():0,gather,nodeArt,door2:DOOR2,bossAt:BOSS_AT,eliteAt:id=>({x:wx(ELITES[id].t[0])+8,y:wy(ELITES[id].t[1])+8}),STORY,BOARD_LIST,BOARD2,state:F,save:()=>S,chests:CHESTS,nodes:NODES,folk:FOLK,smith:SMITH,size:{w:MW,h:MH,x0:X0,left:XL},awake,roads:ROADS,halls:ALLH,mapX,mapY,enter,safeAt,paths:PATHS2,patrols:PATROLS,stones:STONES,sites:SITES,tablets:TABLETS,hermit:HERMIT,scholar:SCHOLAR,bump,
+window.floor2={guard:()=>F.on?armorBonus():0,gather,nodeArt,door2:DOOR2,bossAt:BOSS_AT,eliteAt:id=>homeOf(id,ELITES[id]),STORY,BOARD_LIST,BOARD2,state:F,save:()=>S,chests:CHESTS,nodes:NODES,folk:FOLK,smith:SMITH,size:{w:MW,h:MH,x0:X0,left:XL},awake,roads:ROADS,halls:ALLH,mapX,mapY,enter,safeAt,paths:PATHS2,patrols:PATROLS,stones:STONES,sites:SITES,tablets:TABLETS,hermit:HERMIT,scholar:SCHOLAR,bump,
   /* used by side.js: open up a spot, add a safe area (design tiles), add a solid */
   clearing(x,y,r){const gone=(m,far)=>{for(let i=Math.floor((x-r)/CELL)-1;i<=Math.floor((x+r)/CELL)+1;i++)for(let j=Math.floor((y-r)/CELL)-1;j<=Math.floor((y+r)/CELL)+1;j++){const l=m.get(ck(i,j));if(l)m.set(ck(i,j),l.filter(far))}};
     gone(GP,p=>!(p.tree||p.img===RUIN||p.img===ROCK)||Math.hypot(p.x-x,p.y-y)>=r);gone(GS,s=>!['12,9','30,11','22,11'].includes(s.w+','+s.h)||Math.hypot(s.x+s.w/2-x,s.y+s.h-y)>=r)},
