@@ -78,7 +78,7 @@ function work(){
     if(Math.hypot(mid(o.i)-T_.x,mid(o.j)-T_.y)<30){const pts=[{x:T_.x,y:T_.y}];for(let q=o;q;q=q.from)pts.push({x:mid(q.i),y:mid(q.j)});pts.reverse();way={t:T_,pts,k:0};job=null;return}
     for(let a=-1;a<2;a++)for(let b=-1;b<2;b++){if(!a&&!b)continue;const i=o.i+a,j=o.j+b;if(shut(i,j)||a&&b&&(shut(i,o.j)||shut(o.i,j)))continue;
       const g_=o.g+(a&&b?1.414:1),k=cid(i,j);if(g_>=(job.best.get(k)??1e9))continue;job.best.set(k,g_);put(job.heap,{i,j,g:g_,f:g_+Math.hypot(mid(i)-T_.x,mid(j)-T_.y)/CELL,from:o})}}}
-const clear_=(a,b)=>{const n=Math.ceil(off(a,b)/6);for(let i=1;i<n;i++)if(blocked(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n,P.r-1))return false;return true};
+const clear_=(a,b)=>{const n=Math.ceil(off(a,b)/1.5);for(let i=1;i<n;i++)if(blocked(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n,P.r))return false;return true};
 /* the next point to walk to, or null for a straight arrow */
 function lead(t){
   if(!OPEN(P.x,P.y)||!OPEN(t.x,t.y)||off(P,t)>4000){way=job=null;return null}
@@ -89,7 +89,10 @@ function lead(t){
   const l=way.pts;let near=1e9;for(let i=0;i<l.length;i++){const d=off(P,l[i]);if(d<near){near=d;way.k=i}}
   way.lost=near>60;if(way.lost)return null;
   let to=null,run=0;for(let i=way.k+1;i<l.length&&run<AHEAD;i++){run+=off(l[i],l[i-1]);if(!clear_(P,l[i]))break;to=l[i]}
-  return to||l[Math.min(way.k+1,l.length-1)]}
+  if(to)return to;
+  /* a corner is in between: first straight to the middle of the path, then along it */
+  const a=l[way.k],b=l[Math.min(way.k+1,l.length-1)],s=off(a,b);if(!s)return b;
+  const u=(b.x-a.x)/s,v=(b.y-a.y)/s,k=clamp((P.x-a.x)*u+(P.y-a.y)*v,0,s),q={x:a.x+u*k,y:a.y+v*k};return off(P,q)>2.5?{x:q.x+u*2,y:q.y+v*2}:b}
 const wayLeft=()=>{if(!way?.pts)return 0;let n=0;for(let i=way.k+1;i<way.pts.length;i++)n+=off(way.pts[i],way.pts[i-1]);return n};
 function chevron(x,y,a,col){
   const c=Math.cos(a),s=Math.sin(a),dot=(f,l,k,w)=>R(g,k,x+c*f-s*l-w/2,y+s*f+c*l-w/2,w,w);

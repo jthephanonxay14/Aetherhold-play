@@ -4,19 +4,24 @@
    THE SECRET: every current on this floor runs toward one dead end, and there the water flows INTO the cliff, behind the vines. Nothing else may point at it:
    no arrow, no prompt, no mark on the map, no line of text that names the place. All positions below are in tiles of this floor. */
 window.Floor4=(function(){
-const f2=window.floor2,X0=-60000,W=150,H=140,O='#2b1a22',CELL=8,GW=W*T/CELL,GH=H*T/CELL,STR=GW+1;
+/* The first 150 x 140 tiles never moved. The land south and east of them was added later (OUTER) */
+const f2=window.floor2,X0=-60000,W=225,H=186,O='#2b1a22',CELL=8,GW=W*T/CELL,GH=H*T/CELL,STR=GW+1;
 const px=x=>X0+x*T,at=(x,y)=>({x:px(x),y:y*T}),near=(o,r)=>Math.hypot(P.x-o.x,P.y-o.y)<r,mix=(a,b,k)=>a+(b-a)*k;
 const inside=()=>f2.state.on&&P.x<-50000&&P.x>-70000,outdoors=()=>inside()&&P.x>-62000,under=()=>inside()&&P.x<=-62000;
 const say=(s,col='#ffd45e')=>{banner={s,t:0,small:true,col}};
-const blank=()=>({boss:false,drum:false,found:false,secrets:[],elites:[],stones:[],seen:[],map:[]});
+const blank=()=>({boss:false,drum:false,found:false,secrets:[],elites:[],stones:[],seen:[],map:[],wide:1});
 let S=blank();
 const hsh=(i,j)=>{let n=Math.imul(i,374761393)+Math.imul(j,668265263)|0;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296};
 function vn(x,y){const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b);return mix(mix(hsh(i,j),hsh(i+1,j),u),mix(hsh(i,j+1),hsh(i+1,j+1),u),v)}
 
 /* ---------- layout: crossings, and the canyons between them. An edge that is not listed is solid cliff ---------- */
 const N={L:[75,125],a:[75,109],b:[54,107],d:[34,114],e:[16,104],c:[98,110],k:[120,115],kk:[138,105],f:[36,94],g:[58,90],h:[80,92],i:[102,92],l:[124,95],r:[14,83],q:[34,75],p:[54,72],o:[76,74],n:[98,74],m:[118,77],y:[138,82],
-  s:[14,61],t:[32,56],u:[54,54],v:[74,56],w:[94,56],x:[114,57],z:[136,59],sink:[34,38],ff:[14,38],dd:[55,34],cc:[74,38],bb:[94,36],aa:[114,38],zz:[136,36],gg:[16,18],ii:[58,16],jj:[80,18],mm:[102,15],ll:[126,16],s1:[110,103],s2:[85,28],s3:[44,46],mill:[122,125.4],cn:[110.5,87],rt:[126.6,54.4],dr:[48,126]};
-const EDGES=['L-a','a-b','a-c','a-h','b-d','b-g','d-e','d-f','e-r','c-k','c-i','k-kk','k-l','f-q','g-p','g-h','h-o','i-n','l-m','l-y','r-s','q-p','p-u','o-n','o-v','n-w','n-m','m-x','y-z','s-t','s-ff','t-sink','t-u','u-dd','u-v','v-cc','w-x','w-bb','z-zz','x-aa','ff-gg','dd-ii','cc-jj','bb-aa','aa-ll','zz-ll','ii-jj','jj-mm','i-s1','cc-s2','u-s3','k-mill','i-cn','z-rt','b-dr'].map(s=>s.split('-'));
+  s:[14,61],t:[32,56],u:[54,54],v:[74,56],w:[94,56],x:[114,57],z:[136,59],sink:[34,38],ff:[14,38],dd:[55,34],cc:[74,38],bb:[94,36],aa:[114,38],zz:[136,36],gg:[16,18],ii:[58,16],jj:[80,18],mm:[102,15],ll:[126,16],s1:[110,103],s2:[85,28],s3:[44,46],mill:[122,125.4],cn:[110.5,87],rt:[126.6,54.4],dr:[48,126],
+  ea:[161,104],eb:[186,112],ed:[207,94],ef:[183,77],eg:[160,84],eh:[208,60],ej:[162,60],ei:[181,41],el:[158,35],ek:[207,22],em:[152,14],en:[180,13],
+  sa:[210,134],sb:[197,158],sc:[153,125],sd:[160,148],se:[134,146],sf:[112,157],cs:[98,131],sg:[90,150],sh:[70,163],si:[48,150],sj:[25,160],sk:[17,137],sl:[92,175],sm:[137,172],sp:[168,174]};
+/* the outer canyons. They come last in the list, so nothing about the old ones changes; their streams run into the old ones, and on from there */
+const OUTER=['kk-ea','ea-eb','y-eg','eg-ea','eg-ef','eb-ed','ed-ef','ed-eh','ef-ej','ej-ei','eh-ei','zz-el','el-ej','el-ei','ei-ek','eh-ek','ll-em','em-en','en-ek','eb-sa','sa-sb','kk-sc','sc-sd','sd-sb','sd-se','se-sf','c-cs','cs-sg','sg-sf','sg-sh','sh-si','si-sj','sj-sk','d-sk','sh-sl','sl-sf','sf-sm','sm-sp','sp-sb'];
+const EDGES=['L-a','a-b','a-c','a-h','b-d','b-g','d-e','d-f','e-r','c-k','c-i','k-kk','k-l','f-q','g-p','g-h','h-o','i-n','l-m','l-y','r-s','q-p','p-u','o-n','o-v','n-w','n-m','m-x','y-z','s-t','s-ff','t-sink','t-u','u-dd','u-v','v-cc','w-x','w-bb','z-zz','x-aa','ff-gg','dd-ii','cc-jj','bb-aa','aa-ll','zz-ll','ii-jj','jj-mm','i-s1','cc-s2','u-s3','k-mill','i-cn','z-rt','b-dr',...OUTER].map(s=>s.split('-'));
 const SINK=N.sink,MOUTH=34.3,DOOR=at(34,23.2),behind=(x,y)=>y<MOUTH&&y>19&&Math.abs(x-SINK[0])<4;          // tiles: the part nobody can see before they have walked into it
 /* how far each crossing is from the sink, so that every canyon can flow the right way */
 const FAR={sink:0};for(let n=0;n<EDGES.length;n++)for(const[a,b]of EDGES){const l=Math.hypot(N[a][0]-N[b][0],N[a][1]-N[b][1]);if(FAR[b]!==undefined)FAR[a]=Math.min(FAR[a]??1e9,FAR[b]+l);if(FAR[a]!==undefined)FAR[b]=Math.min(FAR[b]??1e9,FAR[a]+l)}
@@ -34,7 +39,10 @@ const from=(p,x,y,k=1)=>Math.hypot(Math.max(0,Math.abs(p.x-x)-(p.half||0)),(p.y-
 const PLACES=[{id:'camp',name:'THE FIRST LANDING',n:'L',r:7.4,half:4,dry:6.2},{id:'split',name:'SPLITSTONE',n:'o',r:6,dry:3.2,moat:1},{id:'high',name:'THE HIGH STEPS',n:'aa',r:6,dry:3.2,moat:1},{id:'needle',name:'NEEDLE POOL',n:'kk',r:6.6,pool:1},{id:'heron',name:'THE HERONRY',n:'mm',r:6.8,pool:1},
   {id:'veil',name:'THE WHITE VEIL',n:'gg',r:5.6,pool:1},{id:'boat',name:'THE LOST ROWBOAT',n:'e',r:5.2,pool:1},{id:'red',name:'REDLEAF BEND',n:'rt',r:5},{id:'garden',name:'THE HANGING GARDEN',n:'ii',r:4.8},{id:'hand',name:'THE OPEN HAND',n:'q',r:4.8},{id:'cairn',name:'THREE CAIRNS',n:'cn',r:4.6},{id:'mill',name:'THE OLD MILLRACE',n:'mill',r:7.2,half:5},{id:'drum',name:'THE DRUM HOLLOW',n:'dr',r:8.6,half:3},
   {n:'z',r:4.4},{n:'i',r:4},
-  {n:'sink',r:3.4},{n:'s1',r:3},{n:'s2',r:3},{n:'s3',r:3},{n:'t',r:4},{n:'w',r:4.8,pool:1},{n:'d',r:4.2},{n:'bb',r:4.4},{n:'u',r:4.2},{n:'l',r:4.8,pool:1}].map(p=>({...p,x:N[p.n][0],y:N[p.n][1]}));
+  {n:'sink',r:3.4},{n:'s1',r:3},{n:'s2',r:3},{n:'s3',r:3},{n:'t',r:4},{n:'w',r:4.8,pool:1},{n:'d',r:4.2},{n:'bb',r:4.4},{n:'u',r:4.2},{n:'l',r:4.8,pool:1},
+  {id:'ferns',name:'THE FERN TREES',n:'eb',r:9.4,half:1,dry:6.8},{id:'aque',name:'THE BROKEN AQUEDUCT',n:'ed',r:9.4,dry:6.8},{id:'herons',name:'THE STONE HERONS',n:'ef',r:9,dry:6.4},{id:'mirror',name:'THE MIRROR POOL',n:'eh',r:10,pool:1},{id:'terrace',name:'THE EMPTY TERRACE',n:'ei',r:9.4,half:1,dry:6.8},{id:'twin',name:'THE TWIN FALLS',n:'ek',r:9.4,pool:1},
+  {id:'ring',name:'THE STANDING RING',n:'sb',r:9.8,dry:7.2},{id:'reeds',name:'THE REED FLATS',n:'sd',r:10,pool:1},{id:'gate',name:'THE TOPPLED GATE',n:'sf',r:9.4,half:1,dry:6.8},{id:'south',name:'THE SOUTH POOL',n:'sh',r:9.8,pool:1},{id:'moss',name:'THE MOSS COURT',n:'sj',r:9.6,half:1,dry:7},{id:'spring',name:'THE LAST SPRING',n:'sm',r:9.4,pool:1},
+  {n:'ea',r:4.6},{n:'eg',r:4.4},{n:'ej',r:4.6},{n:'el',r:4.4},{n:'en',r:4.4},{n:'sa',r:4.6},{n:'sc',r:4.4},{n:'se',r:4.6},{n:'sg',r:4.8},{n:'si',r:4.6},{n:'sk',r:4.2},{n:'sl',r:4.4},{n:'sp',r:4.4}].map(p=>({...p,x:N[p.n][0],y:N[p.n][1]}));
 /* Boomwell's hollow (brook.js): a bowl of trodden clay with four standing stones */
 const DRUM=PLACES.find(p=>p.id==='drum'),DRUMSTONES=[[42.2,123.2],[53.8,123.2],[42.2,130],[53.8,130]],LOG=[126.3,14.9],SEAT=[60.6,17.4];
 /* pools lie at the foot of the northern wall, so the rest of the place is dry ground to stand and fight on */
@@ -48,9 +56,14 @@ const spans=(b,x,y)=>{const p=x-b.x,q=y-b.y;return Math.abs(p*b.ax+q*b.ay)<b.l&&
 const YARD={x:N.mill[0],y:N.mill[1]+.4,w:10.4,h:5.9},CAIRNS=[[107.9,86.4],[110.5,84.3],[113.1,86.6]],TREE=[126.6,53.6],BOAT=[16,102.6],GRASS=[{x:110.5,y:86.8,r:4,k:'ring'},{x:126.6,y:54.2,r:4.8,k:'red'}];
 const yardEdge=(x,y)=>Math.max(Math.abs(x-YARD.x)-YARD.w,Math.abs(y-YARD.y)-YARD.h);
 const STAIRS=at(75,130.6),FIRE_AT=at(79.5,125.5),STALL=at(83,122.6),ANVIL=at(67.4,125),HESSA=at(82.2,123.6),GARRICK=at(70,125.6);
-const STONES=[{id:'camp',name:'THE FIRST LANDING',...at(70.4,121.6)},{id:'split',name:'SPLITSTONE',...at(76,73)},{id:'high',name:'THE HIGH STEPS',...at(114,37)}],awake=o=>o.id==='camp'||S.stones.includes(o.id);
+const STONES=[{id:'camp',name:'THE FIRST LANDING',...at(70.4,121.6)},{id:'split',name:'SPLITSTONE',...at(76,73)},{id:'high',name:'THE HIGH STEPS',...at(114,37)},{id:'herons',name:'THE STONE HERONS',...at(183,77.4)},{id:'gate',name:'THE TOPPLED GATE',...at(107,159)}],awake=o=>o.id==='camp'||S.stones.includes(o.id);
 const CHESTS=[{id:'r1',...at(19.6,19.6),hidden:true,col:760,gpotion:3,hushsilver:5,xp:900},{id:'r2',...at(111.4,104.2),hidden:true,col:620,potion:3,lampsilk:4,elderbark:4,xp:700},{id:'r3',...at(86.4,29),hidden:true,col:680,gpotion:1,mistpelt:5,xp:800},{id:'r4',...at(42.6,47),hidden:true,col:640,moonbloom:4,briarsteel:5,xp:700},
-  {id:'r5',...at(141.4,107),col:820,gpotion:2,hushsilver:5,xp:900},{id:'r6',...at(105.6,17.4),col:860,gpotion:2,lampsilk:5,xp:900}];
+  {id:'r5',...at(141.4,107),col:820,gpotion:2,hushsilver:5,xp:900},{id:'r6',...at(105.6,17.4),col:860,gpotion:2,lampsilk:5,xp:900},
+  {id:'r10',...at(192.5,107.6),hidden:true,col:380,potion:2,lampsilk:3,xp:280},{id:'r11',...at(212.5,97.5),guard:true,col:520,hushsilver:5,mistpelt:3,xp:340},{id:'r12',...at(188.5,72.8),hidden:true,col:380,potion:2,moonbloom:3,xp:280},{id:'r13',...at(214.6,64),hidden:true,col:400,gpotion:1,elderbark:4,xp:300},
+  {id:'r14',...at(175,45),guard:true,col:540,hushsilver:5,briarsteel:4,xp:340},{id:'r15',...at(212.6,26),hidden:true,col:420,gpotion:1,mistpelt:3,xp:300},{id:'r16',...at(203,162),guard:true,col:540,hushsilver:5,lampsilk:3,xp:340},{id:'r17',...at(166.5,152),hidden:true,col:380,potion:2,thornleaf:4,xp:280},
+  {id:'r18',...at(117.6,152.4),hidden:true,col:380,potion:2,ironbark:5,xp:280},{id:'r19',...at(63.4,167),hidden:true,col:400,gpotion:1,moonbloom:3,xp:300},{id:'r20',...at(18.8,163.6),guard:true,col:540,hushsilver:5,elderbark:4,xp:340},{id:'r21',...at(143.4,175.4),hidden:true,col:420,gpotion:1,lampsilk:3,xp:300},
+  /* common caches in the camps. They fill up again, like the ones on Floors 2 and 3 */
+  ...[[186,114.5],[183,80.6],[206,64.6],[205,26.4],[158,153],[111,160.6],[71,168],[135.4,176.4]].map(([x,y],i)=>({id:'rc'+i,...at(x,y),common:true,cd:0,col:100+i%3*25,potion:i%3===0?1:0,moonbloom:i%4===1?1:0,mistpelt:i%4===2?1:0,elderbark:i%4===3?2:0,hushsilver:i%4===0?1:0}))];
 /* materials stand along the canyon walls: older floors' plants and silver, so nothing new to carry around */
 const KINDS=['hushsilver','moonbloom','thornleaf','elderbark','hushsilver','lampsilk','ironbark'];
 const NODES=RIVERS.filter((r,i)=>r.b!=='sink'&&i%2===0).map((r,i)=>{const[x,y]=beside(r,.42,i%4<2?1.65:-1.65);return{type:KINDS[i%KINDS.length],...at(x,y),cd:0,f3:true}});
@@ -80,15 +93,16 @@ const uname=()=>{if(inArena())return'THE DROWNED LOCK';if(ledge(P.x,P.y))return'
 /* ---------- shape. G: distance past the edge of the open canyon (over 0 = cliff). L: the same as it LOOKS while the secret is unknown. D: how deep. A: dry ground. FX, FY: the current ---------- */
 let G=null,L=null,D=null,A=null,FX=null,FY=null,B=null;
 function field(){
-  const n=STR*(GH+1);[G,L,D,A,FX,FY,B]=Array.from({length:7},()=>new Float32Array(n));const all=[...SEGS,PASSAGE];
-  for(let j=0;j<=GH;j++)for(let i=0;i<=GW;i++){const x=i/2,y=j/2,o=j*STR+i;let m=1e9,h=1e9,c=1e9,s0=null;
-    for(const s of all){if(x<Math.min(s.a,s.p)-8||x>Math.max(s.a,s.p)+8||y<Math.min(s.b,s.q)-8||y>Math.max(s.b,s.q)+8)continue;
+  const n=STR*(GH+1);[G,L,D,A,FX,FY,B]=Array.from({length:7},()=>new Float32Array(n));const all=[...SEGS,PASSAGE].map(s=>({...s,x0:Math.min(s.a,s.p)-8,x1:Math.max(s.a,s.p)+8,y0:Math.min(s.b,s.q)-8,y1:Math.max(s.b,s.q)+8}));
+  for(let j=0;j<=GH;j++){const y=j/2,row=all.filter(s=>y>=s.y0&&y<=s.y1),spots=PLACES.filter(p=>Math.abs(y-p.y)<p.r+9),planks=BRIDGES.filter(b=>Math.abs(y-b.y)<4);      // only what is close to this row
+   for(let i=0;i<=GW;i++){const x=i/2,o=j*STR+i;let m=1e9,h=1e9,c=1e9,s0=null;
+    for(const s of row){if(x<s.x0||x>s.x1)continue;
       const vx=s.p-s.a,vy=s.q-s.b,k=clamp(((x-s.a)*vx+(y-s.b)*vy)/(vx*vx+vy*vy),0,1),d=Math.hypot(s.a+vx*k-x,s.b+vy*k-y);if(s.secret){h=d-s.w;continue}if(d-s.w<m)m=d-s.w;if(s.sw&&d-s.sw<c){c=d-s.sw;s0=s}}
-    let pool=0,dry=0;for(const p of PLACES){const d=from(p,x,y,1.1);if(d-p.r<m)m=d-p.r;if(p.pool){const q=poolAt(p,x,y);if(q<c)c=q;pool=Math.max(pool,clamp((-q-.7)/.6,0,1))}if(p.dry){dry=Math.max(dry,clamp((p.dry-d+(vn(x*.7,y*.7)-.5)*.8)/.5,0,1));if(p.moat&&Math.abs(d-p.dry-.6)-.6<c)c=Math.abs(d-p.dry-.6)-.6}}
+    let pool=0,dry=0;for(const p of spots){if(Math.abs(x-p.x)>p.r+9+(p.half||0))continue;const d=from(p,x,y,1.1);if(d-p.r<m)m=d-p.r;if(p.pool){const q=poolAt(p,x,y);if(q<c)c=q;pool=Math.max(pool,clamp((-q-.7)/.6,0,1))}if(p.dry){dry=Math.max(dry,clamp((p.dry-d+(vn(x*.7,y*.7)-.5)*.8)/.5,0,1));if(p.moat&&Math.abs(d-p.dry-.6)-.6<c)c=Math.abs(d-p.dry-.6)-.6}}
     /* the last stream does not stop at the cliff: it runs on, straight into the vines */
     if(y<38.6&&y>22&&Math.abs(x-34)-.8<c){c=Math.abs(x-34)-.8;s0={fx:0,fy:-1,deep:0}}
     m+=(vn(x*.42,y*.42)-.5)*1.4;m=Math.max(m,4-x,x-W+4,6-y,y-H+4);h=Math.min(h,Math.hypot(x-34,(y-24.5)*1.1)-2.7);
-    L[o]=Math.min(8,m);G[o]=Math.min(8,m,h);const water=clamp((.25-c-(vn(x*.8+3,y*.8)-.5)*.55)/.5,0,1)*(1-dry);A[o]=1-water;if(s0){FX[o]=s0.fx;FY[o]=s0.fy}D[o]=Math.max(pool,(s0?.deep||0)*clamp((-c-.35)/.3,0,1)*clamp((vn(x*.1+7,y*.1)-.36)*7,0,1))*water;B[o]=BRIDGES.some(b=>spans(b,x,y))?1:0}}
+    L[o]=Math.min(8,m);G[o]=Math.min(8,m,h);const water=clamp((.25-c-(vn(x*.8+3,y*.8)-.5)*.55)/.5,0,1)*(1-dry);A[o]=1-water;if(s0){FX[o]=s0.fx;FY[o]=s0.fy}D[o]=Math.max(pool,(s0?.deep||0)*clamp((-c-.35)/.3,0,1)*clamp((vn(x*.1+7,y*.1)-.36)*7,0,1))*water;B[o]=planks.some(b=>spans(b,x,y))?1:0}}}
 function read(M,x,y){const a=clamp((x-X0)/CELL,0,GW-.01),b=clamp(y/CELL,0,GH-.01),i=a|0,j=b|0,u=a-i,v=b-j,o=j*STR+i;return mix(mix(M[o],M[o+1],u),mix(M[o+STR],M[o+STR+1],u),v)}
 const cell=(M,x,y)=>M[clamp(Math.round(y/CELL),0,GH)*STR+clamp(Math.round((x-X0)/CELL),0,GW)];
 const shut=(x,y)=>read(G,x,y)>0,looks=()=>S.found?G:L,deep=(x,y)=>bridged(x,y)?0:read(D,x,y),wet=(x,y)=>read(A,x,y)<.5&&!bridged(x,y);
@@ -137,18 +151,28 @@ function mooring(){const[c,x]=mk(12,26);R(x,O,3,0,6,26);R(x,'#7a5236',4,1,4,24);
 function coil(){const[c,x]=mk(18,10);disc(x,O,9,5,8,4);disc(x,'#b89a62',9,5,7,3);disc(x,'#d8c08a',9,4,5,2);disc(x,'#5c3c28',9,5,2,1);return c}
 /* a tall stone, polished where something keeps licking it */
 function menhir(v){const[c,x]=mk(28,46);for(let y=0;y<44;y++){const w=Math.round(12+Math.min(10,y*.5)+Math.sin(y*.5+v*2)*1.2),a=Math.round(14-w/2+(v?1:-1)*(44-y)*.04);R(x,O,a-1,1+y,w+2,1);R(x,ASH[y%9===0?1:2],a,1+y,w,1);R(x,ASH[4],a,1+y,3,1);R(x,ASH[0],a+w-4,1+y,4,1)}R(x,O,8,0,11,2);for(let i=0;i<3;i++){const y=14+i*8;R(x,ASH[0],9,y,10,1);R(x,ASH[0],9+i%2*9,y,1,5);R(x,ASH[4],10,y+1,8,1)}for(let i=0;i<13;i++)R(x,LEAF[i%4],3+hsh(i,v+3)*19,i<5?1+hsh(i,2)*5:32+hsh(i,v)*11,5,2);return c}
+/* what is left of an aqueduct: two piers and the arch between them. The water it carried is long gone */
+function aqueduct(v){const w=118,h=92,[c,x]=mk(w,h),B=(a,b,p,q)=>{R(x,O,a-1,b-1,p+2,q+2);for(let y=0;y<q;y+=8)for(let i=(y%16?-7:0);i<p;i+=14){const l=Math.max(0,i),r=Math.min(p,i+13);if(r>l){R(x,ASH[hsh(i+a,y+v)<.3?1:2],a+l,b+y,r-l,Math.min(7,q-y));R(x,ASH[3],a+l,b+y,r-l,1)}}R(x,ASH[4],a,b,2,q);R(x,ASH[0],a+p-3,b,3,q)};
+  B(8,30,22,61);B(88,v?44:30,22,v?47:61);for(let i=0;i<(v?52:118);i++){const k=(i-59)/30,top=6+(v&&i>38?(i-38)*.9+hsh(i,2)*5:0)|0,arc=Math.abs(k)<1?34-Math.sqrt(1-k*k)*18|0:32;R(x,O,i,top-1,1,arc-top+3);R(x,ASH[i%13===0?0:2],i,top,1,arc-top);R(x,ASH[4],i,top,1,2);R(x,ASH[1],i,top+7,1,1)}
+  if(v){R(x,O,84,38,30,8);R(x,ASH[3],85,39,28,6)}for(let i=0;i<60;i++){const a=hsh(i,41)*(v?48:112),b=4+hsh(i,42)*hsh(i,43)*70;const d=x.getImageData(a|0,b|0,1,1).data;if(d[3])R(x,LEAF[i%5],a,b,4,2)}return c}
+/* a fern as tall as a tree */
+function treefern(v){const w=92,h=96,[c,x]=mk(w,h),m=46;for(let y=34;y<h;y++){const a=m-3+Math.sin(y*.05+v)*3;R(x,O,a-1,y,9,1);R(x,y%4<2?'#4a3226':'#6b4a35',a,y,7,1);R(x,'#8a6448',a,y,2,1)}R(x,O,m-8,h-3,17,3);
+  for(const[k,q]of[[0,1],[1,.94],[2,.86]])for(let i=0;i<11;i++){const s=(i-5)/5,l=(30+hsh(i,v+3)*12)*q;for(let r=2;r<l;r++){const a=m+s*r*1.05,b=34-Math.cos(s*1.25)*r*.75+r*r*.018+k*-1.5,n=Math.max(1,Math.round((1-r/l)*5+1));R(x,k===0?O:LEAF[k===1?1+(r%3===0):3+(r%4===0)],a-(k?0:1),b-(k?0:1),2,n+(k?0:2))}}return c}
+/* two stone herons watch the crossing */
+function stoneheron(f){const[c,x]=mk(34,66),B=(k,a,b,w,h)=>R(x,k,f?34-a-w:a,b,w,h);B(O,4,50,26,16);B(ASH[1],5,51,24,14);B(ASH[3],5,51,24,2);B(O,14,34,3,17);B(O,19,34,3,17);B(ASH[2],15,34,1,17);B(ASH[2],20,34,1,17);
+  for(let y=0;y<16;y++){const w=8+Math.sin(y/16*Math.PI)*12|0;B(O,18-w/2-1,20+y,w+2,1);B(y<5?ASH[3]:y<11?ASH[2]:ASH[1],18-w/2|0,20+y,w,1)}B(O,20,6,6,17);B(ASH[3],21,7,4,16);B(O,18,2,10,8);B(ASH[3],19,3,8,6);B(O,27,4,7,4);B(ASH[4],27,5,6,2);B(O,24,4,2,2);for(let i=0;i<12;i++)B(LEAF[i%4],5+hsh(i,51)*22,i<4?22+i*3:48+hsh(i,52)*14,4,2);return c}
 function millstone(){const[c,x]=mk(30,20);disc(x,O,15,10,14,9);disc(x,ASH[1],15,11,13,7);disc(x,ASH[3],15,9,13,7);disc(x,ASH[2],15,9,10,5);disc(x,O,15,9,3,2);for(const[a,b]of[[7,8],[21,7],[11,13],[20,12]])R(x,ASH[1],a,b,4,1);R(x,LEAF[2],3,12,6,3);return c}
 function offering(){const[c,x]=mk(34,18);disc(x,O,17,10,16,8);disc(x,'#694c42',17,11,15,6);disc(x,'#8a6a5c',17,8,15,6);disc(x,'#a98876',16,7,12,4);R(x,'#694c42',9,8,7,1);R(x,'#694c42',18,6,6,1);R(x,LEAF[3],3,11,7,3);R(x,'#f2a6b8',24,5,3,2);R(x,'#fff0f4',21,7,2,2);return c}
-function paintArt(){ART={vines:[0,1,2].map(vines),bush:[0,1,2].map(bush),reeds:[0,1].map(reeds),pads:[0,1].map(pads),fern:[0,1].map(fern),boat:rowboat(),hand:hand(),red:redtree(),cairn:cairn(),split:splitstone(),stall:stall(),anvil:anvil(),menhir:[0,1].map(menhir),mill:millhouse(),pillar:[0,1].map(pillar),wall:[0,1,2].map(lowwall),mooring:mooring(),coil:coil(),stone:millstone(),slab:offering()}}
+function paintArt(){ART={vines:[0,1,2].map(vines),bush:[0,1,2].map(bush),reeds:[0,1].map(reeds),pads:[0,1].map(pads),fern:[0,1].map(fern),boat:rowboat(),hand:hand(),red:redtree(),cairn:cairn(),split:splitstone(),stall:stall(),anvil:anvil(),menhir:[0,1].map(menhir),mill:millhouse(),pillar:[0,1].map(pillar),wall:[0,1,2].map(lowwall),mooring:mooring(),coil:coil(),stone:millstone(),slab:offering(),aque:[0,1].map(aqueduct),tree:[0,1].map(treefern),heron:[0,1].map(stoneheron)}}
 
 /* ---------- build: runs once, on the first visit ---------- */
 const FALLS=[],CURTAINS=[];let MAPC=null;
 const wallAbove=(x,y)=>{let Y=y*T;const X=px(x);for(let i=0;i<200&&read(L,X,Y)<=0;i++)Y-=2;return Y};
 function build(){
   field();paintArt();
-  for(const[n,dx,w]of[['gg',0,58],['kk',2,30],['mm',-2,34],['s1',0,18],['s2',0,20],['ff',0,22],['zz',1,24]]){const x=N[n][0]+dx;FALLS.push({x:px(x),y:wallAbove(x,N[n][1]),w})}
+  for(const[n,dx,w]of[['gg',0,58],['kk',2,30],['mm',-2,34],['s1',0,18],['s2',0,20],['ff',0,22],['zz',1,24],['ek',-4.5,30],['ek',4,34],['eh',0,40],['sh',0,36],['sm',1,44],['sd',-2,26],['en',0,20]]){const x=N[n][0]+dx;FALLS.push({x:px(x),y:wallAbove(x,N[n][1]),w})}
   /* the same curtains hang in many places. Only one of them has nothing behind it */
-  for(const[x,y]of[[34,36],[44.5,46],[52,33],[60.5,16],[56,16],[76,38],[92,36],[136.8,59],[16.5,61],[36,93],[122,94],[100,91],[34,113],[118,56],[12,104],[104,15],[139.6,82],[80,56]]){const Y=wallAbove(x,y);if([-22,0,22].every(d=>[20,42,60].every(h=>read(L,px(x)+d,Y-h)>0)))CURTAINS.push(prop(ART.vines[(x*7|0)%3],px(x),Y+3,0,0,{vine:1}))}      // never on a wall too thin for them
+  for(const[x,y]of[[34,36],[44.5,46],[52,33],[60.5,16],[56,16],[76,38],[92,36],[136.8,59],[16.5,61],[36,93],[122,94],[100,91],[34,113],[118,56],[12,104],[104,15],[139.6,82],[80,56],[162,104],[186,106],[204,88],[158,84],[183,71],[163,58],[178,34],[159,34],[150,14],[209,133],[190,152],[154,124],[135,145],[115,151],[91,148],[47,149],[22,153],[17,136],[93,174],[169,173]]){const Y=wallAbove(x,y);if([-22,0,22].every(d=>[20,42,60].every(h=>read(L,px(x)+d,Y-h)>0)))CURTAINS.push(prop(ART.vines[(x*7|0)%3],px(x),Y+3,0,0,{vine:1}))}      // never on a wall too thin for them
   const clear=(x,y,r)=>yardEdge((x-X0)/T,y/T)>.4&&![...STONES,...CHESTS,...NODES,STAIRS,FIRE_AT,STALL,ANVIL,HESSA,GARRICK,at(...LOG),at(...SEAT)].some(o=>Math.hypot(o.x-x,o.y-y)<r);
   for(let j=0;j<H;j+=2)for(let i=0;i<W;i+=2){const x=px(i+hsh(i,j+7)*2),y=(j+hsh(i+7,j)*2)*T,e=read(L,x,y),k=hsh(i+3,j+11);
     if(e>1&&e<5&&k<.5&&!behind((x-X0)/T,y/T))prop(ART.bush[k*6|0],x,y);
@@ -161,6 +185,15 @@ function build(){
   prop(ART.slab,px(110.5),87.3*T,28,7);prop(ART.hand,px(34),73.4*T,44,14);prop(ART.red,px(TREE[0]),TREE[1]*T,16,8);for(const[a,b]of CAIRNS)prop(ART.cairn,px(a),b*T,16,7);
   for(const s of[-1,1])solid(px(76)+s*24-13,71.4*T-10,26,10);prop(ART.split,px(76),71.4*T);
   prop(ART.stall,STALL.x,STALL.y,52,14);prop(ART.anvil,ANVIL.x,ANVIL.y,40,10);solid(FIRE_AT.x-7,FIRE_AT.y-6,14,8);for(const o of STONES)solid(o.x-8,o.y-7,16,7);
+  /* landmarks of the outer canyons */
+  const big=(im,x,y)=>prop(im,px(x),y*T);
+  for(const[x,y,v]of[[204,91,0],[210.6,98.4,1]]){big(ART.aque[v],x,y);for(const s of[-40,40])solid(px(x)+s-12,y*T-9,24,10)}
+  for(const[x,y]of[[180.4,108.6],[185.6,107.4],[190.6,111],[181.6,115.6],[188.4,117],[178.8,112.4]])prop(ART.tree[x*5&1],px(x),y*T,10,6);
+  for(const[x,y,f]of[[178.6,75.4,1],[187.4,75.4,0],[180.6,83.2,1],[186.4,83.4,0]])prop(ART.heron[f],px(x),y*T,24,10);
+  for(const[x,y,v]of[[175.4,37.4,0],[179.6,36,1],[183.8,36,0],[187.4,38,1],[176,46.8,1],[187,46,0]])prop(ART.pillar[v],px(x),y*T,16,8);for(const[x,y,v]of[[177.5,36.6,0],[181.8,35.8,2],[185.6,36.6,1],[181,48,0],[184.4,47.8,1]])prop(ART.wall[v],px(x),y*T,46,8);
+  for(let i=0;i<8;i++){if(i===2||i===6)continue;const a=i*TAU/8;prop(ART.menhir[i&1],px(197+Math.cos(a)*6.4),(158.6+Math.sin(a)*5)*T,24,10)}prop(ART.slab,px(197),158.4*T,28,7);
+  prop(ART.split,px(112),153.6*T);for(const s of[-1,1])solid(px(112)+s*24-13,153.6*T-10,26,10);for(const[x,y,v]of[[105.4,154.6,1],[118.6,156.4,0],[107,162.6,0],[117,162,1]])prop(ART.pillar[v],px(x),y*T,16,8);
+  for(const[x,y,v]of[[20,155.6,0],[23.4,154.6,1],[27,154.6,0],[30.4,156,2],[20.4,166.4,1],[29.4,166.2,0]])prop(ART.wall[v],px(x),y*T,46,8);for(const[x,y]of[[21.6,158.4],[29.4,160]])prop(ART.stone,px(x),y*T,26,8);prop(ART.pillar[1],px(17.4),158.2*T,16,8);prop(ART.pillar[0],px(32.6),162.6*T,16,8);
   for(const s of SPAWNS)for(let k=0;k<4&&blocked_(px(s[1]),s[2]*T,13);k++){s[1]=(s[1]+s[3])/2;s[2]=(s[2]+s[4])/2}      // where a bank is too narrow, nearer to the stream
   mapArt()}
 
@@ -255,6 +288,20 @@ const ELITES={needlewake:{type:'skimmer',n:'kk',name:'NEEDLEWAKE',hp:4700,dmg:42
 /* one to a canyon, two in the long ones. None near a waystone, and none on the last stretch: the quiet there is a hint too */
 const ORDER=['skimmer','lily','heron','skimmer','snapper','heron','lily','skimmer','snapper'];
 const SPAWNS=RIVERS.flatMap((r,i)=>r.b==='sink'||r.a==='L'||r.b==='L'||QUIET.includes(r.a)||QUIET.includes(r.b)?[]:[.5,...(hsh(i,21)<.34?[.82]:[])].map((k,j)=>{const t=ORDER[(i*2+j*5)%ORDER.length];return[t,...beside(r,k,t==='lily'?0:hsh(i,31)<.5?1.5:-1.5),...along(r,k)]})).filter(([,x,y])=>!PLACES.some(p=>(p.dry||p.n==='kk'||p.n==='mm')&&from(p,x,y)<p.r+4));
+/* camps of the outer canyons: [place, kinds, the chest they guard]. One group to a clearing, none where a waystone stands */
+const PACKS=[['ferns',['skimmer','heron','skimmer']],['aque',['snapper','skimmer','skimmer'],'r11'],['mirror',['skimmer','lily','heron']],['terrace',['snapper','snapper','heron'],'r14'],['twin',['heron','lily','heron']],
+  ['ring',['snapper','skimmer','skimmer'],'r16'],['reeds',['skimmer','skimmer','lily']],['south',['lily','skimmer','lily']],['moss',['snapper','heron','snapper'],'r20'],['spring',['skimmer','heron','skimmer']]];
+/* room to fight (the user's rule, see populate in floor2.js): SPACE px between two groups, OWN around a strong foe */
+const SPACE=265,OWN=320;
+/* what comes first keeps its place: Boomwell and the two strong foes, whose ground stays empty when they are gone, then the camps, then single foes where there is room */
+function crew(){const list=[],taken=[],claim=(x,y,r)=>taken.push({x,y,r}),free=e=>taken.every(q=>Math.hypot(q.x-e.x,q.y-e.y)>=Math.max(SPACE,q.r))&&!STONES.some(o=>Math.hypot(o.x-e.x,o.y-e.y)<130),add=(id,l)=>{for(const e of l){e.pack=id;claim(e.x,e.y,SPACE);list.push(e)}};
+  claim(px(DRUM.x),DRUM.y*T,OWN);if(!S.drum&&window.Brook)list.push(Object.assign(Brook.boomwell(),{pack:'drum'}));
+  for(const id in ELITES){const n=N[ELITES[id].n];claim(px(n[0]),n[1]*T,OWN);if(!S.elites.includes(id))list.push(Object.assign(elite(id),{pack:id}))}
+  for(const[id,kinds,chest]of PACKS){if(chest&&f2.taken(CHESTS.find(c=>c.id===chest)))continue;const p=PLACES.find(p=>p.id===id),l=[];
+    for(let i=0;i<kinds.length;i++)for(let k=0;k<30;k++){const a=.5+i*TAU/kinds.length+k*.37,q=(p.r*.5+k%3*.9)*T,x=px(p.x)+Math.cos(a)*q,y=(p.y+(p.pool?1.6:0))*T+Math.sin(a)*q*.8;
+      if(blocked_(x,y,14)||kinds[i]!=='lily'&&read(A,x,y)<.6||l.some(o=>Math.hypot(o.x-x,o.y-y)<60))continue;l.push(make(kinds[i],x,y,chest?{group:chest}:{}));break}
+    add(id,l)}
+  SPAWNS.forEach(([t,x,y],n)=>{const e=make(t,px(x),y*T);if(free(e))add('gorge'+n,[e])});return list}
 const make=(type,x,y,o)=>Object.assign(f2.make(type,x,y),{f3:true,look:type},o);
 function elite(id){const E_=ELITES[id],e=make(E_.type,px(N[E_.n][0]),(N[E_.n][1]+1.6)*T);e.C={...f2.E[E_.type],name:E_.name,hp:E_.hp,dmg:E_.dmg,speed:E_.speed,xp:E_.xp,sight:150,col:[110,160]};e.hp=e.max=tough(E_.hp,4);e.r=12;e.elite=e.look=id;
   e.fell=()=>{S.elites.push(id);coins+=450;inv.potion+=2;inv.hushsilver=(inv.hushsilver||0)+4;const m=id==='needlewake'?'lampsilk':'mistpelt';inv[m]=(inv[m]||0)+4;num(P.x,P.y-42,'+450 MARKS','#ffd45e');num(P.x,P.y+8,'+4 HUSHSILVER','#fff3d6');num(P.x,P.y+18,'+4 '+ITEMS[m].name,'#fff3d6');say(E_.name+' FALLS');sfx.up()};return e}
@@ -264,8 +311,8 @@ function morvane(){const e=f2.boss('undertow',HOME.x,HOME.y);return Object.assig
 const flooded=()=>inArena()&&f2.state.enemies.some(e=>e.boss2==='undertow'&&!e.dead&&e.phase===2);
 /* floor2 calls this on every teleport, after floor3.js has taken away every foe marked f3 */
 function arrive(){ending=0;if(!inside())return;const l=f2.state.enemies;
-  if(under()){if(!S.boss)for(const[t,x,y]of[['skimmer',30,36],['heron',38,21.4],['snapper',47,21.6],['skimmer',53.6,29],['lily',33,43.4],['snapper',31.6,52],['lily',50.6,53.4],['heron',21,44.4],['skimmer',62.4,36],['snapper',68,40.4],['heron',68,24]])l.push(make(t,ux(x),y*T,{depth:true}));if(!S.boss)l.push(morvane());return}
-  if(!S.drum&&window.Brook)l.push(Brook.boomwell());if(!G)build();for(const[t,x,y]of SPAWNS)l.push(make(t,px(x),y*T));for(const id in ELITES)if(!S.elites.includes(id))l.push(elite(id))}
+  if(under()){if(!S.boss)for(const[t,x,y]of[['skimmer',30,36],['heron',38,21.4],['snapper',47,21.6],['skimmer',53.6,29],['lily',33,43.4],['snapper',31.6,52],['lily',50.6,53.4],['heron',21,44.4],['skimmer',62.4,36],['snapper',68,40.4],['heron',68,24]])l.push(make(t,ux(x),y*T,{depth:true,pack:'u'+x}));if(!S.boss)l.push(morvane());return}
+  if(!G)build();l.push(...crew())}
 
 /* ---------- travel and things to use ---------- */
 const enter=()=>{f2.place(px(75),127.6*T,'up');f2.state.area=name_();banner={s:'FLOOR 4: FERNFALL',t:-1,small:true,col:'#a5e27a'};save()};
@@ -296,7 +343,7 @@ const nearest=l=>l.reduce((b,o)=>!b||Math.hypot(o.x-P.x,o.y-P.y)<Math.hypot(b.x-
 function quests(){const out=[];
   if(S.boss&&window.Floor5&&!Floor5.known)out.push({id:'f4:up',name:'THE STAIRS UP',note:'BEHIND MORVANE\'S THRONE',row:'CLIMB TO FLOOR 5',to:()=>inArena()?UP:under()?{x:THRONE.x,y:THRONE.y+8}:{x:DOOR.x,y:DOOR.y+8}});
   if(under()){if(!S.boss)out.push({id:'f4:down',name:'THE SUNKEN CITY',note:'FIND WHAT HOLDS THE WATER BACK',row:'THE SUNKEN CITY',to:()=>inArena()?f2.state.enemies.find(e=>e.boss2&&!e.dead)||null:{x:THRONE.x,y:THRONE.y+8}});out.push(...window.Gorge?.quests()||[]);return out}
-  const n=STONES.filter(awake).length;if(n<3)out.push({id:'f4:stones',name:'SLEEPING WAYSTONES',note:n+'/3 AWAKE',row:'WAYSTONES',v:n+'/3',to:()=>nearest(STONES.filter(o=>!awake(o)))});
+  const three=STONES.slice(0,3),n=three.filter(awake).length;if(n<3)out.push({id:'f4:stones',name:'SLEEPING WAYSTONES',note:n+'/3 AWAKE',row:'WAYSTONES',v:n+'/3',to:()=>nearest(three.filter(o=>!awake(o)))});      // the two in the outer canyons are extra
   if(!S.drum&&window.Brook)out.push({id:'f4:drum',name:'THE DRUM IN THE CLIFFS',note:near(Brook.LAIR,200)?'DEFEAT BOOMWELL':'SOMETHING BEATS IN THE SOUTH-WEST',row:'THE DRUM IN THE CLIFFS',to:()=>Brook.boss()||Brook.LAIR});
   if(S.elites.length<2)out.push({id:'f4:names',name:'TERRORS OF THE GORGE',note:S.elites.length+'/2 DEFEATED',row:'STRONG FOES',v:S.elites.length+'/2',to:()=>nearest(names())});
   if(!S.boss)out.push({id:'f4:down',name:'WHERE THE WATER GOES',note:S.found?'YOU HAVE FOUND THE WAY':'SO MUCH OF IT, AND NO LAKE - NO ARROW',row:'WHERE THE WATER GOES',still:true,to:()=>null});
@@ -327,12 +374,12 @@ update=function(dt){
   if(dp>.5&&!wasDeep){beep(150,.16,'sine',.035,-70);splash(P.x,P.y,6);hint('deep','DEEP WATER SLOWS YOU, AND IT PUSHES')}wasDeep=dp>.5;
   if(w&&(P.state==='walk'||P.state==='idle')){const v=dp>.5?11:near(at(34,36),60)?5:0;if(v)move(P,cell(FX,P.x,P.y)*v*dt,cell(FY,P.x,P.y)*v*dt)}
   for(const e of f2.state.enemies)if(e.aggro&&!e.dead&&(e.motion||Math.random()<dt*3)&&near(e,300)&&wet(e.x,e.y))splash(e.x,e.y,e.motion?2:1);
-  if(P.y>116*T)hint('town','HESSA AND GARRICK CAME UP AFTER YOU');const p=here();if(p&&!S.stones.includes(p.id)&&(p.id==='split'||p.id==='high'))hint('stone_'+p.id,'A SLEEPING WAYSTONE IS NEAR')};
+  if(near(STONES[0],200))hint('town','HESSA AND GARRICK CAME UP AFTER YOU');const p=here();if(p&&p.id!=='camp'&&!S.stones.includes(p.id)&&STONES.some(o=>o.id===p.id))hint('stone_'+p.id,'A SLEEPING WAYSTONE IS NEAR')};
 
 /* ---------- names, safe places, camera ---------- */
 const here=()=>PLACES.find(p=>p.name&&from(p,(P.x-X0)/T,P.y/T)<p.r+1.2);
 const name_=()=>under()?uname():here()?.name||(S.found&&behind((P.x-X0)/T,P.y/T)?'BEHIND THE VINES':'FERNFALL GORGE');
-const SAFE=[[71,125,8],[79,125,8],[76,74,4.6],[114,38,4.6]].map(([x,y,r],i)=>({x:px(x),y:y*T,r:r*T,name:STONES[Math.max(0,i-1)].name}));
+const SAFE=[[71,125,8],[79,125,8],[76,74,4.6],[114,38,4.6],[182.6,78,8.4],[111.6,157.4,8.8]].map(([x,y,r],i)=>({x:px(x),y:y*T,r:r*T,name:STONES[Math.max(0,i-1)].name}));
 const safe=(x,y)=>window.Gorge?.safe(x,y)||(x<-62000?ledge(x,y)?{name:'THE DRY LEDGE'}:undefined:SAFE.find(s=>Math.hypot(x-s.x,y-s.y)<s.r));
 const landmarks=()=>under()?[REST]:STONES.filter(awake).map(o=>({x:Math.round(o.x),y:Math.round(o.y+16),name:o.name.replace(/^THE /,'')}));
 function camAt(x,y){const fit=(v,view,a,b)=>view>=b-a?(a+b)/2-view/2:clamp(v-view/2,a,b-view);
@@ -434,10 +481,10 @@ function ushade(cx,cy){const l=Wilds.fightLights(),city=!inArena();
   if(flooded()&&!P.dead)feet(P,7,1)}
 
 /* ---------- map: only shows ground you have been close to, and never the way behind the vines before you have found it ---------- */
-const FOGN=5,MW=W/FOGN,MH=H/FOGN,known=(i,j)=>!!((S.map[j]||0)&(1<<i));let full=null;
+const FOGN=8,MW=Math.ceil(W/FOGN),MH=Math.ceil(H/FOGN),known=(i,j)=>!!((S.map[j]||0)&(1<<i));let full=null;
 function mapArt(){const im=mk(W,H),M=looks();full=im[0];for(let j=0;j<H;j++)for(let i=0;i<W;i++){const X=px(i+.5),Y=(j+.5)*T;R(im[1],read(M,X,Y)>0?(hsh(i,j)<.5?'#23482f':'#2b5536'):read(A,X,Y)>.5?'#b19b7c':read(D,X,Y)>.5?'#2f7f92':'#5fb0ae',i,j)}MAPC=mk(W,H);reveal()}
 function reveal(){if(!MAPC)return;const x=MAPC[1];x.clearRect(0,0,W,H);for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(known(i,j))x.drawImage(full,i*FOGN,j*FOGN,FOGN,FOGN,i*FOGN,j*FOGN,FOGN,FOGN)}
-function explore(){if((wait-=1)>0)return;wait=15;const tx=(P.x-X0)/T,ty=P.y/T;let n=0;for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(!known(i,j)&&Math.hypot((i+.5)*FOGN-tx,(j+.5)*FOGN-ty)<9){S.map[j]=(S.map[j]||0)|1<<i;n++}if(n)reveal()}
+function explore(){if((wait-=1)>0)return;wait=15;const tx=(P.x-X0)/T,ty=P.y/T;let n=0;for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(!known(i,j)&&Math.hypot((i+.5)*FOGN-tx,(j+.5)*FOGN-ty)<11){S.map[j]=(S.map[j]||0)|1<<i;n++}if(n)reveal()}
 function map(x,y,w,h){const big=w>60&&!window.Chart?.small,n=big?2:1,dotAt=(a,b,c,n)=>{R(g,O,a-n,b-n,n*2+1,n*2+1);R(g,c,a-n+1,b-n+1,n*2-1,n*2-1)};
   if(under()){R(g,'#0c2a42',x,y,w,h);const x0=inArena()?82:4,w0=inArena()?34:76,y0=inArena()?10:6,k=Math.min(w/w0,h/(inArena()?26:58)),ox=x+(w-w0*k)/2,oy=y+(h-(inArena()?24:58)*k)/2,at_=(a,b)=>[ox+(a-x0)*k,oy+(b-y0)*k];
     if(inArena()){const[a,b]=at_(LOCK[0],LOCK[1]);R(g,'#5f7a88',a,b,LOCK[2]*k,LOCK[3]*k)}else{for(let r=0;r<58*k;r++){const v=1-((r/k+y0-CY)/RY)**2;if(v>0){const q=Math.sqrt(v)*RX*k;R(g,'#6b9590',ox+(CX-x0)*k-q,oy+r,q*2,1)}}
@@ -457,10 +504,11 @@ drawMenu=function(){if(menu!=='f4way')return base.drawMenu();
 
 /* ---------- save: one optional block, every field with a default ---------- */
 const words=(v,ok)=>Array.isArray(v)?[...new Set(v.filter(ok))]:[];
-function load(d){S=blank();S.boss=d?.boss===true;S.found=d?.found===true;S.drum=d?.drum===true;S.secrets=words(d?.secrets,id=>!!window.Brook?.ids.includes(id));S.elites=words(d?.elites,id=>Object.hasOwn(ELITES,id));S.stones=words(d?.stones,id=>STONES.some(o=>o.id===id));S.seen=words(d?.seen,s=>typeof s==='string');if(Array.isArray(d?.map))S.map=d.map.slice(0,MH).map(n=>n&0x3fffffff);
+function load(d){S=blank();S.boss=d?.boss===true;S.found=d?.found===true;S.drum=d?.drum===true;S.secrets=words(d?.secrets,id=>!!window.Brook?.ids.includes(id));S.elites=words(d?.elites,id=>Object.hasOwn(ELITES,id));S.stones=words(d?.stones,id=>STONES.some(o=>o.id===id));S.seen=words(d?.seen,s=>typeof s==='string');  if(Array.isArray(d?.map)){let l=d.map;if(!d.wide){const o=Array(MH).fill(0);l.slice(0,28).forEach((r,j)=>{for(let i=0;i<30;i++)if(r>>>i&1)o[Math.floor((j*5+2.5)/FOGN)]|=1<<Math.floor((i*5+2.5)/FOGN)});l=o}      // a map from before the floor grew had squares of 5 tiles
+    S.map=l.slice(0,MH).map(n=>n&0x3fffffff)}
   if(G){GROUND.clear();mapArt()}if(inside()){f2.state.enemies=f2.state.enemies.filter(e=>!e.f3);arrive();boars=f2.state.enemies}}
 /* index.html#floor4 (or #underfall): a look around from the current save, at level 15 or more. dual.js has switched all saving off */
 function startTrial(){const m=SaveSys.compose().main;setProgress({...m,lv:Math.max(15,m.lv||1),inv:{...m.inv,potion:Math.max(5,inv.potion||0)}});P.hp=P.max;f2.save().floor2BossDefeated=true;Floor3.state.boss=true;for(const s of['arrival','warden','door'])if(!Floor3.state.seen.includes(s))Floor3.state.seen.push(s);Labyrinth.state.boss=true;load(null);if(!f2.state.on)f2.enter();if(location.hash==='#underfall'){S.found=true;S.seen.push('arrival');descend()}else enter()}
 return{inside,outdoors,under,startTrial,wade,blocked:blocked_,safe,name:name_,ground,scene,shade,draw,map,bigMap,chart:()=>({W,H,n:FOGN,rows:S.map,nx:MW}),cam:camAt,arrive,enter,wake,descend,ascend,toBoss,quests,rows,landmarks,load,save:()=>({...S,map:Array.from({length:MH},(_,j)=>S.map[j]||0)}),reset:()=>load(null),
-  get arena(){return inArena()?ARENA:null},get known(){return S.seen.includes('arrival')},get state(){return S},at,uat,read:(x,y)=>({g:read(G,x,y),l:read(L,x,y),d:read(D,x,y),a:read(A,x,y),fx:cell(FX,x,y),fy:cell(FY,x,y)}),N,X0,ux,from,drum:DRUM,drumstones:DRUMSTONES,log:LOG,seat:SEAT,hessa:HESSA,garrick:GARRICK,canal:inCanal,dry:(x,y)=>dome((x-U0)/T,y/T)<.95,rivers:RIVERS,far:FAR,places:PLACES,stones:STONES,chests:CHESTS,nodes:NODES,spawns:SPAWNS,bridges:BRIDGES,wet,stall:STALL,anvil:ANVIL,get art(){return ART},yard:at(YARD.x,YARD.y),court:uat(42,50.9),marks:{cairn:CAIRNS,boat:[BOAT],red:[TREE]},lamps:STREET,houses:HOUSES,fountain:FOUNTAIN,elites:ELITES,door:DOOR,stairs:STAIRS,throne:THRONE,home:HOME,out:OUT,up:UP,rest:REST,falls:FALLS,curtains:CURTAINS};
+  get arena(){return inArena()?ARENA:null},get known(){return S.seen.includes('arrival')},get state(){return S},at,uat,read:(x,y)=>({g:read(G,x,y),l:read(L,x,y),d:read(D,x,y),a:read(A,x,y),fx:cell(FX,x,y),fy:cell(FY,x,y)}),N,X0,ux,from,drum:DRUM,drumstones:DRUMSTONES,log:LOG,seat:SEAT,hessa:HESSA,garrick:GARRICK,canal:inCanal,dry:(x,y)=>dome((x-U0)/T,y/T)<.95,rivers:RIVERS,far:FAR,places:PLACES,stones:STONES,chests:CHESTS,nodes:NODES,spawns:SPAWNS,bridges:BRIDGES,W,H,segs:SEGS,wet,stall:STALL,anvil:ANVIL,get art(){return ART},yard:at(YARD.x,YARD.y),court:uat(42,50.9),marks:{cairn:CAIRNS,boat:[BOAT],red:[TREE]},lamps:STREET,houses:HOUSES,fountain:FOUNTAIN,elites:ELITES,door:DOOR,stairs:STAIRS,throne:THRONE,home:HOME,out:OUT,up:UP,rest:REST,falls:FALLS,curtains:CURTAINS};
 })();
