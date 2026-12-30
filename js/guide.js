@@ -64,7 +64,7 @@ function refresh(){ // nearest-target search runs 5 times a second, not every fr
    Nobody may learn anything secret from it: it only leads to targets that already have an arrow */
 const CELL=16,WORK=260,MOST=16000,AHEAD=84;
 /* Floor 1, Floor 2 outside, Floor 4, and Floor 5 without its maze. Not: the fog of Floor 3, both labyrinths, the dungeons with puzzles, the hidden places, rooms */
-const OPEN=(x,y)=>!window.Hollows?.at(x)&&(x>-1000&&x<1500||x>-4500&&x<=-1000||x>-60000&&x<-50000||x>-84000&&x<-84000+150*16);
+const OPEN=(x,y)=>!window.Hollows?.at(x)&&(x>-1000&&x<1500||x>-4500&&x<=-1000||x>-60000&&x<-50000||x>-84000&&x<-84000+(y>112*16?216:150)*16);
 let way=null,job=null,again=0;
 const cid=(i,j)=>i*1e5+j+5e4,mid=v=>v*CELL+CELL/2,off=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function begin_(t){const i=Math.floor(P.x/CELL),j=Math.floor(P.y/CELL),s={i,j,g:0,f:0,from:null};
