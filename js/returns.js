@@ -41,12 +41,14 @@ function struck(b,dmg,kb,ang,big){
 function drawSilver(b){const im=Foes.art('silvermane',b.anim)[b.face==='r'?0:1],cast=b.state==='cast',j=cast?((time*30|0)%2?1:-1):0,x=Math.round(b.x),y=Math.round(b.y);
   shadow(x,y,17,5);g.drawImage(b.flash>0||cast&&(time*8|0)%6===0?im.flash:im,Math.round(x-im.width/2)+j,y-im.height+3);const top=y-im.height-2;ctext('SILVERMANE',x,top-10,'#ffd45e');
   R(g,O,x-16,top-1,32,4);R(g,'#6b2a2a',x-15,top,30,2);R(g,'#8fdc5a',x-15,top,Math.ceil(30*b.hp/b.max),2);if(cast)ctext('!',x,top-20,'#ff5747',O,1)}
+/* a place of its own, like every strong foe on Floor 2 */
+function newGloam(){const H=HUNTS.gloamtail,F=f2.state,by=(o,q,r)=>(o.route||[o]).some(a=>Math.hypot(a.x-q.x,a.y-q.y)<r),alone=H.spots.filter(q=>!F.enemies.some(o=>(o.elite||o.boss2)&&!o.dead&&by(o,q,330))),p=far(alone.length?alone:H.spots),e=f2.make('wolf',p.x,p.y);
+    F.enemies=F.enemies.filter(o=>o.prop||o.elite||o.boss2||!o.pack||!by(o,p,260));e.pack='gloamtail';
+    Object.assign(e,{C:{...f2.E.wolf,name:H.name,hp:H.hp,dmg:H.dmg,speed:H.speed,xp:H.xp,sight:150,col:[60,90]},hp:tough(H.hp,2),r:H.r,elite:'gloamtail',look:'gloamtail',count:0,fell:()=>fell('gloamtail')});e.max=e.hp;return e}
 function appear(){
   if(!open())return;
   if(on1()&&!done('silvermane')&&!boars.some(b=>b.rare)){const b=newSilver();boars.push(b);spotted=b}
-  if(on2()&&!done('gloamtail')&&!f2.state.enemies.some(e=>e.elite==='gloamtail')){const H=HUNTS.gloamtail,F=f2.state,by=(o,q,r)=>(o.route||[o]).some(a=>Math.hypot(a.x-q.x,a.y-q.y)<r),alone=H.spots.filter(q=>!F.enemies.some(o=>(o.elite||o.boss2)&&!o.dead&&by(o,q,330))),p=far(alone.length?alone:H.spots),e=f2.make('wolf',p.x,p.y);
-    F.enemies=F.enemies.filter(o=>o.prop||o.elite||o.boss2||!o.pack||!by(o,p,260));e.pack='gloamtail';      // a place of its own, like every strong foe on Floor 2
-    Object.assign(e,{C:{...f2.E.wolf,name:H.name,hp:H.hp,dmg:H.dmg,speed:H.speed,xp:H.xp,sight:150,col:[60,90]},hp:tough(H.hp,2),r:H.r,elite:'gloamtail',look:'gloamtail',count:0,fell:()=>fell('gloamtail')});e.max=e.hp;f2.state.enemies.push(e);boars=f2.state.enemies}
+  if(on2()&&!window.Together?.on&&!done('gloamtail')&&!f2.state.enemies.some(e=>e.elite==='gloamtail')){const e=newGloam();f2.state.enemies.push(e);boars=f2.state.enemies}      // with friends together.js brings it
   /* one line the first time you are back on each floor */
   if(dialog||menu||P.dead||warp||f2.state.fade||banner)return;const k=on1()?'silvermane':on2()?'gloamtail':null;
   if(k&&!done(k)&&!S.seen.includes(k)){S.seen.push(k);save();tell(k==='silvermane'?'SOMETHING PALE ROAMS BEYOND THE GATE':'BLUE FIRE MOVES IN THE WOODS','#a8e6ff')}}
@@ -79,9 +81,10 @@ const STONE={x:300,y:790},HOME2=f2.stones[0],atStone=()=>on1()&&!warp&&near(STON
 /* older saves have no note of the visit, but none of these happens without passing Mossbell's part of the woods */
 const mossbell=()=>{const s=f2.save();return S.seen.includes('mossbell')||open()||s.floor2BossDefeated||s.fieldBoss||s.elites.length>0||Object.values(s.quests).some(q=>q?.s&&q.s!=='none')};
 const go=fn=>{menu=null;Classes.goUp(()=>{menu=null;f2.fade(fn)})};
-function down(){menu=null;f2.fade(()=>{f2.leave();P.x=STONE.x;P.y=STONE.y+16;P.dir='down';P.inv=Math.max(P.inv,1);shots=[];hazards=[];ghosts=[];parts=[];nums=[];banner=null;snapCam();save()})}
+function toStone(){f2.leave();P.x=STONE.x;P.y=STONE.y+16;P.dir='down';P.inv=Math.max(P.inv,1);shots=[];hazards=[];ghosts=[];parts=[];nums=[];banner=null;snapCam();save()}
+function down(){menu=null;f2.fade(toStone)}
 function drawWay(){buttons=[];const l=[];if(mossbell())l.push(['MOSSBELL, FLOOR 2',()=>go(()=>f2.goto(HOME2.x,HOME2.y+16))]);if(open())l.push(['LANTERN CAMP, FLOOR 3',()=>go(Floor3.wake)]);if(window.Floor4?.known)l.push(['THE FIRST LANDING, FLOOR 4',()=>go(Floor4.wake)]);if(window.Floor5?.known)l.push(['LAMPLIGHT YARD, FLOOR 5',()=>go(Floor5.wake)]);
-  const[x,y]=frameMenu('WAYSTONE',220,Math.max(96,52+l.length*22));l.forEach(([s,fn],i)=>button(x+20,y+32+i*22,180,17,s,fn));
+  window.Together?.rows?.(l,go);const[x,y]=frameMenu('WAYSTONE',220,Math.max(96,52+l.length*22));l.forEach(([s,fn],i)=>button(x+20,y+32+i*22,180,17,s,fn));
   if(!l.length){ctext('NO OTHER STONE KNOWS YOU YET.',VW/2,y+42,'#5a3526',null);ctext('THE NEXT ONE STANDS IN MOSSBELL, ON FLOOR 2.',VW/2,y+54,'#5a3526',null)}}
 
 /* ---------- hooks ---------- */
@@ -100,5 +103,6 @@ function quests(){const out=[],fl=on1()?1:on2()?2:0;if(!fl)return out;
   return out}
 function load(d){S=blank();const pickl=(l,ok)=>Array.isArray(l)?[...new Set(l.filter(ok))]:[];
   S.hunts=pickl(d?.hunts,id=>Object.hasOwn(HUNTS,id));S.chests=pickl(d?.chests,id=>CHESTS.some(c=>c.id===id));S.seen=pickl(d?.seen,id=>typeof id==='string')}
-return{STONE,down,struck,scene,draw,quests,spot,use,load,reset:()=>load(null),save:()=>JSON.parse(JSON.stringify(S)),done,HUNTS,CHESTS,get state(){return S}};
+f2.born.gloamtail={at:'f2',make:newGloam,had:()=>!open()||done('gloamtail')};
+return{STONE,down,toStone,struck,scene,draw,quests,spot,use,load,reset:()=>load(null),save:()=>JSON.parse(JSON.stringify(S)),done,HUNTS,CHESTS,get state(){return S}};
 })();

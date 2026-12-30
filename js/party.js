@@ -21,11 +21,11 @@ G.step=dt=>{const m=patient();
   if(!help||help.id!==m.id)help={id:m.id,t:0};help.t+=dt;
   if(help.t>=HELP){G.sendTo(m.id,{k:'help'});help=null;m.down=0;sfx.up()}};
 interact=function(){if(patient()&&!dialog&&!menu){P.state='idle';return}base.interact()};
-/* in the Thorn Depths you wake up down there, and the fight of the others goes on */
+/* in the group's Thorn Depths you wake up down there, and the fight of the others goes on */
 respawn=function(){G.down=null;if(!G.deep)return base.respawn();
   const at=Depths.arriveAt();P.dead=false;P.hp=P.max;P.inv=2;P.state='idle';P.t=0;P.kx=P.ky=0;P.sta=100;P.x=at.x+G.me*14-20;P.y=at.y;[cam.x,cam.y]=Depths.cam(P.x,P.y);sfx.up()};
-G.extra.push(m=>{if(G.master()&&!G.deep)m.w=Watch.tell();if(G.down)m.f=+G.down.toFixed(1);if(help)m.rv=[help.id,+(help.t/HELP).toFixed(2)];if(G.deep&&G.master())m.d=Depths.tell()});
-G.news=(a,m)=>{a.down=a.dead?+m.f||0:0;a.rv=Array.isArray(m.rv)?m.rv:null;if(a.id===0&&m.w&&G.role==='guest')Watch.take(m.w);if(a.id===0&&m.d&&G.role==='guest'&&G.deep&&a.place==='deep')Depths.take(m.d)};
+G.extra.push(m=>{if(G.master()&&G.place==='town')m.w=Watch.tell();if(G.down)m.f=+G.down.toFixed(1);if(help)m.rv=[help.id,+(help.t/HELP).toFixed(2)];if(G.deep&&G.master())m.d=Depths.tell()});
+G.news=(a,m)=>{a.down=a.dead?+m.f||0:0;a.rv=Array.isArray(m.rv)?m.rv:null;if(G.master()||!a.ms||a.place!==G.place)return;if(m.w&&G.place==='town')Watch.take(m.w);if(m.d&&G.deep)Depths.take(m.d)};
 function lying(x,y,im,id,left){x=Math.round(x);y=Math.round(y);const c=G.tint(id);shadow(x,y,10,4);
   if(im?.width&&(im.complete??true)){g.save();g.translate(x,y-4);g.rotate(Math.PI/2);g.drawImage(im,-Math.round(im.height/2),-Math.round(im.width/2));g.restore()}
   const k=clamp(left/DOWN,0,1);for(let i=0;i<24;i++)if(i/24<k){const a=i*TAU/24-Math.PI/2;R(g,O,x+Math.cos(a)*17-1,y-3+Math.sin(a)*11-1,4,4);R(g,left<7&&(time*6|0)%2?'#fff':c,x+Math.cos(a)*17,y-3+Math.sin(a)*11,2,2)}}
@@ -41,14 +41,14 @@ G.handle('ping',(m,id)=>{const a=G.mates.get(id);if(a&&a.place===G.place&&m.o)ma
 press=function(code){
   if(code===bind.reset&&P.dead){respawn();return}                           // also in the middle of a scene, because the fight does not wait for it
   if(code===KEY()&&!menu&&!dialog){if(G.linked&&!P.dead)point();return}
-  if(menu==='party'&&code===bind.interact){openMenu(menu);return}base.press(code)};
+  if(menu==='trip'&&code===bind.interact){openMenu(menu);return}base.press(code)};
 
 /* ---------- once a frame, also while a menu is open ---------- */
 G.pump=dt=>{
   if(G.down){G.down-=dt;if(G.down<=0||!standing().length){G.down=null;help=null}}
   hint=Math.max(0,hint-dt);
   marks=marks.filter(m=>{const b=m.b!==undefined&&boars.find(b=>b.tid===m.b);if(b){if(b.dead)return false;m.x=b.x;m.y=b.y-b.r*2}return(m.t+=dt)<STAY});
-  if(trip&&(trip.t-=dt)<=0){const pl=trip.pl;trip=null;G.travel(pl)}};
+  if(trip&&(trip.t-=dt)<=0){const{pl,by}=trip;trip=null;G.travel(pl,by)}};
 G.scene=list=>{
   for(const m of G.near())if(m.down>0)list.push({y:m.y,d:()=>lying(m.x,m.y,G.pictures.get(m.id)?.[m.dir]?.[0],m.id,m.down)});
   if(G.down)list.push({y:P.y,d:()=>lying(P.x,P.y,heroArt()[P.dir][0],G.me,G.down)});
@@ -59,8 +59,8 @@ G.scene=list=>{
     for(let i=0;i<7;i++)R(g,O,x-7+i,y-7+i-1,15-i*2,3);for(let i=0;i<6;i++)R(g,c,x-6+i,y-7+i,13-i*2,1);R(g,O,x-3,y-15,7,9);R(g,c,x-2,y-14,5,8)}})};
 G.hud=()=>{
   for(const m of marks)G.edge(m.x,m.y,G.tint(m.id),m.b===undefined?'HERE':'FOE');
-  if(G.down){ctext('YOU ARE DOWN',VW/2,VH/2-62,'#ff8a7a','#000',2);const h=G.near().some(m=>m.rv?.[0]===G.me);ctext(h?'HELP IS HERE. HOLD ON!':'A FRIEND CAN HELP YOU UP: '+clock_(G.down),VW/2,VH/2-42,h?'#a5e27a':'#fff8e7');ctext('OR PRESS '+K('reset')+' TO WAKE UP '+(G.deep?'AT THE LAST SAFE PLACE':'IN TOWN'),VW/2,VH/2+34,'#c3beba')}
-  if(trip)ctext((trip.pl==='deep'?'TO THE THORN DEPTHS':'BACK TO FIRSTLIGHT')+' IN '+clock_(trip.t),VW/2,VH/2-84,'#ffd45e','#000',2);
+  if(G.down){ctext('YOU ARE DOWN',VW/2,VH/2-62,'#ff8a7a','#000',2);const h=G.near().some(m=>m.rv?.[0]===G.me);ctext(h?'HELP IS HERE. HOLD ON!':'A FRIEND CAN HELP YOU UP: '+clock_(G.down),VW/2,VH/2-42,h?'#a5e27a':'#fff8e7');ctext('OR PRESS '+K('reset')+' TO WAKE UP '+(G.place==='town'?'IN TOWN':'AT A SAFE PLACE'),VW/2,VH/2+34,'#c3beba')}
+  if(trip)ctext((trip.pl==='deep'?'TO THE THORN DEPTHS':trip.pl==='throne'?'TO THE BRIAR SOVEREIGN':'BACK TO FIRSTLIGHT')+' IN '+clock_(trip.t),VW/2,VH/2-84,'#ffd45e','#000',2);
   else if(hint>0&&hint<8&&KEY()&&!G.down)ctext('PRESS '+keyName(KEY())+' TO POINT AT A PLACE OR A FOE',VW/2,VH-90,'#a8e6ff')};
 
 /* ---------- Old Grimtusk ---------- */
@@ -77,28 +77,38 @@ Attacks.cast=function(e,id,o){
 
 /* ---------- the Thorn Depths ---------- */
 const may=()=>{const s=f2.save();return s.floor2BossDefeated||s.fieldBoss&&s.elites.length>=3};
-const crew={all:()=>G.everyone(),get me(){return G.me},size:()=>1+[...G.mates.values()].filter(m=>!m.away).length,master:()=>G.master(),
-  ask(w,i){if(G.master())Depths.done(w,i,G.me);else G.sendTo(0,{k:'deep',w,n:i})},
-  finish(){G.send({k:'clear'});clear()},leave(){if(G.master())go('town');else G.say('THE HOST LEADS THE WAY OUT')}};
+const crew={all:()=>G.everyone(),get me(){return G.me},size:()=>Math.max(G.everyone().length,crowd),master:()=>G.master(),
+  ask(w,i){if(G.master())Depths.done(w,i,G.me);else G.toMaster({k:'deep',w,n:i})},
+  finish(){const pl=[...G.everyone()].some(p=>p===P?!f2.save().floor2BossDefeated:p.want?.includes('boss:queen')||p.new2)?'throne':'town';G.tell({k:'clear',pl});clear(pl)},leave(){f2.fade(()=>G.travel('town'))}};
 G.handle('deep',(m,id)=>{if(G.master()&&G.deep)Depths.done(String(m.w),m.n|0,id)});
 G.handle('watch',m=>{if(G.master())Watch.act(String(m.w),m.n|0)});G.handle('watchwon',(m,id,from)=>{if(from)Watch.won(m.w==='pit'?'pit':'beacon',clamp(m.n|0,0,2))});
-G.handle('clear',(m,id,from)=>{if(from)clear()});G.handle('go',(m,id,from)=>{if(from)plan_(m.pl==='deep'?'deep':'town')});
-const go=pl=>{G.send({k:'go',pl});plan_(pl)},plan_=pl=>{trip={pl,t:TRIP};menu=null;beep(520,.3,'triangle',.06,200)};
+G.handle('clear',(m,id,from)=>{if(from)clear(m.pl==='throne'?'throne':'town')});
+/* whoever stands near the one who leads comes along. The others can follow through the waystone in Firstlight */
+G.handle('go',(m,id)=>{const a=G.mates.get(id);if(a&&a.place===G.place&&!G.deep&&Math.hypot(a.x-P.x,a.y-P.y)<WITH)plan_('deep',id,m.n|0)});
+const WITH=420;let crowd=1;
+const go=()=>{const n=1+G.near().filter(m=>Math.hypot(m.x-P.x,m.y-P.y)<WITH).length;G.tell({k:'go',n});plan_('deep',G.me,n)},plan_=(pl,by=G.me,n=1)=>{if(trip)return;crowd=clamp(n,1,4);trip={pl,by,t:TRIP};menu=null;beep(520,.3,'triangle',.06,200)};
 /* TUNING: what every player gets for the whole way through, each time */
 const PRIZE={marks:300,xp:250,potion:1};
-function clear(){if(!G.deep||trip)return;coins+=PRIZE.marks;inv.potion+=PRIZE.potion;num(P.x,P.y-42,'+'+PRIZE.marks+' MARKS','#ffd45e');gain(PRIZE.xp);sfx.up();banner={s:'THE THORN DEPTHS ARE CLEARED',t:-2,small:true,col:'#ffd45e'};save();plan_('town')}
+function clear(pl){if(!G.deep||trip)return;coins+=PRIZE.marks;inv.potion+=PRIZE.potion;num(P.x,P.y-42,'+'+PRIZE.marks+' MARKS','#ffd45e');gain(PRIZE.xp);sfx.up();banner={s:'THE THORN DEPTHS ARE CLEARED',t:-2,small:true,col:'#ffd45e'};save();plan_(pl)}
+G.extra.push(m=>{if(G.deep&&!f2.save().floor2BossDefeated)m.nb=1});const news=G.news;G.news=(a,m)=>{a.new2=!!m.nb;news(a,m)};
 /* everybody goes at the same time. Your own Floor 2 and your own way through the Depths stay as they were */
-G.travel=function(pl){
-  if(pl===G.place)return;menu=null;dialog=null;trip=null;marks=[];help=null;
+G.travel=function(pl,by=G.me){
+  if(pl===G.place)return;menu=null;G.move(()=>{dialog=null;trip=null;marks=[];help=null;
   if(P.dead){P.dead=false;P.hp=Math.ceil(P.max/2);P.state='idle'}G.down=null;
-  if(pl==='deep'){Depths.together(crew);G.place='deep';if(!f2.state.on)f2.enter();f2.state.enemies=[];boars=f2.state.enemies;const a=Depths.arriveAt();f2.place(a.x-20+G.me*14,a.y,'up');banner={s:'THE THORN DEPTHS',t:-1.5,small:false,col:'#a5e27a'}}
-  else{G.place='town';f2.leave();Depths.alone();P.x=START.x+[0,22,-22,44][G.me];P.y=START.y;P.dir='up';P.inv=1;zone='town';wild=0;drops=[];shots=[];ghosts=[];parts=[];nums=[];banner=null;P.hp=Math.min(P.hp,P.max);snapCam()}
+  if(pl==='deep'){G.dive(true,by===G.me&&![...G.mates.values()].some(m=>m.place==='deep'));Depths.together(crew);if(!f2.state.on)f2.enter();f2.state.enemies=[];boars=f2.state.enemies;const a=Depths.arriveAt();f2.place(a.x-20+G.me*14,a.y,'up');banner={s:'THE THORN DEPTHS',t:-1.5,small:false,col:'#a5e27a'}}
+  else if(pl==='throne'){G.dive(false);Depths.alone();f2.enterArena()}
+  else{G.dive(false);f2.leave();Depths.alone();P.x=START.x+[0,22,-22,44][G.me];P.y=START.y;P.dir='up';P.inv=1;zone='town';wild=0;drops=[];shots=[];ghosts=[];parts=[];nums=[];banner=null;P.hp=Math.min(P.hp,P.max);snapCam()}});
   P.state='idle';f2.state.fade={t:.35,fn(){},done:true};save()};
-openMenu=function(m){if(m==='f1way')m='party';return base.openMenu(m)};
+/* what the Firstlight waystone offers on top: the floors where a friend is, also when you have not been there, and the group's way through the Thorn Depths */
+const LAND={2:['MOSSBELL, FLOOR 2',()=>f2.goto(f2.stones[0].x,f2.stones[0].y+16)],3:['LANTERN CAMP, FLOOR 3',()=>Floor3.wake()],4:['THE FIRST LANDING, FLOOR 4',()=>Floor4.wake()],5:['LAMPLIGHT YARD, FLOOR 5',()=>Floor5.wake()]};
+const inside_=()=>[...G.mates.values()].some(m=>!m.away&&m.place==='deep');
+G.rows=(l,up)=>{if(!G.linked)return;for(const m of G.mates.values()){const o=!m.away&&m.place!=='deep'&&LAND[G.floorOf(m.place)];if(o&&!l.some(r=>r[0]===o[0]))l.push([o[0],()=>up(()=>G.move(o[1]))])}
+  l.sort((a,b)=>+a[0].slice(-1)-+b[0].slice(-1));
+  if(inside_())l.push(['JOIN THE THORN DEPTHS',()=>{menu=null;f2.fade(()=>G.travel('deep',-1))}]);else if(may())l.push(['THE THORN DEPTHS, TOGETHER',go])};
+/* the big door of Floor 2 */
 drawMenu=function(){
-  if(menu!=='party')return base.drawMenu();buttons=[];const[x,y]=frameMenu('WAYSTONE',260,112),m=G.master(),ok=m&&may();
-  text('GO TOGETHER. EVERYBODY COMES ALONG.',x+14,y+30,'#5a3526',null);
-  button(x+30,y+44,200,17,'THE THORN DEPTHS',()=>{if(!m)G.say('ONLY THE HOST CAN START THE JOURNEY');else if(!may())G.say('THE HOST HAS TO OPEN THE BOSS DOOR OF FLOOR 2 FIRST','#ffb0a0');else go('deep');menu=null},ok);
-  ctext(!m?'ONLY THE HOST CAN START THE JOURNEY':may()?'MADE FOR LEVEL 8 AND UP. TWO OR MORE PLAYERS':'THE HOST NEEDS THE OPEN BOSS DOOR OF FLOOR 2',VW/2,y+70,ok?'#2f7f86':'#b5503c',null);
-  ctext('OTHER FLOORS ARE ONLY FOR SOLO PLAY, FOR NOW',VW/2,y+90,'#8a7661',null)};
+  if(menu!=='trip')return base.drawMenu();buttons=[];const[x,y]=frameMenu('THE THORN DEPTHS',260,112);
+  button(x+30,y+32,200,17,inside_()?'JOIN YOUR FRIENDS':'GO IN TOGETHER',()=>{menu=null;inside_()?f2.fade(()=>G.travel('deep',-1)):go()});
+  button(x+30,y+54,200,17,'GO IN ALONE',()=>{menu=null;f2.fade(Depths.enter)});
+  ctext('MADE FOR LEVEL 8 AND UP',VW/2,y+78,'#2f7f86',null);ctext('WHOEVER STANDS NEAR YOU COMES ALONG',VW/2,y+90,'#8a7661',null)};
 })();

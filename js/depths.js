@@ -112,6 +112,7 @@ function take(o){if(!crew||!inside())return;if(Array.isArray(o.g))glow=glow.map(
   if(+o.w>wave){wave=+o.w;fight='on';waveCry()}else wave=+o.w||0;if(o.f==='done'&&fight!=='done')quiet_();else fight=['on','done'].includes(o.f)?o.f:'idle';
   if(Math.abs(o.t-clock)>.15)clock=+o.t||0}
 function together(c){if(!crew){own=S;S=blank();S.seen=true}crew=c}
+const fill=()=>{f2.state.enemies.push(...pack_());boars=f2.state.enemies};
 function alone(){if(!crew)return;crew=null;S=own;own=null;shuffle()}
 function pads(){if(!crew)return;for(const a of PADS){const on=crew.all().some(p=>!p.dead&&Math.hypot(p.x-a.x,p.y-a.y)<15);R(g,O,a.x-13,a.y-9,27,19);R(g,on?'#ffd45e':'#8f8a96',a.x-12,a.y-(on?7:8),25,on?16:17);R(g,on?'#fff3c4':'#c3beba',a.x-12,a.y-(on?7:8),25,2);R(g,on?'#c98a2a':'#5b5670',a.x-6,a.y-2,13,2);R(g,on?'#c98a2a':'#5b5670',a.x-1,a.y-5,3,8)}}
 /* a short line on the spot instead of a talk, so that nobody has to stop */
@@ -215,7 +216,7 @@ function camAt(x,y){const w=W*T,h=H*T;return[VW>=w?X0+w/2-VW/2:clamp(x-VW/2,X0,X
 
 const safe=(x,y)=>x>px(43)&&y>py(36)&&y<py(50)&&x<px(60)?ROOMS[5]:undefined;
 function load(d){S=blank();for(const k in S)S[k]=d?.[k]===true;shuffle()}
-return{together,alone,done,tell:tell_,take,tick,arriveAt:()=>fight==='done'?at(47.5,38.5):ARRIVE,pads:PADS,waveOf:()=>wave,get glow(){return glow},
+return{fill,together,alone,done,tell:tell_,take,tick,arriveAt:()=>fight==='done'?at(47.5,38.5):ARRIVE,pads:PADS,waveOf:()=>wave,get glow(){return glow},
   inside,blocked:blocked_,safe,name:()=>room?room.name:'THE THORN DEPTHS',ground,scene,draw,shade,map,bigMap,cam:camAt,arrive,enter,goal,landmark,load,save:()=>({...(own||S)}),reset:()=>load(null),
   at,hearts:HEARTS,exitAt:EXIT,throne:THRONE,chest:STORE_CHEST,get lit(){return lit},get state(){return S},get fight(){return fight},get room(){return room?.id},spike,SPIKES};
 })();

@@ -140,7 +140,8 @@ const put=(m,x,y,v)=>{const k=key(Math.floor(x/GRID),Math.floor(y/GRID));m.has(k
 function solid(x,y,w,h){const s={x,y,w,h};for(let i=Math.floor((x-16)/GRID);i<=Math.floor((x+w+16)/GRID);i++)for(let j=Math.floor((y-16)/GRID);j<=Math.floor((y+h+16)/GRID);j++)put(GS,i*GRID+1,j*GRID+1,s)}
 function prop(img,o,bw=0,bh=0,more){const p={img,x:Math.round(o.x),y:Math.round(o.y),...more};put(GP,p.x,p.y,p);if(bw)solid(p.x-bw/2,p.y-bh,bw,bh);return p}
 /* gates: they stand on open tiles and are solid while shut */
-const GATES=[{id:'east',m:TOP,...EASTGATE,shut:()=>!S.gate},{id:'bar',m:TOP,...BAR,shut:()=>!S.bar},{id:'crypt',m:CRYPT,...U_GATE,shut:()=>!S.crypt},{id:'tower',m:TOWER,...V_GATE,shut:()=>S.levers.length<2}];
+const lent=k=>!!window.Together?.lent?.(k);      // a friend on this floor has opened it already
+const GATES=[{id:'east',m:TOP,...EASTGATE,shut:()=>!S.gate&&!lent('gate')},{id:'bar',m:TOP,...BAR,shut:()=>!S.bar&&!lent('bar')},{id:'crypt',m:CRYPT,...U_GATE,shut:()=>!S.crypt&&!lent('crypt')},{id:'tower',m:TOWER,...V_GATE,shut:()=>S.levers.length<2&&!lent('tower')}];
 for(const q of GATES){q.X=q.m.x0+q.x*T;q.Y=q.y*T;q.W=q.w*T;q.H=q.h*T}
 const wall=(m,x,y)=>!get(m,Math.floor((x-m.x0)/T),Math.floor(y/T));
 function blocked_(x,y,r){if(!built)build();const m=mapOf(x),a=x-r,b=x+r,c=y-r*.6,d=y+r*.5;
@@ -419,6 +420,10 @@ function crew(m){const list=[],taken=[],add=(id,l)=>{for(const e of l){e.pack=id
     add('f5'+id,l)}
   SPAWNS.forEach((s,n)=>{if(mapOf(s.x)!==m||window.Dusk?.safe(s.x,s.y,30)||S.boss&&m===TOP&&s.x<X0+63*T&&s.y<OLDH*T)return;const q=m===TOP?room(s.x,s.y):0;
     if(blocked_(s.x,s.y,9)||taken.some(o=>Math.hypot(o.x-s.x,o.y-s.y)<Math.max(q,o.r))||m===TOP&&STONES.some(o=>Math.hypot(o.x-s.x,o.y-s.y)<130))return;add('f5n'+n,[make(s.t,s.x,s.y)])});return list}
+for(const id in ELITES)f2.born[id]={at:mapOf(ELITES[id].at.x)===TOP?'f5':'crypt',make:()=>Object.assign(elite(id),{pack:'f5'+id}),had:()=>S.elites.includes(id)};
+f2.born['boss:bastion']={at:'belfry',make:oldBastion,had:()=>S.boss};
+/* what sinks into the ground comes up again, also while you lie down there or read a menu with friends around */
+const tick=dt=>{for(const e of f2.state.enemies)if(e.hid&&(e.sunk-=dt)<-.2){e.hid=false;e.inv=0}};
 /* floor2 calls this on every teleport, after floor3.js has taken away every foe marked f3 */
 function arrive(){ending=0;if(!mine())return;if(!built)build();for(const l of LAMPS)if(l.mine){l.lit=false;l.mine=false}const l=f2.state.enemies,m=mapOf(P.x);
   if(inArena()){if(!S.boss)l.push(oldBastion());return}
@@ -490,8 +495,8 @@ const hint=(id,s)=>{if(S.seen.includes(id)||banner)return;S.seen.push(id);banner
 update=function(dt){
   if(mine()&&built&&!inArena())for(const e of f2.state.enemies){if(!e.aggro&&!e.dead&&!e.prop)e.blind=near(e,160)?!sees(e):false}
   base.update(dt);if(!mine())return;ahead();
-  if(dialog||menu||f2.state.fade||P.dead||hitstop>0)return;const h=[P.x,P.y-8];
-  for(const e of f2.state.enemies)if(e.hid&&(e.sunk-=dt)<-.2){e.hid=false;e.inv=0}
+  if(P.dead&&window.Together?.linked&&!dialog&&!menu&&hitstop<=0)tick(dt);
+  if(dialog||menu||f2.state.fade||P.dead||hitstop>0)return;const h=[P.x,P.y-8];tick(dt);
   if(tower()){
     if(!S.seen.includes('tower')&&once('tower')){read_({wait:.3},'Inside, the walls are warmer than the street. High above you, something takes one slow step.');return}
     if(ending>0&&(ending-=dt)<=0){P.state='idle';Scenes.play([{wait:.3},{pan:[UP.x,UP.y+20],t:1.2},{run(){shake=6;sfx.up();sparks(UP.x,UP.y,30,['#ffe9a8','#fff'],90);beep(196,2,'sine',.1,-6);beep(392,1.4,'triangle',.05,-8)}},{say:[null,'The bell rolls free and rings once, all by itself. The whole town hears it.']},{say:[null,'Far below, one after another, the lamps come on.']},{pan:h,t:1}]);return}
@@ -585,7 +590,7 @@ function map(x,y,w,h){if(!built)build();const m=mapOf(P.x),big=w>60&&!window.Cha
   const seen=o=>m!==TOP||known((o.x-X0)/T/FOGN|0,o.y/T/FOGN|0),dot=(o,c,n)=>{const a=Math.round(ox+((o.x-m.x0)/T-a0)*k),b=Math.round(oy+(o.y/T-b0)*k);if(a<x||b<y||a>x+w||b>y+h)return;R(g,O,a-n,b-n,n*2+1,n*2+1);R(g,c,a-n+1,b-n+1,n*2-1,n*2-1)};
   if(m===TOP){dot(FROM4,'#c98af0',n);if(S.found&&seen(DOOR))dot(DOOR,'#c98af0',n);for(const o of STONES)if(awake(o))dot(o,'#7fe3f0',n);if(big)for(const b of BEDS)if(mapOf(b.x)===TOP&&seen(b))dot(b,'#ffd45e',n)}else if(m===CRYPT)dot(U_IN,'#c98af0',n);else dot(inArena()?OUT:V_EXIT,'#c98af0',n);
   if(big){for(const e of names())if(seen(e))dot(e,'#ff5747',2);const t=window.Guide?.mode!=='off'&&window.Guide?.goal();if(t)dot(t,'#a5e27a',3);if(m===TOP)for(const[a,b,s]of PLACES)if(known(a/FOGN|0,b/FOGN|0)){const e=tw(s)/2+3;ctext(s,clamp(ox+a*k,ox+e,ox+mw-e),oy+b*k,'#fff8e7','#14141f')}}
-  dot(P,'#fff',big?3:2)}
+  window.Together?.dots?.(dot,big?3:2);dot(P,'#fff',big?3:2)}
 function bigMap(){buttons=[];const top=mapOf(P.x)===TOP,ar=top?TOP.h/TOP.w:112/216;let w=VW-96,h=Math.round(w*ar);if(h>VH-54){h=VH-54;w=Math.round(h/ar)}const x=(VW-w)/2|0,y=16,lw=Math.max(w+8,Math.min(VW-8,330)),lx=(VW-lw)/2|0;g.globalAlpha=.75;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;panel(x-4,y-4,w+8,h+8);map(x,y,w,h);ctext(under()?'THE UNDERCROFT':tower()?'THE BELL TOWER':'FLOOR 5: DUSKWALL',VW/2,3,'#ffd45e',O);
   panel(lx,y+h+7,lw,18);let a=lx+7;for(const[c,l]of[['#fff','YOU'],['#a5e27a','GOAL'],['#7fe3f0','WAYSTONE'],['#ffd45e','BED'],['#ff5747','STRONG FOE'],['#c98af0','STAIRS']]){R(g,O,a-1,y+h+12,7,7);R(g,c,a,y+h+13,5,5);text(l,a+9,y+h+13,'#5a3526',null);a+=tw(l)+17}button(lx+lw-50,y+h+10,46,12,'CLOSE',()=>openMenu('map'))}
 drawMenu=function(){if(menu!=='f5way')return base.drawMenu();
@@ -599,6 +604,6 @@ function load(d){const was=S.found,won=S.boss;S=blank();for(const k of['boss','f
 /* index.html#floor5 (or #belltower): a look around from the current save, at level 17 or more. dual.js has switched all saving off */
 function startTrial(){const m=SaveSys.compose().main;setProgress({...m,lv:Math.max(17,m.lv||1),inv:{...m.inv,potion:Math.max(6,inv.potion||0)}});P.hp=P.max;f2.save().floor2BossDefeated=true;Floor3.state.boss=Labyrinth.state.boss=Floor4.state.boss=true;for(const s of['arrival','warden','door'])if(!Floor3.state.seen.includes(s))Floor3.state.seen.push(s);if(!Floor4.state.seen.includes('arrival'))Floor4.state.seen.push('arrival');load(null);if(!f2.state.on)f2.enter();
   if(location.hash==='#belltower'){Object.assign(S,{found:true,gate:true,stones:['step','coil'],seen:['arrival','step','gate']});if(built){open();repaint()}f2.place(V_AT.x,V_AT.y,'up')}else enter()}
-return{get shop(){return pit((P.x-X0)/T,P.y/T)<20?'THE HONESTY BOX':"HESSA'S CRATE"},get smith(){return pit((P.x-X0)/T,P.y/T)<20?'THE COLD FORGE':"GARRICK'S OLD ANVIL"},inside,outdoors,under,tower,startTrial,blocked:blocked_,safe,name:name_,ground,scene,shade,draw,map,bigMap,chart:()=>({W:TOP.w,H:TOP.h,n:FOGN,rows:S.map,nx:MW}),cam:camAt,arrive,enter,wake,quests,rows,landmarks,load,save:()=>({...S,map:Array.from({length:MH},(_,j)=>S.map[j]||0)}),reset:()=>load(null),
+return{get shop(){return pit((P.x-X0)/T,P.y/T)<20?'THE HONESTY BOX':"HESSA'S CRATE"},get smith(){return pit((P.x-X0)/T,P.y/T)<20?'THE COLD FORGE':"GARRICK'S OLD ANVIL"},tick,hush:o=>!S.found&&outdoors()&&(o.x-X0)/T>=199&&o.y/T<OLDH,inside,outdoors,under,tower,startTrial,blocked:blocked_,safe,name:name_,ground,scene,shade,draw,map,bigMap,chart:()=>({W:TOP.w,H:TOP.h,n:FOGN,rows:S.map,nx:MW}),cam:camAt,arrive,enter,wake,quests,rows,landmarks,load,save:()=>({...S,map:Array.from({length:MH},(_,j)=>S.map[j]||0)}),reset:()=>load(null),
   get arena(){return inside()&&inArena()?ARENA:null},get known(){return S.seen.includes('arrival')},get state(){return S},tree:TREE,glass:GLASS,doors,wide:WIDE,talk,yard:YARD,court:BALL,frame:FRAME,table:TABLE,cell:CELL,cellMid,near,at,uat,vat,get,maps:MAPS,lamps:LAMPS,bridges:BRIDGES,stones:STONES,chests:CHESTS,nodes:NODES,coins:COINS,spawns:SPAWNS,elites:ELITES,beds:BEDS,people:PEOPLE,stalls:STALLS,anvils:ANVILS,fires:FIRES,gates:GATES,levers:LEVERS,lever:U_LEVER,hollow:HOLLOW,cloister:CLOISTER,ladder:LADDER,cellars:U_AT,shaft:U_LADDER,door:DOOR,hall:V_AT,throne:THRONE,home:HOME,out:OUT,up:UP,sees,lit};
 })();

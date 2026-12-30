@@ -101,7 +101,7 @@ function darken(cx,cy,alpha,col,lights){
   for(const[a,b,r]of lights){if(a+r<cx||a-r>cx+VW||b+r<cy||b-r>cy+VH)continue;const c=light(r);x.drawImage(c,Math.round(a-cx-c.width/2),Math.round(b-cy-c.height/2))}
   g.drawImage(shadeC,0,0,VW+1,VH+1,cx,cy,VW+1,VH+1)}
 /* you, anything about to hurt you, and anything that glows */
-function fightLights(){const L=[[P.x,P.y-8,104]];
+function fightLights(){const L=[[P.x,P.y-8,104]];for(const m of window.Together?.near?.()||[])if(!m.dead||m.down>0)L.push([m.x,m.y-8,80]);
   for(const e of boars)if(!e.dead&&!e.prop&&(e.aggro||e.casting))L.push([e.x,e.y-8,e.boss2?90:e.elite?60:38]);
   for(const z of Attacks.zones){if(z.t<-.2)continue;if(z.kind==='lane')for(let d=0;d<=z.len;d+=36)L.push([z.x+Math.cos(z.ang)*d,z.y+Math.sin(z.ang)*d,z.w/2+26]);else L.push([z.x,z.y,z.r+18])}
   for(const h of f2.state.hazards)L.push([h.x,h.y,h.r+16]);for(const o of f2.state.shots)L.push([o.x,o.y,20]);L.push(...window.Classes?.lights||[],...window.Mastery?.lights||[],...window.Styles?.lights||[],...window.Hollows?.lights||[],...window.Feel?.fins||[]);return L}

@@ -21,7 +21,7 @@ const WHO={
 const CARD=2.4,WAIT=1.35;                                   // seconds: the card, and the pause between the last blow and the screen
 let S={met:[],best:{}},fight=null,card=null,win=null,shown=null;
 const who=b=>b.boss?'grimtusk':b.lord?'cinder':b.boss2||(Returns.HUNTS[b.elite]?b.elite:null);
-const engaged=b=>b.lord?inVault()&&!warp:b.aggro;
+const engaged=b=>b.lord?inVault()&&!warp:b.aggro&&(!window.Together?.linked||Math.hypot(b.x-P.x,b.y-P.y)<700);      // not for a fight of your friends far away
 const quiet=()=>!menu&&!dialog&&!warp&&!f2.state.fade&&!P.dead;
 const clock_=s=>(s/60|0)+':'+String(s%60|0).padStart(2,'0');
 

@@ -25,17 +25,23 @@ const blank=()=>({known:false,watch:false,cut:false,boss:false,told:false});
 let S=blank(),flame=1,room=null,visited=new Set(),clock=0,art=null,ending=0,hurt=false;
 
 /* ---------- gates and walls ---------- */
-const GATES={watch:{x:65,y:40,w:3,h:1,shut:()=>!S.watch},cut:{x:52,y:51,w:1,h:3,shut:()=>!S.cut}};
+const lent=k=>!!window.Together?.lent?.(k);      // a friend in here has opened it already
+const GATES={watch:{x:65,y:40,w:3,h:1,shut:()=>!S.watch&&!lent('watch')},cut:{x:52,y:51,w:1,h:3,shut:()=>!S.cut&&!lent('cut')}};
 const solids=[];const solid=(x,y,w,h)=>solids.push({x,y,w,h});
 const inTile=(q,i,j)=>i>=q.x&&i<q.x+q.w&&j>=q.y&&j<q.y+q.h;
 function blocked_(x,y,r){
   for(const a of[x-r,x+r])for(const b of[y-r*.6,y+r*.5]){const i=Math.floor((a-X0)/T),j=Math.floor(b/T);if(!open(i,j))return true;
-    for(const d of DOORS)if(d.k&&d.k!==flame&&inTile(d,i,j))return true;for(const k in GATES)if(GATES[k].shut()&&inTile(GATES[k],i,j))return true}
+    for(const d of DOORS)if(d.k&&d.k!==flame&&!d.free&&inTile(d,i,j))return true;for(const k in GATES)if(GATES[k].shut()&&inTile(GATES[k],i,j))return true}
   return solids.some(s=>x+r>s.x&&x-r<s.x+s.w&&y+r*.6>s.y&&y-r*.6<s.y+s.h)}
 
 /* ---------- the shifting halls: every lever changes one flame, and the flame decides which gates stand open ---------- */
 const flameCol=()=>flame===1?BLUE:GOLD;
-function turn(l){flame=3-flame;shake=4;beep(flame===1?420:300,.3,'triangle',.07,flame===1?120:-80);beep(80,.35,'square',.05,-20);sparks(l.x,l.y-20,18,[flameCol(),'#fff'],80);
+/* WITH FRIENDS the flame is the same for everybody. A gate that shuts on you because a friend turned a lever lets you out (d.free) */
+let mineTill=0;const crushed=()=>{for(const d of DOORS)if(d.k)d.free=d.k!==flame&&inRect([d.x,d.y,d.w,d.h],P,10)};
+const tell=()=>({f:flame,c:+clock.toFixed(2)});
+function take(o){if(!o||!inside())return;if((o.f===1||o.f===2)&&o.f!==flame&&performance.now()>mineTill){flame=o.f;crushed();beep(flame===1?420:300,.3,'triangle',.05,0);say(flame===1?'BLUE GATES OPEN':'GOLD GATES OPEN',flameCol())}if(Math.abs(o.c-clock)>.2)clock=+o.c||0}
+const hides=e=>!e.aggro&&(cellOf(P)<0||cellOf(e)!==cellOf(P));
+function turn(l){flame=3-flame;mineTill=performance.now()+900;window.Together?.tell?.({k:'lab',f:flame});shake=4;beep(flame===1?420:300,.3,'triangle',.07,flame===1?120:-80);beep(80,.35,'square',.05,-20);sparks(l.x,l.y-20,18,[flameCol(),'#fff'],80);
   for(const d of DOORS)if(d.k&&hallShown(d))dust(px(d.x+d.w/2),(d.y+d.h)*T-4,5,'#8f8a96');say(flame===1?'BLUE GATES OPEN':'GOLD GATES OPEN',flameCol())}
 
 /* ---------- the breathing gallery: calm, a drawn breath, then wind that carries you back unless a stone fin shields you ---------- */
@@ -82,6 +88,7 @@ f2.BOSSES.keeper={name:'VESPER, THE LAST KEEPER',short:'VESPER',hp:10500,r:17,sp
 f2.ATK.keeper={cleave:{tell:.8,r:84,half:1.1,dmg:54},slam:{tell:.95,r:66,dmg:56},ring:{tell:.85,r:138,dmg:50},volley:{tell:.75,dmg:32},charge:{tell:.7,time:.45,speed:255,dmg:54}};
 function keeper(){const e=f2.boss('keeper',HOME.x,HOME.y);return Object.assign(e,{f3:true,look:'keeper',arena:ARENA,here:inArena,
   fell(){S.boss=true;inv.gpotion=(inv.gpotion||0)+3;ending=1.6;num(P.x,P.y+8,"+ KEEPER'S LANTERN",BLUE);banner={s:'FLOOR 3 CLEARED',t:-1.5,small:true,col:'#ffd45e'}}})}
+f2.born['boss:keeper']={at:'lab',make:keeper,had:()=>S.boss};
 /* floor2 calls this on every teleport, after Floor 3 has emptied its own list */
 function arrive(){veil.fill(1);flame=1;room=null;visited=new Set();clock=0;ending=0;breath.was=0;settleStatues();if(!inside())return;
   f2.state.enemies.push(...band());if(!S.boss)f2.state.enemies.push(keeper())}
@@ -90,7 +97,8 @@ const BAND=['moth','moth','sentry','sentry','lynx','lynx','stump'];
 function band(){const free=CELLS.map((_,i)=>i).filter(i=>i!==13&&i!==16),mix=l=>{for(let i=l.length-1;i>0;i--){const k=Math.random()*(i+1)|0;[l[i],l[k]]=[l[k],l[i]]}return l};
   mix(free);return BAND.map((t,i)=>foe(t,free[i],Math.random()<.5?-2:2,rand(-.5,1.3)))}
 /* a wall between two cells also hides you: nobody wakes up or keeps chasing through one */
-function wallsHide(){const c=CELLS.findIndex(c=>inRect(c.r,P,20));for(const e of f2.state.enemies)if(e.depth&&e.cell!==undefined&&!e.dead&&e.aggro&&!CELLS.some(q=>inRect(q.r,e,20)&&inRect(q.r,P,20))&&!near(e,46)&&CELLS.findIndex(q=>inRect(q.r,e,4))!==c){e.aggro=false;e.back=true;e.state='idle';e.t=.5;Attacks.cancel(e)}}
+function wallsHide(){const TG=window.Together;if(TG?.on&&!TG.master())return;
+  for(const e of f2.state.enemies){if(!e.depth||e.cell===undefined||e.dead||!e.aggro)continue;const p=TG?.on&&TG.who(e.at_)||P,c=CELLS.findIndex(c=>inRect(c.r,p,20));if(!CELLS.some(q=>inRect(q.r,e,20)&&inRect(q.r,p,20))&&Math.hypot(e.x-p.x,e.y-p.y)>=46&&CELLS.findIndex(q=>inRect(q.r,e,4))!==c){e.aggro=false;e.back=true;e.state='idle';e.t=.5;Attacks.cancel(e)}}}
 
 /* ---------- what you can see: a room you have not entered is black, one you have left is dim, and a foe shows only in the room you stand in, or while it chases you ---------- */
 const veil=CELLS.map(()=>1),cellOf=o=>CELLS.findIndex(c=>inRect(c.r,o,4)),known=i=>visited.has('c'+i);
@@ -134,7 +142,7 @@ update=function(dt){
   const r=ROOMS.find(r=>inRect(r.r,P));if(r){if(r!==room&&r.id==='bowed')settleStatues();room=r;visited.add(r.id)}
   if(dialog||menu||f2.state.fade)return;
   if(!S.told&&!P.dead){S.told=true;save();P.state='idle';Scenes.play([{wait:.3},{say:[null,'The door closes without a sound. The air moves in, and waits.']},{say:[null,'Someone kept lights down here once. Someone still does.']}]);return}
-  clock+=dt;if(P.dead)return;
+  clock+=dt;for(const d of DOORS)if(d.free&&!inRect([d.x,d.y,d.w,d.h],P,10))d.free=false;if(P.dead)return;
   if(ending>0&&(ending-=dt)<=0){P.state='idle';const h=[P.x,P.y-8];Scenes.play([{wait:.3},{pan:[STAIRS_UP.x,STAIRS_UP.y+20],t:1.2},{run(){shake=5;sfx.up();sparks(STAIRS_UP.x,STAIRS_UP.y,30,[BLUE,'#fff'],90)}},{say:[null,'The last lantern is out. Along the walls, the small ones catch, one after another.']},{say:[null,'Far above, the fog over the Hushwood begins to thin.']},{pan:h,t:1}]);return}
   wallsHide();sight(dt);
   if(room?.id==='wind'){if(inWind())breath(dt);if(!once.has('wind')){once.add('wind');say('HIDE BEHIND THE STONE WHEN IT BREATHES','#a8e6ff')}}
@@ -204,16 +212,16 @@ function draw(){if(!inside()||dialog||P.dead||f2.state.fade)return;const s=spot(
 function camAt(x,y){const fit=(v,view,a,b)=>view>=b-a?(a+b)/2-view/2:clamp(v-view/2,a,b-view);
   return inArena()||x>px(80)?[fit(x,VW,ARENA.x0-24,ARENA.x1+24),fit(y,VH,ARENA.y0-56,ARENA.y1+40)]:[fit(x,VW,px(3),px(78)),fit(y,VH,3*T,63*T)]}
 function map(x,y,w,h){R(g,'#0c1018',x,y,w,h);const x0=4,w0=73,k=Math.min(w/w0,h/H),ox=x+(w-w0*k)/2,oy=y+(h-H*k)/2,box=([a,b,c,d],col)=>R(g,col,ox+(a-x0)*k,oy+b*k,Math.max(1,Math.ceil(c*k)),Math.max(1,Math.ceil(d*k))),been=id=>visited.has(id),cell=i=>been('c'+i);
-  if(inArena()){const m=Math.min(w,h)*.5;R(g,'#5c6a7a',x+w/2-m/2,y+h/2-m*.35,m,m*.7);const n=w>60?2:1,dot=(o,c)=>{const a=x+w/2+(o.x-(ARENA.x0+ARENA.x1)/2)/(28*T)*m,b=y+h/2+(o.y-(ARENA.y0+ARENA.y1)/2)/(18*T)*m*.7;R(g,O,a-n,b-n,n*2+1,n*2+1);R(g,c,a-n+1,b-n+1,n*2-1,n*2-1)};const e=f2.state.enemies.find(e=>e.boss2==='keeper'&&!e.dead);if(e)dot(e,'#ff5747');dot(P,'#fff');return}
+  if(inArena()){const m=Math.min(w,h)*.5;R(g,'#5c6a7a',x+w/2-m/2,y+h/2-m*.35,m,m*.7);const n=w>60?2:1,dot=(o,c)=>{const a=x+w/2+(o.x-(ARENA.x0+ARENA.x1)/2)/(28*T)*m,b=y+h/2+(o.y-(ARENA.y0+ARENA.y1)/2)/(18*T)*m*.7;R(g,O,a-n,b-n,n*2+1,n*2+1);R(g,c,a-n+1,b-n+1,n*2-1,n*2-1)};const e=f2.state.enemies.find(e=>e.boss2==='keeper'&&!e.dead);if(e)dot(e,'#ff5747');window.Together?.dots?.(dot,1);dot(P,'#fff');return}
   if(been('gate')||cell(13))box(HALLS[0],'#434f5e');if(cell(2)||been('wind'))box(HALLS[1],'#434f5e');if(cell(4)||been('wind'))box(HALLS[5],'#434f5e');if(cell(16)||been('gate'))box(HALLS[6],'#434f5e');if(been('wind')||been('bowed'))box(HALLS[2],'#434f5e');if(been('bowed')||been('rest'))box(HALLS[3],'#434f5e');if(been('rest')||S.cut)box(HALLS[4],'#434f5e');
   for(const d of DOORS)if(cell(d.a)||cell(d.b))box(d.hall,!d.k?'#434f5e':d.k===1?BLUE:GOLD);
   for(const r of ROOMS)if(r.id!=='boss'&&been(r.id))box(r.r,r.id==='rest'?'#6f9048':r===room?'#a9b8cc':'#66768a');
   const n=w>60?2:1,dot=(o,c)=>{const a=ox+((o.x-X0)/T-x0)*k,b=oy+o.y/T*k;R(g,O,a-n,b-n,n*2+1,n*2+1);R(g,c,a-n+1,b-n+1,n*2-1,n*2-1)};
-  dot(EXIT,'#c98af0');if(been('rest'))dot(THRONE,'#ff5747');dot(P,'#fff')}
+  dot(EXIT,'#c98af0');if(been('rest'))dot(THRONE,'#ff5747');window.Together?.dots?.(dot,1);dot(P,'#fff')}
 function bigMap(){buttons=[];const h=Math.min(VH-46,250),w=Math.min(VW-40,Math.round(h*73/H)+20),x=(VW-w)/2|0,y=18;g.globalAlpha=.75;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;ctext('THE STILLWICK',VW/2,5,'#ffd45e','#2b1a22');panel(x-4,y-4,w+8,h+8);map(x,y,w,h);button(VW/2-25,y+h+7,50,13,'CLOSE',()=>openMenu('map'))}
 
 const safe=(x,y)=>x>px(56)&&x<px(77)&&y>42*T&&y<57*T?{name:"THE KEEPER'S REST"}:undefined;
 function load(d){S=blank();for(const k in S)S[k]=d?.[k]===true;flame=1;settleStatues();if(inside()){f2.state.enemies=f2.state.enemies.filter(e=>!e.f3);arrive();boars=f2.state.enemies}}
-return{inside,blocked:blocked_,safe,name:()=>room?room.name:'THE STILLWICK',ground,scene,shade,draw,map,bigMap,cam:camAt,arrive,enter,toBoss,quests,landmark,load,save:()=>({...S}),reset:()=>load(null),
+return{tell,take,hides,tick(dt){clock+=dt},inside,blocked:blocked_,safe,name:()=>room?room.name:'THE STILLWICK',ground,scene,shade,draw,map,bigMap,cam:camAt,arrive,enter,toBoss,quests,landmark,load,save:()=>({...S}),reset:()=>load(null),
   at,get arena(){return inside()&&inArena()?ARENA:null},get state(){return S},get flame(){return flame},get room(){return room?.id},wind,sheltered,turn,cells:CELLS,rooms:ROOMS,doors:DOORS,levers:LEVERS,statues:STATUES,fins:FINS,lever:LEVER,throne:THRONE,exitAt:EXIT,arriveAt:ARRIVE,chests:CHESTS,home:HOME,out:OUT,stairsUp:STAIRS_UP};
 })();

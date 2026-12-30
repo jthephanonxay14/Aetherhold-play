@@ -116,5 +116,5 @@ const lights=()=>F.under()&&!F.arena&&found('knock')?[[SECRETS.knock.at.x,SECRET
 
 const base={update};
 update=function(dt){base.update(dt);if(!F.inside()||dialog||menu||f2.state.fade||hitstop>0)return;if(F.outdoors())fight(dt);if(P.dead||Scenes.active)return;secrets(dt);welcome()};
-return{boomwell,boss,LAIR,STONES,spot,scene,flat,lights,people,secrets:SECRETS,ids:IDS,reach,find};
+return{fight,boomwell,boss,LAIR,STONES,spot,scene,flat,lights,people,secrets:SECRETS,ids:IDS,reach,find};
 })();

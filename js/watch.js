@@ -29,7 +29,7 @@ const TG=()=>window.Together,group=()=>!!TG()?.linked,master=()=>!TG()?.on||TG()
 const onF1=()=>!window.floor2?.state.on,open=()=>S.found||R_.open,near=(o,r,p=P)=>Math.hypot(p.x-o.x,p.y-o.y)<r;
 const keepAt=p=>inKeepAt(p.x,p.y),inTiles=(p,[a,b,w,h])=>p.x>px(a)&&p.x<px(a+w)&&p.y>py(b)&&p.y<py(b+h);
 const tell=(s,col='#ffd45e')=>banner={s,t:-1,small:true,col},once=(id,s)=>{if(S.seen.includes(id))return;S.seen.push(id);tell(s,'#a8e6ff');save()};
-const ask=(w,n)=>{if(master())act(w,n,P.id);else TG().sendTo(0,{k:'watch',w,n})};
+const ask=(w,n)=>{if(master())act(w,n,P.id);else TG().toMaster({k:'watch',w,n})};
 const crewIn=fn=>Math.max(1,alive().filter(fn).length);
 
 /* ---------- foes ----------

@@ -81,6 +81,7 @@ function read(A,x,y){const a=clamp((x-XL)/CELL,0,GW-.01),b=clamp(y/CELL,0,GH-.01
 const shut=(x,y)=>read(G,x,y)>0,rock=(x,y)=>ridge((x-X0)/T,y/T)>0&&shut(x,y);
 
 /* ---------- standing things: 128 px grid for drawing and for walls ---------- */
+const lent=k=>!!window.Together?.lent?.(k);      // a friend on this floor has opened it already
 const GRID=128,GP=new Map(),GS=new Map(),key=(i,j)=>i*1000+j;
 const put=(m,x,y,v)=>{const k=key(Math.floor(x/GRID),Math.floor(y/GRID));m.has(k)?m.get(k).push(v):m.set(k,[v])};
 function solid(x,y,w,h){const s={x,y,w,h};for(let i=Math.floor((x-16)/GRID);i<=Math.floor((x+w+16)/GRID);i++)for(let j=Math.floor((y-16)/GRID);j<=Math.floor((y+h+16)/GRID);j++){const k=key(i,j);GS.has(k)?GS.get(k).push(s):GS.set(k,[s])}}
@@ -88,7 +89,7 @@ function prop(img,x,y,bw=0,bh=0,o){x=Math.round(x);y=Math.round(y);const p={img,
 function blocked_(x,y,r){
   if(!G)build();
   if(shut(x-r,y-r*.6)||shut(x+r,y-r*.6)||shut(x-r,y+r*.5)||shut(x+r,y+r*.5)||shut(x,y))return true;
-  if((!S.boss||gate===0)&&y+r*.6>GATE_Y*T-14&&y-r*.6<GATE_Y*T&&Math.abs(x-px(64))<70)return true;
+  if((S.boss?gate===0:!lent('pass'))&&y+r*.6>GATE_Y*T-14&&y-r*.6<GATE_Y*T&&Math.abs(x-px(64))<70)return true;
   if(window.Errands?.solid(x,y,r))return true;
   const l=GS.get(key(Math.floor(x/GRID),Math.floor(y/GRID)));
   return!!l&&l.some(s=>x+r>s.x&&x-r<s.x+s.w&&y+r*.6>s.y&&y-r*.6<s.y+s.h)}
@@ -287,6 +288,8 @@ function elite(id){const D=ELITES[id],e=foe(D.type,D.x,D.y);e.C={...f2.E[D.type]
   e.fell=()=>{S.elites.push(id);coins+=350;inv.briarsteel=(inv.briarsteel||0)+3;inv.elderbark=(inv.elderbark||0)+3;inv.potion+=2;const m=id==='greyveil'?'mistpelt':'lampsilk';inv[m]=(inv[m]||0)+4;num(P.x,P.y-42,'+350 MARKS','#ffd45e');num(P.x,P.y+8,'+3 BRIARSTEEL, +3 ELDERBARK','#fff3d6');num(P.x,P.y+18,'+4 '+ITEMS[m].name,'#fff3d6');say(D.name+' FALLS');sfx.up()};return e}
 function warden(){const e=f2.boss('warden',HOME.x,HOME.y);return Object.assign(e,{f3:true,look:'warden',here:()=>Math.hypot(P.x-HOME.x,(P.y-HOME.y-2*T)*1.1)<(e.aggro?196:158),
   fell(){S.boss=true;inv.potion+=3;inv.hushsilver=(inv.hushsilver||0)+8;num(P.x,P.y+18,'+8 HUSHSILVER','#fff3d6');gate=0;fallen=1.5;num(P.x,P.y+8,"+ WARDEN'S CLAW",'#ff9b54');say('THE PASS IS OPEN')}})}
+for(const id in ELITES)f2.born[id]={at:'f3',make:()=>Object.assign(elite(id),{pack:id}),had:()=>S.elites.includes(id)};
+f2.born['boss:warden']={at:'f3',make:()=>Object.assign(warden(),{pack:'warden'}),had:()=>S.boss};
 /* floor2 calls this on every teleport: fill the floor when you come in, empty it when you leave */
 function arrive(){f2.state.enemies=f2.state.enemies.filter(e=>!e.f3);fallen=0;gate=1;if(!outdoors())return;if(!G)build();thick=-1;
   f2.state.enemies.push(...crew())}
@@ -365,7 +368,7 @@ function scene(list){
   if(see(STAIRS.x,STAIRS.y)){lights.push([STAIRS.x,STAIRS.y-16,60]);list.push({y:STAIRS.y,d:()=>arch(STAIRS.x,STAIRS.y,true,'#a5e27a')})}
   Camp.scene(list,lights,glows,see);Errands.scene(list,lights,glows,see);
   const F_=Camp.fire;if(see(F_.x,F_.y)){lights.push([F_.x,F_.y-6,116]);list.push({y:F_.y,d(){const w=Math.sin(time*9)*1.5;shadow(F_.x,F_.y,11,4);R(g,O,F_.x-9,F_.y-5,19,6);R(g,'#77727f',F_.x-8,F_.y-4,17,4);R(g,'#6b4a35',F_.x-6,F_.y-6,13,3);disc(g,'#ff7a3a',F_.x,F_.y-11,5,6+w|0);disc(g,'#ffd45e',F_.x,F_.y-9,3,4)}})}
-  if((!S.boss||gate===0)&&see(px(64),GATE_Y*T,110))list.push({y:GATE_Y*T,d:barrier});
+  if((S.boss?gate===0:!lent('pass'))&&see(px(64),GATE_Y*T,110))list.push({y:GATE_Y*T,d:barrier});
   if(see(DOOR.x,DOOR.y,190)){for(const s of[-1,1]){const x=DOOR.x+s*52,y=DOOR.y+20;lights.push([x,y-22,58]);list.push({y,d(){shadow(x,y,8,3);R(g,O,x-7,y-13,15,13);R(g,'#77787a',x-6,y-12,13,11);R(g,O,x-9,y-17,19,5);R(g,'#97969a',x-8,y-16,17,3);const w=Math.sin(time*8+s)*1.6;disc(g,'#3fa9cf',x,y-22,5,6+w|0);disc(g,'#c8f6ff',x,y-20,2,3)}})}}
   }
 /* the roots that close the pass until its warden falls */
@@ -416,7 +419,7 @@ function map(x,y,w,h){if(!G)build();const k=Math.min(w/W,h/H),mw=Math.round(W*k)
   if(seen(STAIRS))dot(STAIRS,'#c98af0',n);if(S.boss&&seen(DOOR))dot(DOOR,'#c98af0',n);for(const o of STONES)if(awake(o))dot(o,'#7fe3f0',n);
   if(big){for(const e of f2.state.enemies)if(e.f3&&!e.dead&&(e.elite||e.boss2)&&seen(e))dot(e,'#ff5747',e.boss2?3:2);const t=window.Guide?.mode!=='off'&&window.Guide?.goal();if(t)dot(t,'#a5e27a',3);
     for(const p of PLACES){const o=at(p.x,p.y);if(seen(o)&&!(p.id==='boss'&&!S.seen.includes('warden'))){const s=p.name.replace(/^THE /,''),e=tw(s)/2+3;ctext(s,clamp(ox+(p.x+ADD)*k,ox+e,ox+mw-e),oy+p.y*k+(BELOW.includes(p.id)?p.id==='boss'?-21:8:-10),'#fff8e7','#1c2a1c')}}}
-  dot(P,'#fff',big?3:2)}
+  window.Together?.dots?.(dot,big?3:2);dot(P,'#fff',big?3:2)}
 function bigMap(){buttons=[];const h=Math.round(Math.min(VH-24,(VW-164)*H/W)),w=Math.round(h*W/H),x=(VW-w)/2|0,y=16;g.globalAlpha=.75;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;panel(x-4,y-4,w+8,h+8);map(x,y,w,h);ctext('FLOOR 3: THE HUSHWOOD',VW/2,3,'#ffd45e','#2b1a22');
   panel(x+w+6,y+2,68,80);[['#fff','YOU'],['#a5e27a','YOUR GOAL'],['#7fe3f0','WAYSTONE'],['#ff5747','STRONG FOE'],['#c98af0','STAIRS, DOOR']].forEach(([c,l],i)=>{const a=x+w+12,b=y+8+i*12;R(g,O,a-1,b-1,7,7);R(g,c,a,b,5,5);text(l,a+10,b,'#5a3526',null)});text('DARK: NOT SEEN',x+w+12,y+70,'#8a7661',null);
   button(x+w+12,y+h-16,50,13,'CLOSE',()=>openMenu('map'))}

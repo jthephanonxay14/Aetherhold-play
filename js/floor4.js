@@ -309,6 +309,8 @@ let ending=0,step_=0,wait=0,wasDeep=false;
 function morvane(){const e=f2.boss('undertow',HOME.x,HOME.y);return Object.assign(e,{f3:true,look:'undertow',arena:ARENA,here:inArena,
   fell(){S.boss=true;inv.gpotion=(inv.gpotion||0)+3;inv.hushsilver=(inv.hushsilver||0)+8;ending=1.6;num(P.x,P.y+8,'+ UNDERTOW PEARL','#7fe3f0');banner={s:'FLOOR 4 CLEARED',t:-1.5,small:true,col:'#ffd45e'}}})}
 const flooded=()=>inArena()&&f2.state.enemies.some(e=>e.boss2==='undertow'&&!e.dead&&e.phase===2);
+for(const id in ELITES)f2.born[id]={at:'f4',make:()=>Object.assign(elite(id),{pack:id}),had:()=>S.elites.includes(id)};
+f2.born['boss:drum']={at:'f4',make:()=>Object.assign(Brook.boomwell(),{pack:'drum'}),had:()=>S.drum};f2.born['boss:undertow']={at:'under',make:morvane,had:()=>S.boss};
 /* floor2 calls this on every teleport, after floor3.js has taken away every foe marked f3 */
 function arrive(){ending=0;if(!inside())return;const l=f2.state.enemies;
   if(under()){if(!S.boss)for(const[t,x,y]of[['skimmer',30,36],['heron',38,21.4],['snapper',47,21.6],['skimmer',53.6,29],['lily',33,43.4],['snapper',31.6,52],['lily',50.6,53.4],['heron',21,44.4],['skimmer',62.4,36],['snapper',68,40.4],['heron',68,24]])l.push(make(t,ux(x),y*T,{depth:true,pack:'u'+x}));if(!S.boss)l.push(morvane());return}
@@ -489,13 +491,13 @@ function map(x,y,w,h){const big=w>60&&!window.Chart?.small,n=big?2:1,dotAt=(a,b,
   if(under()){R(g,'#0c2a42',x,y,w,h);const x0=inArena()?82:4,w0=inArena()?34:76,y0=inArena()?10:6,k=Math.min(w/w0,h/(inArena()?26:58)),ox=x+(w-w0*k)/2,oy=y+(h-(inArena()?24:58)*k)/2,at_=(a,b)=>[ox+(a-x0)*k,oy+(b-y0)*k];
     if(inArena()){const[a,b]=at_(LOCK[0],LOCK[1]);R(g,'#5f7a88',a,b,LOCK[2]*k,LOCK[3]*k)}else{for(let r=0;r<58*k;r++){const v=1-((r/k+y0-CY)/RY)**2;if(v>0){const q=Math.sqrt(v)*RX*k;R(g,'#6b9590',ox+(CX-x0)*k-q,oy+r,q*2,1)}}
       for(let b=9;b<61;b++)if(inCanal(57,b+.5)&&dome(57.7,b+.5)<1){const[p,q]=at_(CANAL[0],b);R(g,'#1f6a80',p,q,3.4*k,k+1)}for(const[a,b,v]of HOUSES){const[p,q]=at_(a-2,b-2.4);R(g,'#2f5a78',p,q,4*k,Math.max(1,2.4*k))}{const[p,q]=at_(CX-1.5,CY-1);R(g,'#a8f4ec',p,q,3*k,2*k)}}
-    const dot=(o,c,n)=>dotAt(...at_((o.x-U0)/T,o.y/T),c,n);if(!inArena()){dot(EXIT,'#c98af0',n);dot(THRONE,'#ff5747',n)}else for(const e of f2.state.enemies)if(e.boss2&&!e.dead)dot(e,'#ff5747',2);dot(P,'#fff',2);return}
+    const dot=(o,c,n)=>dotAt(...at_((o.x-U0)/T,o.y/T),c,n);if(!inArena()){dot(EXIT,'#c98af0',n);dot(THRONE,'#ff5747',n)}else for(const e of f2.state.enemies)if(e.boss2&&!e.dead)dot(e,'#ff5747',2);window.Together?.dots?.(dot,2);dot(P,'#fff',2);return}
   
 if(!G)build();const k=Math.min(w/W,h/H),mw=Math.round(W*k),mh=Math.round(H*k),ox=x+(w-mw)/2,oy=y+(h-mh)/2;R(g,'#14241c',x,y,w,h);g.drawImage(MAPC[0],ox,oy,mw,mh);
   const seen=o=>known((o.x-X0)/T/FOGN|0,o.y/T/FOGN|0),dot=(o,c,n)=>dotAt(ox+(o.x-X0)/T*k,oy+o.y/T*k,c,n);
   if(seen(STAIRS))dot(STAIRS,'#c98af0',n);if(S.found&&seen(DOOR))dot(DOOR,'#c98af0',n);for(const o of STONES)if(awake(o))dot(o,'#7fe3f0',n);
   if(big){for(const e of[...names(),window.Brook?.boss()].filter(Boolean))if(seen(e))dot(e,'#ff5747',2);const t=window.Guide?.mode!=='off'&&window.Guide?.goal();if(t)dot(t,'#a5e27a',3);for(const p of PLACES)if(p.name&&seen(at(p.x,p.y))){const s=p.name.replace(/^THE /,''),e=tw(s)/2+3;ctext(s,clamp(ox+p.x*k,ox+e,ox+mw-e),oy+p.y*k-(p.id==='drum'?-7:11),'#fff8e7','#1c2a1c')}}
-  dot(P,'#fff',big?3:2)}
+  window.Together?.dots?.(dot,big?3:2);dot(P,'#fff',big?3:2)}
 function bigMap(){buttons=[];const h=VH-24,w=Math.min(VW-170,Math.round(h*W/H)),x=(VW-w)/2-30|0,y=16;g.globalAlpha=.75;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;panel(x-4,y-4,w+8,h+8);map(x,y,w,h);ctext(under()?'THE UNDERFALL, A SUNKEN CITY':'FLOOR 4: FERNFALL',VW/2,3,'#ffd45e','#2b1a22');
   panel(x+w+6,y+2,68,80);[['#fff','YOU'],['#a5e27a','YOUR GOAL'],['#7fe3f0','WAYSTONE'],['#ff5747','STRONG FOE'],['#c98af0','STAIRS, DOOR']].forEach(([c,l],i)=>{const a=x+w+12,b=y+8+i*12;R(g,O,a-1,b-1,7,7);R(g,c,a,b,5,5);text(l,a+10,b,'#5a3526',null)});text('DARK: NOT SEEN',x+w+12,y+70,'#8a7661',null);button(x+w+12,y+h-16,50,13,'CLOSE',()=>openMenu('map'))}
 drawMenu=function(){if(menu!=='f4way')return base.drawMenu();
@@ -509,6 +511,7 @@ function load(d){S=blank();S.boss=d?.boss===true;S.found=d?.found===true;S.drum=
   if(G){GROUND.clear();mapArt()}if(inside()){f2.state.enemies=f2.state.enemies.filter(e=>!e.f3);arrive();boars=f2.state.enemies}}
 /* index.html#floor4 (or #underfall): a look around from the current save, at level 15 or more. dual.js has switched all saving off */
 function startTrial(){const m=SaveSys.compose().main;setProgress({...m,lv:Math.max(15,m.lv||1),inv:{...m.inv,potion:Math.max(5,inv.potion||0)}});P.hp=P.max;f2.save().floor2BossDefeated=true;Floor3.state.boss=true;for(const s of['arrival','warden','door'])if(!Floor3.state.seen.includes(s))Floor3.state.seen.push(s);Labyrinth.state.boss=true;load(null);if(!f2.state.on)f2.enter();if(location.hash==='#underfall'){S.found=true;S.seen.push('arrival');descend()}else enter()}
-return{inside,outdoors,under,startTrial,wade,blocked:blocked_,safe,name:name_,ground,scene,shade,draw,map,bigMap,chart:()=>({W,H,n:FOGN,rows:S.map,nx:MW}),cam:camAt,arrive,enter,wake,descend,ascend,toBoss,quests,rows,landmarks,load,save:()=>({...S,map:Array.from({length:MH},(_,j)=>S.map[j]||0)}),reset:()=>load(null),
+return{sees,hush:o=>!S.found&&outdoors()&&behind((o.x-X0)/T,o.y/T),      // hush: a friend is where you have not found the way yet
+  inside,outdoors,under,startTrial,wade,blocked:blocked_,safe,name:name_,ground,scene,shade,draw,map,bigMap,chart:()=>({W,H,n:FOGN,rows:S.map,nx:MW}),cam:camAt,arrive,enter,wake,descend,ascend,toBoss,quests,rows,landmarks,load,save:()=>({...S,map:Array.from({length:MH},(_,j)=>S.map[j]||0)}),reset:()=>load(null),
   get arena(){return inArena()?ARENA:null},get known(){return S.seen.includes('arrival')},get state(){return S},at,uat,read:(x,y)=>({g:read(G,x,y),l:read(L,x,y),d:read(D,x,y),a:read(A,x,y),fx:cell(FX,x,y),fy:cell(FY,x,y)}),N,X0,ux,from,drum:DRUM,drumstones:DRUMSTONES,log:LOG,seat:SEAT,hessa:HESSA,garrick:GARRICK,canal:inCanal,dry:(x,y)=>dome((x-U0)/T,y/T)<.95,rivers:RIVERS,far:FAR,places:PLACES,stones:STONES,chests:CHESTS,nodes:NODES,spawns:SPAWNS,bridges:BRIDGES,W,H,segs:SEGS,wet,stall:STALL,anvil:ANVIL,get art(){return ART},yard:at(YARD.x,YARD.y),court:uat(42,50.9),marks:{cairn:CAIRNS,boat:[BOAT],red:[TREE]},lamps:STREET,houses:HOUSES,fountain:FOUNTAIN,elites:ELITES,door:DOOR,stairs:STAIRS,throne:THRONE,home:HOME,out:OUT,up:UP,rest:REST,falls:FALLS,curtains:CURTAINS};
 })();

@@ -13,8 +13,8 @@ const toastShow=m=>{toastMsg=window.Dual?.trial&&/SAVE/.test(m)?'TRIAL: NOTHING 
 const readJSON=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const onF2=()=>f2.state.on;
 const floorNow=()=>!onF2()?1:Floor5.inside()?5:Floor4.inside()?4:Floor3.inside()?3:2;
-/* with a friend you stay on Floor 1, so a spawn point on another floor has to wait until you play solo */
-const wakeAt=()=>spawn&&(!Together.on||spawn.floor===1&&!Together.deep)?spawn:null;
+/* with friends you wake up on the floor where they are, so a spawn point on another floor has to wait */
+const wakeAt=()=>spawn&&(!Together.on||spawn.floor===floorNow()&&!Together.deep)?spawn:null;
 const useKey=()=>bind.inventory==='KeyE'||!Object.values(bind).includes('KeyE')?'KeyE':bind.interact;
 
 /* ---------- compose and write ---------- */
@@ -73,7 +73,7 @@ const isActive=l=>spawn&&spawn.floor===l.floor&&spawn.name===l.name;
 function setSpawn(l){spawn={floor:l.floor,x:l.x,y:l.y,name:l.name};sfx.up();persist();banner={s:'SPAWN SET: '+l.name,t:0,small:true,col:'#ffd45e'}}
 
 respawn=function(){
-  busy=true;base.respawn();const at=wakeAt();if(at)goSpawn(at);P.hp=P.max;busy=false;persist();
+  const at=wakeAt();busy=true;const go=()=>{base.respawn();if(at)goSpawn(at)};Together.on?Together.move(go):go();P.hp=P.max;busy=false;persist();
   if(at)banner={s:'WOKE AT '+at.name,t:0,small:true,col:'#a5e27a'};
 };
 wipe=function(){

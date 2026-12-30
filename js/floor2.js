@@ -427,7 +427,7 @@ function along(pts,f){const L=pts.slice(1).map((b,i)=>Math.hypot(b[0]-pts[i][0],
 function newPatrol(type,route,at,i){const L=route.slice(1).reduce((s,b,k)=>s+Math.hypot(b[0]-route[k][0],b[1]-route[k][1]),0)*GROW*T,w=Math.min(.4,100/L);
   const pts=Array.from({length:5},(_,k)=>along(route,clamp(at+w*(k-2)/2-i*28/L,.02,.98))),e=newEnemy(type,pts[0].x,pts[0].y);e.route=pts;e.wp=1;e.leg=1;return e}
 function newProp(kind,tx,ty){return{f2:true,prop:kind,x:wx(tx)+8,y:wy(ty)+10,r:8,hp:kind==='crate'?30:1,max:30,inv:0,flash:0,kx:0,ky:0,dead:false,rt:0,state:'idle',aggro:false}}
-function syncQuestFoes(){if(!F.on)return;const want=[];
+function syncQuestFoes(){if(!F.on||window.Together?.on)return;const want=[];
   if(atStep('ambush','captain'))want.push('captain');if(atStep('alpha','alpha'))want.push('alpha1','alpha2','alpha3');if(atStep('alpha','mother'))want.push('mother');
   for(const id of want)if(!F.enemies.some(e=>e.elite===id)&&!(S.story.alpha&&(S.story.alpha.got||[]).includes(id)))F.enemies.push(foe(id,QUEST_FOES[id]))}
 /* push a spawn outward in rings until it is GAP px from every other foe */
@@ -451,10 +451,12 @@ function populate(){const list=[],packs=[];
   [...ROAM,...OL.ROAM].forEach(([t,x,y],n)=>{const e=newEnemy(t,...spot([],wx(x)+8,wy(y)+8));if(free([e]))join('one'+n,[e])});
   for(const b of[...BREAK,...OL.BREAK])list.push(newProp(...b));
   if(!S.fieldBoss)list.push(Object.assign(newBoss2('field',BOSS_AT.x,BOSS_AT.y),{pack:'field'}));return list}
-const engaged=()=>F.enemies.reduce((n,o)=>n+(o.aggro&&!o.dead&&!o.boss2?1:0),0);
+/* with friends only the fights around you count: somebody else may be busy at the other end of the floor */
+const close_=(o,e)=>!window.Together?.linked||Math.hypot(o.x-e.x,o.y-e.y)<520;
+const engaged=()=>F.enemies.reduce((n,o)=>n+(o.aggro&&!o.dead&&!o.boss2&&close_(o,P)?1:0),0);
 /* one fight at a time: while a pack is after you, nobody of another pack joins in on its own. Hitting them still does it.
    Only foes with a `pack` follow this: the open land of Floor 2 */
-const elsewhere=e=>!!e.pack&&F.enemies.some(o=>o.aggro&&!o.dead&&o.pack!==e.pack);
+const elsewhere=e=>!!e.pack&&F.enemies.some(o=>o.aggro&&!o.dead&&o.pack!==e.pack&&close_(o,e));
 const guarded=c=>!!c.guard&&F.enemies.some(e=>e.group===c.id&&!e.dead);
 
 function step(e,dx,dy){const ox=e.x,oy=e.y;const hit=move(e,dx,dy);if(safeAt(e.x,e.y)){e.x=ox;e.y=oy;return true}return hit}
@@ -464,7 +466,7 @@ function updateEnemy(e,dt){
   const C=e.C||E[e.type];
   if(e.dead){if(e.elite||e.ambush||e.depth)return;e.rt-=dt;const s=e.route?e.route[0]:{x:e.hx,y:e.hy};if(e.rt<=0&&Math.hypot(P.x-s.x,P.y-s.y)>260&&!(e.group&&S.chests.includes(e.group)))Object.assign(e,newEnemy(e.type,s.x,s.y,e.group),{wp:1,leg:1});return}
   e.inv=Math.max(0,e.inv-dt);e.flash=Math.max(0,e.flash-dt);if(e.shot>0)e.shot-=dt;knock(e,dt);e.t-=dt;Attacks.tickCaster(e,dt,step);
-  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,safe=P.dead||safeAt(P.x,P.y);
+  const dx=P.x-e.x,dy=P.y-e.y,d=Math.hypot(dx,dy)||1,safe=P.dead||(P.sf??safeAt(P.x,P.y));      // sf: a friend's own game says whether they are safe
   if(!safe&&!e.hid&&!e.blind&&!e.aggro&&!e.back&&d<(e.elite?110:C.sight)&&engaged()<MAX_PULL+2*(window.Together?.extra_||0)&&!elsewhere(e))e.aggro=true;
   if(e.aggro&&(safe||d>Math.max(190,C.sight*2.2)||Math.hypot(e.x-e.hx,e.y-e.hy)>LEASH)){e.aggro=false;e.back=true;e.state='idle';e.t=.5;Attacks.cancel(e)}
   if(!e.dead)for(const o of F.enemies){if(o===e||o.dead||o.prop||o.boss2)continue;const ax=e.x-o.x,ay=e.y-o.y,l=Math.hypot(ax,ay);if(l>0&&l<30)step(e,ax/l*40*dt,ay/l*40*dt)}
@@ -553,15 +555,19 @@ function hurtF2(e,dmg,kb,ang,big){
   if(!boss&&!e.elite&&(!heavy||big)&&e.state!=='lunge'){e.state='rest';e.t=big?.45:.2;e.chain=0;Attacks.cancel(e)}
   if(e.hp>0)return;
   slain(e)}
+/* you helped a friend with a strong foe that you have beaten before: a quarter of the Marks and XP, and nothing that exists only once */
+function helped(e,boss){const C=boss?BOSSES[e.boss2]:e.C||E[e.type];e.hp=0;e.dead=true;e.rt=45;Attacks.cancel(e);shatter(e.x,e.y-9);sfx.die();if(boss){F.hazards=[];F.shots=[];Attacks.clear();shake=10}
+  const n=Math.round((boss?C.col:Array.isArray(C.col)?C.col[1]:80)/4);coins+=n;num(P.x,P.y-42,'+'+n+' MARKS','#ffd45e');gain(Math.round(C.xp/4));save()}
 /* what a kill brings. Its own function, because a friend may land the last blow (together.js) */
 function slain(e){
-  const boss=!!e.boss2;e.hp=0;e.dead=true;Attacks.cancel(e);shatter(e.x,e.y-9);sfx.die();
+  const boss=!!e.boss2,B=window.Together?.on&&born[boss?'boss:'+e.boss2:e.elite];if(B&&B.had())return helped(e,boss);
+  e.hp=0;e.dead=true;Attacks.cancel(e);shatter(e.x,e.y-9);sfx.die();
   if(!boss){const C=e.C||E[e.type];e.rt=45;if(e.type==='wolf')bump('wolf');
     if(e.elite){if(ELITES[e.elite]){S.elites.push(e.elite);S.points++;inv.briarsteel=(inv.briarsteel||0)+2;inv.elderbark=(inv.elderbark||0)+2;
         window.Seals?.won(e.elite);banner={s:C.name+' FALLS. SEAL '+S.elites.length+'/3',t:-1,small:true,col:'#ffd45e'};sfx.up()}
       else if(e.elite.startsWith('alpha')){const q=stOf('alpha');(q.got||(q.got=[])).push(e.elite);bump('alpha')}
       else if(e.fell)e.fell();else bump(e.elite)}
-    if(e.ambush&&!F.enemies.some(o=>o.ambush===e.ambush&&!o.dead)){S.ambush.push(e.ambush);F.ambushLive='';bump('ambush')}loot(e.x,e.y,'coin',Math.round(rand(...C.col)));if(Math.random()<.22)loot(e.x,e.y,'potion',1);if(e.type==='wolf'&&Math.random()<.6)loot(e.x,e.y,'meat',1);const M=E[e.type].drop;if(M&&Math.random()<M[1])loot(e.x,e.y,M[0],1);
+    if(e.ambush&&!F.enemies.some(o=>o.ambush===e.ambush&&!o.dead)){if(atStep('ambush','ambush')&&!S.ambush.includes(e.ambush)){S.ambush.push(e.ambush);bump('ambush')}F.ambushLive=''}loot(e.x,e.y,'coin',Math.round(rand(...C.col)));if(Math.random()<.22)loot(e.x,e.y,'potion',1);if(e.type==='wolf'&&Math.random()<.6)loot(e.x,e.y,'meat',1);const M=E[e.type].drop;if(M&&Math.random()<M[1])loot(e.x,e.y,M[0],1);
     const q=S.quests.elder;if(e.type==='wolf'&&q&&q.s==='active')q.n++;
     const bq_=S.board[e.type];if(bq_!=null&&bq_<BOARD_LIST[e.type].need)S.board[e.type]++;save2();gain(C.xp);save();return}
   const C=BOSSES[e.boss2];F.hazards=[];F.shots=[];Attacks.clear();shake=10;coins+=C.col;num(P.x,P.y-42,'+'+C.col+' MARKS','#ffd45e');sfx.up();
@@ -573,13 +579,20 @@ function slain(e){
 
 /* ---------- travel ---------- */
 const fade=fn=>{if(F.fade)return;F.fade={t:0,fn,done:false};P.state='idle';P.buffer=0;P.kx=P.ky=0;beep(160,.6,'sine',.07,-90)};
-function place(x,y,dir){Attacks.clear();P.x=x;P.y=y;P.dir=dir;P.inv=Math.max(P.inv,1);F.shots=[];F.hazards=[];ghosts=[];parts=[];nums=[];dialog=null;banner=null;window.Depths?.arrive();window.Floor3?.arrive();window.Labyrinth?.arrive();window.Floor4?.arrive();window.Floor5?.arrive();window.Hollows?.arrive();if(F.on)boars=roomAt(x)?[]:F.enemies;camSnap()}
+/* what every strong foe is made of, by name: where it lives, how to make one, and whether this player is done with it. together.js needs it, because a foe that your
+   friend still has to beat is there for you too. The other floors add their own. Bosses are called 'boss:...' */
+const born={'boss:field':{at:'f2',make:()=>Object.assign(newBoss2('field',BOSS_AT.x,BOSS_AT.y),{pack:'field'}),had:()=>S.fieldBoss},'boss:queen':{at:'throne',make:()=>newBoss2('queen',(AR.x0+AR.x1)/2,110),had:()=>S.floor2BossDefeated}};
+for(const id in ELITES)born[id]={at:'f2',make:()=>foe(id,ELITES[id]),had:()=>S.elites.includes(id)};
+for(const id in QUEST_FOES)born[id]={at:'f2',make:()=>foe(id,QUEST_FOES[id]),had:()=>id==='captain'?!atStep('ambush','captain'):id==='mother'?!atStep('alpha','mother'):!atStep('alpha','alpha')||!!S.story.alpha?.got?.includes(id)};
+function place(x,y,dir){const was=F.enemies;Attacks.clear();P.x=x;P.y=y;P.dir=dir;P.inv=Math.max(P.inv,1);F.shots=[];F.hazards=[];ghosts=[];parts=[];nums=[];dialog=null;banner=null;window.Depths?.arrive();window.Floor3?.arrive();window.Labyrinth?.arrive();window.Floor4?.arrive();window.Floor5?.arrive();window.Hollows?.arrive();
+  if(inArena()){F.enemies=F.enemies.filter(e=>e.boss2!=='queen');if(!S.floor2BossDefeated)F.enemies.push(born['boss:queen'].make())}
+  window.Together?.landed?.(was);if(F.on)boars=roomAt(x)?[]:F.enemies;camSnap()}
 function enter(){if(F.on)return;for(const c of CHESTS)if(c.common)c.cd=0;F.f1={boars,drops};F.on=true;F.enemies=populate();F.drops=[];boars=F.enemies;drops=F.drops;shots=[];hazards=[];warp=null;zone='f2';
   place(GATE.x,GATE.y-20,'up');F.ambushLive='';syncQuestFoes();setVit(S.train.vit*20);setVit(maxBonus(),true);F.area=areaName();banner={s:'FLOOR 2: OVERGROWN WOODS',t:-1,small:true,col:'#a5e27a'};save()}
 function leave(){if(!F.on)return;Attacks.clear();setVit(0);F.on=false;boars=F.f1.boars;boars.forEach(b=>{if(b.raw)b.hp=b.max=tough(b.raw,1)});drops=F.f1.drops;F.enemies=[];F.drops=[];F.shots=[];F.hazards=[];zone='vault';wasIn=false}
-function toFloor1(){leave();P.x=STAIRS.x;P.y=STAIRS.y+26;P.dir='down';ghosts=[];parts=[];nums=[];snapCam()}
-function enterArena(){place((AR.x0+AR.x1)/2,AR.y1-30,'up');
-  if(!S.floor2BossDefeated){F.enemies=F.enemies.filter(e=>e.boss2!=='queen');F.enemies.push(newBoss2('queen',(AR.x0+AR.x1)/2,110));boars=F.enemies}}
+/* with friends Cinderhorn is always in the vault, so you come out at the waystone */
+function toFloor1(){if(window.Together?.on){Returns.toStone();return}leave();P.x=STAIRS.x;P.y=STAIRS.y+26;P.dir='down';ghosts=[];parts=[];nums=[];snapCam()}
+function enterArena(){place((AR.x0+AR.x1)/2,AR.y1-30,'up')}
 function leaveArena(){place(DOOR2.x,DOOR2.y+16,'down');F.enemies=F.enemies.filter(e=>e.boss2!=='queen');boars=F.enemies}
 
 const doorNear=()=>ROOMS.find(r=>Math.hypot(P.x-r.door.x,P.y-r.door.y-6)<18);
@@ -621,7 +634,7 @@ function f2Interact(){
 
   if(close(BOARD2,30,6)){P.state='idle';openMenu('f2board');return}
   if(close(GATE)){fade(toFloor1);return}
-  if(close(DOOR2)){S.doorSeen=true;save2();if(doorReady())fade(window.Depths?Depths.enter:enterArena);else if(window.Seals)Seals.readDoor();else banner={s:S.fieldBoss?'NEEDS 3 ELITE SEALS ('+S.elites.length+'/3)':'DEFEAT GRAVEHORN FIRST',t:0,small:true,col:'#ffb0a0'}}}
+  if(close(DOOR2)){S.doorSeen=true;save2();if(doorReady()&&window.Together?.linked){P.state='idle';openMenu('trip')}else if(doorReady())fade(window.Depths?Depths.enter:enterArena);else if(window.Seals)Seals.readDoor();else banner={s:S.fieldBoss?'NEEDS 3 ELITE SEALS ('+S.elites.length+'/3)':'DEFEAT GRAVEHORN FIRST',t:0,small:true,col:'#ffb0a0'}}}
 
 /* ---------- update ---------- */
 function camTarget(x,y){
@@ -638,7 +651,7 @@ function camSnap(){[cam.x,cam.y]=camTarget(P.x,P.y)}
 /* foes, their shots and their warnings. Its own function, because playing together keeps them going while one player has a menu open */
 function foesStep(dt){
     const all=window.Together?.on;if(all)Together.mark();
-    for(const e of[...F.enemies]){if(!(all||e.boss2||e.dead||e.aggro||e.ambush||Math.abs(e.x-P.x)<460&&Math.abs(e.y-P.y)<340))continue;
+    for(const e of[...F.enemies]){if(!(e.boss2||e.dead||e.aggro||e.ambush||(all?Together.close(e):Math.abs(e.x-P.x)<460&&Math.abs(e.y-P.y)<340)))continue;
       const d=window.Skills?Skills.tick(e,dt):dt;if(d===null)continue;const fn=e.boss2?updateBoss2:updateEnemy;all?Together.act(e,d,fn):fn(e,d)}
     F.shots=F.shots.filter(o=>{o.t+=dt;for(let i=0;i<3;i++){o.x+=o.vx*dt/3;o.y+=o.vy*dt/3;
         if(blocked(o.x,o.y,2)||safeAt(o.x,o.y)){fizzle(o.x,o.y);return false}
@@ -648,6 +661,7 @@ function foesStep(dt){
       if(!h.done){h.done=true;shake=Math.max(shake,3);sparks(h.x,h.y-4,14,['#8cc152','#c9a27a'],90);if(!P.dead&&Math.hypot(P.x-h.x,P.y-h.y)<h.r+P.r*.5)hurtPlayer(h.dmg,h.x,h.y)}
       return h.t<h.tell+.3});
     Attacks.update(dt)}
+function spring(a){for(const o of F.enemies)if(o.aggro&&!o.boss2&&close_(o,a)){o.aggro=false;o.back=true;Attacks.cancel(o)}['wolf','spore','golem'].forEach((t,i)=>{const g_=.6+i*2.1,e=newEnemy(t,a.x+Math.cos(g_)*44,a.y+Math.sin(g_)*34);e.ambush=a.id;e.aggro=true;e.state='rest';e.t=.9;F.enemies.push(e);sparks(e.x,e.y-8,14,['#ff5747','#fff'],70)})}
 function update2(dt){
   time+=dt;shake*=Math.exp(-12*dt);
   if(dialog){const l=dialog.lines[dialog.i];if(dialog.n<l.length){const before=dialog.n|0;dialog.n=Math.min(l.length,dialog.n+dt*45);if((dialog.n|0)!==before&&before%3===0)sfx.talk()}}
@@ -656,7 +670,7 @@ function update2(dt){
     updatePlayer(dt);
     if(roomAt(P.x)){tail(dt);return}
     if(!inArena()&&!F.ambushLive&&atStep('ambush','ambush')&&!P.dead){const a=SITES.find(o=>!S.ambush.includes(o.id)&&Math.hypot(P.x-o.x,P.y-o.y)<42);
-      if(a){F.ambushLive=a.id;for(const o of F.enemies)if(o.aggro&&!o.boss2){o.aggro=false;o.back=true;Attacks.cancel(o)}['wolf','spore','golem'].forEach((t,i)=>{const g_=.6+i*2.1,e=newEnemy(t,a.x+Math.cos(g_)*44,a.y+Math.sin(g_)*34);e.ambush=a.id;e.aggro=true;e.state='rest';e.t=.9;F.enemies.push(e);sparks(e.x,e.y-8,14,['#ff5747','#fff'],70)});
+      if(a){F.ambushLive=a.id;if(window.Together?.on&&!Together.master())Together.tell({k:'ambush',n:a.id});else spring(a);
         banner={s:'AMBUSH!',t:0,small:false,col:'#ff5747'};shake=6;beep(110,.5,'sawtooth',.07,60)}}
     updateFolk(dt);for(const c of CHESTS)if(c.cd>0)c.cd=Math.max(0,c.cd-dt);
     foesStep(dt);updateDrops(dt);F.drops=drops;
@@ -736,7 +750,7 @@ function renderRoom(r){
   const list=r.items.filter(i=>i[0]!=='rug').map(i=>({y:i[2]+i[4],d:()=>furn(r,i)}));
   for(const n of roomFolk(r))list.push({y:n.y,d:()=>{person(n);const m=mark(n);if(m)ctext(m,n.x,n.y-36,'#ffd45e','#2b1a22',2)}});
   for(const c of CHESTS)if(roomAt(c.x)===r)list.push({y:c.y,d:()=>chestArt(c,taken(c))});
-  list.push({y:P.y,d:drawPlayer});list.sort((a,b)=>a.y-b.y).forEach(o=>o.d());
+  list.push({y:P.y,d:drawPlayer});window.Together?.people?.(list,()=>true);list.sort((a,b)=>a.y-b.y).forEach(o=>o.d());
   for(const p of parts)R(g,p.c,p.x,p.y,p.s,p.s);for(const n of nums)ctext(n.s,n.x,n.y,n.c,'#2b1a22');
   if(!dialog){const n=folkNear(),c=chestNear();if(exitNear())prompt2(K_+'LEAVE',x+112,134);else if(c)prompt2('['+K('interact')+'] OPEN',c.x,c.y-36);else if(n)prompt2('['+K('interact')+'] TALK',n.x,n.y-48)}
   window.Hearth?.draw(r);window.Guide?.draw();
@@ -775,7 +789,7 @@ function render2(){
   for(const a of ghosts){const im=heroArt()[a.dir][1];g.globalAlpha=(1-a.t/.22)*(a.blue?.6:.35);g.drawImage(a.blue?im.flash:im,Math.round(a.x-im.width/2),Math.round(a.y-im.height+2))}g.globalAlpha=1;
   for(const d of drops)if(seen(d.x,d.y))list.push({y:d.y,d:()=>{shadow(d.x,d.y+2,4,2);icon(d.type,Math.round(d.x),Math.round(d.y-d.z-3))}});
   list.push({y:P.y,d:drawPlayer});
-  window.Returns?.scene(list,seen);window.Hollows?.outside(list,seen);
+  window.Returns?.scene(list,seen);window.Hollows?.outside(list,seen);if(!inDeep())window.Together?.people?.(list,seen);
   for(const e of F.enemies)if(!e.dead&&!e.hid&&seen(e.x,e.y))list.push({y:e.y,d:()=>window.Skills?Skills.body(e,drawEnemy):drawEnemy(e)});
   for(const o of F.shots)list.push({y:o.y,d:()=>drawShot(o)});
   list.sort((a,b)=>a.y-b.y).forEach(o=>o.d());
@@ -797,7 +811,7 @@ function render2(){
 }
 /* a foe that lost you gets its health back over about three seconds. All at once felt unfair when you had only stepped over a border */
 const mend=(e,dt)=>{if(e.hp<e.max)e.hp=Math.min(e.max,e.hp+e.max*.35*dt)};
-function bossBar(){const b=F.enemies.find(e=>e.boss2&&e.aggro&&!e.dead);if(!b||P.dead)return;const C=BOSSES[b.boss2];
+function bossBar(){const b=F.enemies.find(e=>e.boss2&&e.aggro&&!e.dead&&(!window.Together?.linked||Math.hypot(e.x-P.x,e.y-P.y)<700));if(!b||P.dead)return;const C=BOSSES[b.boss2];
   hudBoss(tw(C.name)<Math.min(170,VW-220)?C.name:C.short,b.hp/b.max,b.phase===2?'#ff5a7a':'#dc4b3e','#ff8a7a',b.phase===2?'#c0392b':'#8c3a30')}
 
 /* ---------- HUD, map, menus ---------- */
@@ -810,7 +824,7 @@ function mapView(x,y,w,h,big){if(inDeep())return window.Depths?.map(x,y,w,h);if(
   if(big){for(const e of F.enemies)if(!e.dead&&(e.boss2||e.elite)&&met(e))dot(e,C.foe,e.boss2?3:2);
     const t=window.Guide?.mode!=='off'&&window.Guide?.goal();if(t&&t.x>XL&&t.x<XL+MW)dot(t,C.quest,3);
     const tag=(o,m)=>{if(m&&met(o))ctext(m,x+(o.x-XL)/MW*w,y+o.y/MH*h-10,'#ffd45e','#2b1a22')};for(const o of[FOLK[2],HERMIT,SCHOLAR])tag(o,mark(o)||(o===HERMIT?atStep('herbs','hermit')?'?':'':o!==SCHOLAR?'':S.scholar==='none'?'!':atStep('ambush','scholar')||S.scholar==='active'&&S.tablets.length>=3?'?':''));for(const r of ROOMS)tag(r.door,roomFolk(r).map(mark).find(v=>v))}
-  dot(P,'#fff',big?3:2)}
+  window.Together?.dots?.(dot,big?3:2);dot(P,'#fff',big?3:2)}
 function hud2(){
   const lines=[];
   for(const n of FOLK){const q=S.quests[n.id];if(q&&q.s==='active')lines.push([n.name.split(' ')[0].toUpperCase()==='ELDER'?'WOLVES':n.kind==='chest'?'CHESTS':ITEMS[n.kind].name,progress(n),n.need,'f2:v_'+n.id])}
@@ -932,7 +946,7 @@ window.floor2={guard:()=>F.on?armorBonus():0,gather,nodeArt,door2:DOOR2,bossAt:B
     {...spot_(HERMIT.x+22,HERMIT.y+14),name:"HERMIT'S CAMP"},{...spot_(RM.inn.x0+176,92),name:'AMBER HEARTH INN'},...(window.Depths?[Depths.landmark]:[])],
   /* used by depths.js, wilds.js and hearth.js */
   /* used by floor3.js */
-  slain,step:foesStep,
+  slain,step:foesStep,born,fill:populate,spring:id=>{const a=SITES.find(o=>o.id===id);if(a&&!F.enemies.some(e=>e.ambush===id&&!e.dead))spring(a)},
   E,BOSSES,ATK,boss:newBoss2,shoot,toThrone:()=>place(ARENA_STAIRS.x,ARENA_STAIRS.y+44,'down'),
   make:newEnemy,fade,place,chestArt,openChest,taken,enterArena,well:{x:X0+60*T,y:92*T},innkeep:INNKEEP,people:PEOPLE,busy:()=>!!(folkNear()||chestNear()||hermitNear()||scholarNear()||tabletNear()||stoneNear()||nodeNear())};
 })();

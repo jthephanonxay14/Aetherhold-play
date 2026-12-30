@@ -13,7 +13,7 @@ let hudY=37,hudLow=50,hudLeft=[60,40],hudRight=[40,50];
 function hudStats(){const f=tiny(3,3,()=>{g.translate(-4,-4);stats_();hudParty(window.Together?.members?.()||[])});hudLeft=[3+HUD_W*f,3+hudY*f]}
 /* your party: name, health, and what is wrong. Nothing at all when you play alone */
 function hudParty(l){hudY=34;if(!l.length)return;const h=l.length*11+3;g.globalAlpha=.85;R(g,'#2b1a22',5,34,HUD_W-2,h);R(g,'#2b1a22',4,35,HUD_W,h-2);g.globalAlpha=1;hudY+=h+2;
-  l.forEach((m,i)=>{const y=36+i*11,k=m.away?0:clamp(m.hp/m.max,0,1),bad=m.down||m.dead,s=m.away?'...':m.down?'HELP! '+m.down:m.dead?'FELL':''+m.hp;
+  l.forEach((m,i)=>{const y=36+i*11,k=m.away?0:clamp(m.hp/m.max,0,1),bad=m.down||m.dead,s=m.away?'...':m.far?'F'+m.far:m.down?'HELP! '+m.down:m.dead?'FELL':''+m.hp;
     let n=m.name;while(tw(n)>HUD_W-12-tw(s))n=n.slice(0,-1);text(n,8,y,m.away?'#8a7e88':m.col,null);text(s,HUD_W-tw(s),y,bad&&(time*4|0)%2?'#ff5747':bad?'#ffb0a0':'#fff8e7',null);
     bar(8,y+7,HUD_W-8,2,k,k>.5?'#6cbf4a':k>.25?'#e8b13a':'#dc4b3e',k>.5?'#a5e27a':k>.25?'#ffd97a':'#ff8a7a')})}
 function stats_(){
