@@ -4,11 +4,12 @@
    It runs on Floor 2's engine, like depths.js: its own piece of the world far to the west, with its own ground, walls, enemies and save block.
    All positions below are in tiles of this floor. Nothing is painted or placed until the first visit. */
 window.Floor3=(function(){
-const f2=window.floor2,X0=-20000,W=120,H=170,O='#2b1a22',CELL=8,GW=W*T/CELL,GH=H*T/CELL;
+/* The first 120 x 170 tiles count from X0 and never moved. ADD tiles were added on both sides later, so x runs from -ADD to 120+ADD, and the land starts at XL */
+const f2=window.floor2,X0=-20000,ADD=60,XL=X0-ADD*T,W=120+ADD*2,H=170,O='#2b1a22',CELL=8,GW=W*T/CELL,GH=H*T/CELL;
 const px=x=>X0+x*T,at=(x,y)=>({x:px(x),y:y*T}),near=(o,r)=>Math.hypot(P.x-o.x,P.y-o.y)<r,mix=(a,b,k)=>a+(b-a)*k;
 const inside=()=>f2.state.on&&P.x<-12000&&P.x>-50000,outdoors=()=>inside()&&P.x>-21000;      // inside: anywhere on Floor 3. outdoors: not in the labyrinth (labyrinth.js)
 const say=(s,col='#ffd45e')=>{banner={s,t:0,small:true,col}};
-const blank=()=>({boss:false,elites:[],stones:[],seen:[],map:[]});
+const blank=()=>({boss:false,elites:[],stones:[],seen:[],map:[],wide:1});
 let S=blank();
 
 /* ---------- layout ---------- */
@@ -18,28 +19,48 @@ const SIDE=[[[60,141,2.1],[46,139,2],[33,133,2.1],[25,121,1.9],[18,109,2]],[[33,
   [[84,131,2.1],[98,124,2],[105,113,2]],[[82,121,1.9],[88,108,2],[97,95,2.1]],[[97,95,1.9],[83,88,1.8],[63,87,2]],[[56,112,2],[38,106,2],[24,93,2.1]],[[51,101,1.9],[40,90,2],[32,78,1.9]]];
 const PASS=[[64,70,3],[64,44,2.7]];
 const NORTH=[[[64,46,3],[64,18,3.4]],[[64,38,2.6],[44,34,2.4],[30,26,2.4]],[[64,38,2.6],[86,35,2.4],[98,24,2.4]],[[30,26,2],[40,14,2],[64,18,2.4]]];
+/* the outer woods and the outer ruins: wide clearings, wider paths. The only way over the ridge is still the pass */
+const OUTER=[[[25,121,1.9],[10,128,2.5],[-4,131,2.8]],[[46,139,2],[30,148,2.3],[8,147,3.4],[-14,146,2.6],[-42,148,2.8]],[[-4,131,2.6],[-18,139,2.4],[-42,148,2.6]],[[-4,131,2.6],[-20,122,2.4],[-34,116,2.8]],
+  [[-42,148,2.6],[-50,132,2.6],[-34,116,2.8]],[[-34,116,2.6],[-48,102,2.4],[-40,84,2.8]],[[-40,84,2.6],[-26,78,2.4],[-14,88,2.8]],[[-14,88,2.5],[-2,100,2.4],[18,109,2]],[[-34,116,2.5],[-20,102,2.3],[-14,88,2.5]],
+  [[95,145,2],[114,141,2.4],[134,134,2.8]],[[105,113,2],[118,106,2.4],[128,98,2.8]],[[134,134,2.6],[148,124,2.4],[160,114,2.8]],[[134,134,2.6],[146,145,2.4],[160,148,2.8]],[[160,148,2.6],[171,132,2.5],[160,114,2.6]],
+  [[128,98,2.6],[142,108,2.4],[160,114,2.6]],[[128,98,2.6],[140,86,2.4],[156,82,2.8]],[[156,82,2.6],[169,97,2.4],[160,114,2.6]],[[82,152,1.9],[104,159,2.4],[130,157,2.8],[160,148,2.8]],
+  [[30,26,2.4],[10,30,2.6],[-10,26,3]],[[-10,26,2.6],[-28,34,2.5],[-42,28,2.8]],[[-10,26,2.6],[-18,11,2.6],[-42,28,2.6]],[[40,14,2],[14,10,2.5],[-18,11,2.6]],
+  [[98,24,2.4],[118,28,2.6],[134,22,3]],[[134,22,2.6],[150,34,2.5],[164,24,2.8]],[[134,22,2.6],[148,10,2.5],[164,24,2.8]],[[86,35,2.4],[112,38,2.5],[150,34,2.6]]];
 /* how far (x, y) is from the middle of a place. half: it is that much longer to both sides, like the town */
 const from=(p,x,y,k=1)=>Math.hypot(Math.max(0,Math.abs(p.x-x)-(p.half||0)),(p.y-y)*k);
 /* open places. name = shown on the HUD; fog = how thick it is there, 0 to 1 */
 const PLACES=[{id:'camp',name:'LANTERN CAMP',x:60,y:160.4,r:6.6,half:13,fog:.05},{id:'ring',name:'THE STILL RING',x:56,y:112,r:6.5,fog:.3},{id:'boss',name:"WARDEN'S HOLLOW",x:64,y:75.5,r:10,fog:.42},
   {id:'sunken',name:'THE SUNKEN SHRINE',x:18,y:108,r:5.5,fog:.9},{id:'fallen',name:'THE FALLEN GIANT',x:97,y:95,r:7,fog:.75},{id:'den',name:"GREYVEIL'S DEN",x:105,y:112,r:6.5,fog:.7},{id:'moths',name:'MOTHLIGHT GLADE',x:23,y:92,r:6.5,fog:.7},
   {id:'east',name:'THE MOSS STONE',x:96,y:145,r:5.5,fog:.9},{id:'deadend',name:'THE BLIND HOLLOW',x:32,y:78,r:4.5,fog:1},
-  {id:'gate',name:'THE OLD THRESHOLD',x:64,y:37,r:8,fog:.1},{id:'court',name:'THE LABYRINTH DOOR',x:64,y:19,r:9,fog:.12},{id:'west',name:'ROOTBOUND HALL',x:30,y:26,r:8,fog:.15},{id:'hall',name:'FALLEN COLONNADE',x:98,y:25,r:8,fog:.15}];
+  {id:'gate',name:'THE OLD THRESHOLD',x:64,y:37,r:8,fog:.1},{id:'court',name:'THE LABYRINTH DOOR',x:64,y:19,r:9,fog:.12},{id:'west',name:'ROOTBOUND HALL',x:30,y:26,r:8,fog:.15},{id:'hall',name:'FALLEN COLONNADE',x:98,y:25,r:8,fog:.15},
+  {id:'yard',name:'THE LANTERN YARD',x:-4,y:131,r:9,fog:.6},{id:'mere',name:'THE DARK MERE',x:-34,y:116,r:11.5,fog:.45},{id:'fern',name:'THE FERN HOLLOW',x:-42,y:148,r:9,fog:.55},{id:'burrow',name:'THE OLD BURROW',x:-40,y:84,r:9,fog:.6},{id:'lean',name:'THE LEANING STONES',x:-14,y:88,r:8.5,fog:.5},
+  {id:'stump',name:'THE GREAT STUMP',x:134,y:134,r:10.5,fog:.5},{id:'watch',name:'THE FALLEN WATCHERS',x:160,y:114,r:10,fog:.5},{id:'glow',name:'GLOWCAP HOLLOW',x:128,y:98,r:9,fog:.6},{id:'field',name:'THE BOULDER FIELD',x:160,y:148,r:9.5,fog:.55},{id:'foot',name:'THE RIDGE FOOT',x:156,y:82,r:9,fog:.45},
+  {id:'cloister',name:'THE BROKEN CLOISTER',x:-10,y:26,r:10,fog:.15},{id:'cut',name:'THE SILVER CUT',x:-42,y:28,r:9.5,fog:.15},{id:'garden',name:'THE QUIET GARDEN',x:134,y:22,r:10,fog:.12},{id:'spire',name:'THE FALLEN SPIRE',x:164,y:24,r:9.5,fog:.15}];
+/* the Dark Mere: water you walk around. Under 0 = water */
+const MERE={x:-35,y:115.5,r:4.6},mere=(x,y)=>Math.hypot(x-MERE.x,(y-MERE.y)*1.35)-MERE.r+(vn(x*.7+5,y*.7)-.5)*1.4;
 const place=id=>PLACES.find(p=>p.id===id),segs=p=>p.slice(1).map((b,i)=>[p[i][0],p[i][1],b[0],b[1],p[i][2],b[2]]);
-const SEG_ROAD=segs(ROAD),SEGS=[...SEG_ROAD,...SIDE.flatMap(segs),...segs(PASS),...NORTH.flatMap(segs)];
+const SEG_ROAD=segs(ROAD),SEGS=[...SEG_ROAD,...SIDE.flatMap(segs),...segs(PASS),...NORTH.flatMap(segs),...OUTER.flatMap(segs)];
 const HOME=at(64,73.5),GATE_Y=64,DOOR=at(64,13),STAIRS=at(60,163.5);
-const STONES=[{id:'camp',name:'LANTERN CAMP',...at(56.5,155.5)},{id:'ring',name:'THE STILL RING',...at(56,110)},{id:'gate',name:'THE OLD THRESHOLD',...at(59.5,37)}];
+const STONES=[{id:'camp',name:'LANTERN CAMP',...at(56.5,155.5)},{id:'ring',name:'THE STILL RING',...at(56,110)},{id:'gate',name:'THE OLD THRESHOLD',...at(59.5,37)},{id:'mere',name:'THE DARK MERE',...at(-26.5,112)},{id:'watch',name:'THE FALLEN WATCHERS',...at(153,118.5)}];
 const awake=o=>o.id==='camp'||S.stones.includes(o.id);
 /* lit lanterns stand on the true road just past each fork, dead ones on the wrong turns. The only clue in the fog */
 const LAMPS=[[63.5,145,1],[56.5,145.5,1],[67,142,1],[77,132.5,1],[80,137.5,1],[86,126,1],[79,115.5,1],[65,112.2,1],[53,105,1],[48,99,1],[56,87.5,1],[59,90.5,1],[66.8,83.5,1],[61,83.5,1],
-  [53,137,0],[36,137,0],[65,147,0],[89,131,0],[87,115.5,0],[46,106,0],[47,97,0],[48,118,0],[74,86,0],[29,124,0]].map(([x,y,lit])=>({...at(x,y),lit}));
+  [53,137,0],[36,137,0],[65,147,0],[89,131,0],[87,115.5,0],[46,106,0],[47,97,0],[48,118,0],[74,86,0],[29,124,0],[19,126.5,0],[27,145.8,0],[4,131.5,0],[100,142.4,0],[111,107,0],[100,155.2,0]].map(([x,y,lit])=>({...at(x,y),lit}));
 const CHESTS=[{id:'h1',...at(18,106),col:420,potion:3,elderbark:4,lampsilk:3,xp:400},{id:'h2',...at(96,143),hidden:true,col:480,potion:2,briarsteel:4,hushsilver:4,xp:400},{id:'h3',...at(101,93.5),hidden:true,col:520,relic:1,elderbark:4,mistpelt:4,xp:400},
-  {id:'h4',...at(32,76),hidden:true,col:560,potion:3,relic:1,hushsilver:4,xp:450},{id:'h5',...at(27,22.5),col:700,potion:3,hushsilver:5,lampsilk:3,xp:700}];
+  {id:'h4',...at(32,76),hidden:true,col:560,potion:3,relic:1,hushsilver:4,xp:450},{id:'h5',...at(27,22.5),col:700,potion:3,hushsilver:5,lampsilk:3,xp:700},
+  {id:'h6',...at(-42.5,120),hidden:true,col:320,potion:2,lampsilk:3,xp:220},{id:'h7',...at(-48,150),guard:true,col:420,elderbark:4,mistpelt:4,xp:260},{id:'h8',...at(-46,80.5),hidden:true,col:320,potion:2,mistpelt:3,xp:220},{id:'h9',...at(-8.5,84),hidden:true,col:300,potion:2,briarsteel:3,xp:220},
+  {id:'h10',...at(141.5,129.5),hidden:true,col:320,potion:2,elderbark:4,xp:220},{id:'h11',...at(166.5,110.5),guard:true,col:440,hushsilver:4,mistpelt:3,xp:260},{id:'h12',...at(161.5,78),hidden:true,col:320,potion:2,hushsilver:3,xp:220},
+  {id:'h13',...at(-16.5,22),guard:true,col:460,hushsilver:5,potion:2,xp:280},{id:'h14',...at(140.5,17.5),hidden:true,col:360,lampsilk:4,moonbloom:2,xp:240},{id:'h15',...at(170,28),guard:true,col:460,hushsilver:5,briarsteel:3,xp:280},
+  /* common caches in the middle of a camp. They fill up again, like the ones on Floor 2 */
+  ...[[-2,133],[-42,145.5],[-15.5,91],[131,139.5],[126,100.5],[158.5,150.5],[-40,30.5],[150,31.5]].map(([x,y],i)=>({id:'hc'+i,...at(x,y),common:true,cd:0,col:80+i%3*20,potion:i%3===0?1:0,lampsilk:i%4===1?1:0,elderbark:i%4===2?2:0,mistpelt:i%4===3?1:0,hushsilver:i>5?1:0}))];
 f2.chests.push(...CHESTS);
 /* silver beside the road and in the ruins, silk in the deep fog */
 const NODES=[['lampsilk',23,94.5],['lampsilk',20,90],['lampsilk',15.5,109.5],['lampsilk',30.5,79.5],['lampsilk',93.5,146.5],['lampsilk',94,97],['lampsilk',43,123.6],
   ['hushsilver',27,30],['hushsilver',34,24],['hushsilver',40,14.6],['hushsilver',99.5,30],['hushsilver',95,22],['hushsilver',108,114],['hushsilver',100,97.5],['hushsilver',86,35.6],
-  ['hushsilver',57.8,150],['hushsilver',71,139.4],['hushsilver',83.8,129],['hushsilver',77,117.4],['hushsilver',52.5,108.5],['hushsilver',52.7,97],['hushsilver',61.5,85.6],['hushsilver',35,134.2],['hushsilver',68,41]].map(([type,x,y])=>({type,...at(x,y),cd:0,f3:true}));
+  ['hushsilver',57.8,150],['hushsilver',71,139.4],['hushsilver',83.8,129],['hushsilver',77,117.4],['hushsilver',52.5,108.5],['hushsilver',52.7,97],['hushsilver',61.5,85.6],['hushsilver',35,134.2],['hushsilver',68,41],
+  ['lampsilk',-9,125.8],['lampsilk',-41,110.5],['lampsilk',-34,151.5],['lampsilk',-34.5,79.5],['lampsilk',121.5,95],['lampsilk',133,103],['lampsilk',166,152],['lampsilk',131,155.5],
+  ['hushsilver',-17,144.5],['hushsilver',-47,87],['hushsilver',-20,85],['hushsilver',127,130],['hushsilver',152,109],['hushsilver',151,79],['hushsilver',152.5,144],
+  ['hushsilver',-48,24.5],['hushsilver',-36,23.5],['hushsilver',-47.5,32],['hushsilver',-36.5,32.5],['hushsilver',-20,9.5],['hushsilver',147,8.6],['hushsilver',158,19.5]].map(([type,x,y])=>({type,...at(x,y),cd:0,f3:true}));
 f2.nodes.push(...NODES);
 
 /* ---------- noise and shape. One number tells what a spot is, for the walls AND for the picture, so they always agree ---------- */
@@ -49,13 +70,14 @@ let G=null,C=null;               // G: distance past the edge of the open ground
 const ridge=(x,y)=>Math.min(y-(47.5+vn(x*.11,3)*3-1.5+vn(x*.4,9)),62+vn(x*.13,7)*3-1.5+vn(x*.45,5)-y);        // over 0 = mountain
 function field(){
   G=new Float32Array((GW+1)*(GH+1));C=new Float32Array((GW+1)*(GH+1));
-  for(let j=0;j<=GH;j++)for(let i=0;i<=GW;i++){const x=i/2,y=j/2;let m=1e9,c=1e9;
-    for(const[a,b,p,q,w0,w1]of SEGS){if(y<Math.min(b,q)-9||y>Math.max(b,q)+9)continue;const vx=p-a,vy=q-b,k=clamp(((x-a)*vx+(y-b)*vy)/(vx*vx+vy*vy),0,1),d=Math.hypot(a+vx*k-x,b+vy*k-y);if(d<c)c=d;if(d-mix(w0,w1,k)<m)m=d-mix(w0,w1,k)}
-    for(const p of PLACES){const d=from(p,x,y,1.12);if(d-p.r<m)m=d-p.r}
+  for(let j=0;j<=GH;j++){const y=j/2,row=SEGS.filter(s=>y>=Math.min(s[1],s[3])-9&&y<=Math.max(s[1],s[3])+9).map(s=>[...s,Math.min(s[0],s[2])-12,Math.max(s[0],s[2])+12]),spots=PLACES.filter(p=>Math.abs(y-p.y)<p.r+9);      // only what is close to this row
+   for(let i=0;i<=GW;i++){const x=i/2-ADD;let m=1e9,c=1e9;
+    for(const s of row){if(x<s[6]||x>s[7])continue;const a=s[0],b=s[1],p=s[2],q=s[3],w0=s[4],w1=s[5];const vx=p-a,vy=q-b,k=clamp(((x-a)*vx+(y-b)*vy)/(vx*vx+vy*vy),0,1),d=Math.hypot(a+vx*k-x,b+vy*k-y);if(d<c)c=d;if(d-mix(w0,w1,k)<m)m=d-mix(w0,w1,k)}
+    for(const p of spots){if(Math.abs(x-p.x)>p.r+9+(p.half||0))continue;const d=from(p,x,y,1.12);if(d-p.r<m)m=d-p.r}
     const calm=y>46&&y<66&&Math.abs(x-64)<6;                                                     // the pass keeps straight walls
-    m+=calm?0:(vn(x*.42,y*.42)-.5)*1.7;m=Math.max(m,3-x,x-W+3,3-y,y-H+3);if(m>8)m=8;
-    G[j*(GW+1)+i]=m;C[j*(GW+1)+i]=Math.min(c,9)}}
-function read(A,x,y){const a=clamp((x-X0)/CELL,0,GW-.01),b=clamp(y/CELL,0,GH-.01),i=a|0,j=b|0,u=a-i,v=b-j,o=j*(GW+1)+i;return mix(mix(A[o],A[o+1],u),mix(A[o+GW+1],A[o+GW+2],u),v)}
+    m+=calm?0:(vn(x*.42,y*.42)-.5)*1.7;m=Math.max(m,3-x-ADD,x-W+ADD+3,3-y,y-H+3);if(Math.abs(x-MERE.x)<8&&Math.abs(y-MERE.y)<7)m=Math.max(m,-mere(x,y));if(m>8)m=8;
+    G[j*(GW+1)+i]=m;C[j*(GW+1)+i]=Math.min(c,9)}}}
+function read(A,x,y){const a=clamp((x-XL)/CELL,0,GW-.01),b=clamp(y/CELL,0,GH-.01),i=a|0,j=b|0,u=a-i,v=b-j,o=j*(GW+1)+i;return mix(mix(A[o],A[o+1],u),mix(A[o+GW+1],A[o+GW+2],u),v)}
 const shut=(x,y)=>read(G,x,y)>0,rock=(x,y)=>ridge((x-X0)/T,y/T)>0&&shut(x,y);
 
 /* ---------- standing things: 128 px grid for drawing and for walls ---------- */
@@ -113,6 +135,10 @@ function wall(v){const[c,x]=mk(64,58);seed=300+v*7;                             
   for(let i=0;i<26;i++){const a=rnd()*60|0;R(x,i%2?'#4d6b3c':'#3b5733',a,top(a)+rnd()*9,5,2)}return c}
 function column(v){const h=v?34:64,[c,x]=mk(26,h);R(x,O,4,v?4:6,18,h-6);R(x,'#7f7d79',5,v?5:6,16,h-7);R(x,'#a9a7a0',5,v?5:6,4,h-7);R(x,'#5f5d59',17,v?5:6,3,h-7);for(let y=14;y<h-6;y+=11)R(x,'#5f5d59',5,y,16,1);
   if(!v){R(x,O,1,0,24,8);R(x,'#a9a7a0',2,1,22,5)}else{R(x,O,4,3,7,2);R(x,'#a9a7a0',10,6,5,3)}R(x,O,1,h-7,24,7);R(x,'#8f8d88',2,h-6,22,5);for(let i=0;i<h-12;i++)R(x,'#4d6b3c',8+Math.round(Math.sin(i*.2)*4),6+i,3,1);return c}
+/* the Great Stump: what is left of the widest tree, rings and all */
+function rings_(){const[c,x]=mk(150,84);seed=77;disc(x,O,75,50,74,33);for(let i=-72;i<=72;i++){const e=Math.sqrt(1-(i/73)**2),y=32+e*22;R(x,'#40322a',75+i,32,1,Math.max(1,y-32+27*e));if(vn(i*.4,3)>.5)R(x,'#534136',75+i,34,1,Math.max(1,y-32+22*e));if(vn(i*.35,9)>.66)R(x,'#2c231f',75+i,34,1,Math.max(1,y-34+24*e))}
+  disc(x,O,75,30,73,28);for(let r=70,k=0;r>4;r-=6,k++)disc(x,k%2?'#8a6a4a':'#a5805a',75-k*.6,30,r,Math.round(r*.37));R(x,'#5b4636',74,30,60,1);R(x,'#5b4636',40,22,30,1);for(let i=0;i<40;i++){const a=rnd()*TAU,q=.82+rnd()*.16;R(x,i%2?'#4d6b3c':'#5f8450',75+Math.cos(a)*68*q,30+Math.sin(a)*25*q,6,2)}
+  for(const[a,b]of[[28,58],[104,62],[122,52]]){disc(x,O,a,b,7,3);disc(x,'#c98f5a',a,b-1,6,2)}return c}
 /* stone watchers on both sides of the pass: heads bowed, hands on a long blade */
 function watcher(flip){const[c,x]=mk(40,92);const B=(col,a,b,w,h)=>R(x,col,flip?40-a-w:a,b,w,h);B(O,3,78,34,14);B('#77787a',4,79,32,12);B('#95969a',4,79,32,2);B(O,7,24,26,55);B('#6b6c72',8,25,24,53);B('#8c8d94',8,25,7,53);B('#55565c',26,25,6,53);for(const a of[13,18,23])B('#55565c',a,46,1,32);
   B(O,5,22,30,12);B('#8c8d94',6,23,28,9);B(O,11,3,18,21);B('#7d7e86',12,4,16,19);B('#9d9ea4',12,4,5,19);B(O,15,14,11,7);B('#26232c',16,15,9,5);B(O,18,34,5,46);B('#a9aab0',19,35,3,42);B(O,13,34,15,5);B('#9d9ea4',14,35,13,3);
@@ -131,7 +157,7 @@ function facade(){const w=300,h=196,[c,x]=mk(w,h),m=w/2;seed=5151;
   for(let r=0;r<15;r++){let a=r<8?14+r*17:m+30+(r-8)*17,y=r%3===0?8:36+rnd()*30,t=3+rnd()*5;const drift=rnd()*6;for(;y<h;y++){a+=Math.sin(y*.045+drift)*.9;if(Math.abs(a-m)<30&&y>84)break;if(a<4||a>w-8)break;R(x,O,a-t/2-1,y,t+2,1);R(x,'#40322a',a-t/2,y,t,1);R(x,'#66523f',a-t/2,y,Math.max(1,t*.3),1)}}
   for(let i=0;i<150;i++){const a=rnd()*(w-12),b=rnd()*(h-10);if(Math.abs(a-m+3)<34&&b>76)continue;const d=x.getImageData(a|0,b|0,1,1).data;if(d[3])R(x,['#3b5733','#4d6b3c','#2f4a30'][i%3],a,b,4+rnd()*7,2+rnd()*2)}
   for(let i=0;i<4;i++){R(x,O,m-40-i*5,h-12+i*3,81+i*10,4);R(x,i%2?'#97969a':'#a9a8ac',m-39-i*5,h-11+i*3,79+i*10,2)}return c}
-function paintArt(){ART={trunk:[0,1,2].map(giant),crown:[0,1,2].map(crown),lit:lantern(1),dead:lantern(0),fern:[fern(0),fern(1)],shroom:shrooms(),boulder:boulder(),log:log(),face:sleeper(),slab:[slab(0),slab(1)],wall:[0,1,2].map(wall),column:[column(0),column(1)],watcher:[watcher(false),watcher(true)],facade:facade()}}
+function paintArt(){ART={trunk:[0,1,2].map(giant),crown:[0,1,2].map(crown),lit:lantern(1),dead:lantern(0),fern:[fern(0),fern(1)],shroom:shrooms(),boulder:boulder(),log:log(),face:sleeper(),slab:[slab(0),slab(1)],wall:[0,1,2].map(wall),column:[column(0),column(1)],watcher:[watcher(false),watcher(true)],facade:facade(),stump:rings_()}}
 
 /* ---------- build: runs once, on the first visit ---------- */
 const TREES=[];let MAPC=null;
@@ -139,15 +165,15 @@ const clearOf=(x,y,r)=>!STONES.some(o=>Math.hypot(o.x-x,o.y-y)<r)&&!LAMPS.some(o
 function build(){
   field();paintArt();
   /* giants stand in the closed ground, close to its edge, so the trunks are the walls you see */
-  for(let j=0;j<H/4;j++)for(let i=0;i<W/4.6;i++){const x=X0+(i+.2+hsh(i,j+50)*.6+(j%2)*.5)*4.6*T,y=(j+.2+hsh(i,j+90)*.6)*4*T,g_=read(G,x,y);
-    if(x<X0+20||x>X0+W*T-20||g_<1.15||g_>5.4||ridge((x-X0)/T,y/T)>-1.6||Math.abs(x-px(64))<118&&y<14.5*T||y>164*T&&Math.abs(x-px(60))<23*T)continue;       // none in front of the town: they would hide it
+  for(let j=0;j<H/4;j++)for(let i=-Math.floor(ADD/4.6);i<(W-ADD)/4.6;i++){const x=X0+(i+.2+hsh(i,j+50)*.6+(j%2)*.5)*4.6*T,y=(j+.2+hsh(i,j+90)*.6)*4*T,g_=read(G,x,y);
+    if(x<XL+20||x>XL+W*T-20||mere((x-X0)/T,y/T)<1||g_<1.15||g_>5.4||ridge((x-X0)/T,y/T)>-1.6||Math.abs(x-px(64))<118&&y<14.5*T||y>164*T&&Math.abs(x-px(60))<23*T)continue;       // none in front of the town: they would hide it
     TREES.push(tree(x,y,hsh(i,j)))}
   /* a few stand free inside the wider places: you walk around them */
-  for(const[x,y]of[[92,148],[21,111],[101,99],[90,97],[109,109],[26,96],[19,89],[51,115],[59,43.5],[70.5,40],[25,30.5],[35,22],[94,29.5],[104,22]]){const p=at(x,y);if(read(G,p.x,p.y)<-1.2){TREES.push(tree(p.x,p.y,hsh(x|0,y|0)));solid(p.x-21,p.y-15,42,15)}}
+  for(const[x,y]of[[92,148],[21,111],[101,99],[90,97],[109,109],[26,96],[19,89],[51,115],[59,43.5],[70.5,40],[25,30.5],[35,22],[94,29.5],[104,22],[-9,136],[-47,143],[-34,86.5],[-10,92],[126,137],[166,119],[122,101],[165,144],[151,86],[-4,30],[-38,24],[128,26],[159,28]]){const p=at(x,y);if(read(G,p.x,p.y)<-1.2){TREES.push(tree(p.x,p.y,hsh(x|0,y|0)));solid(p.x-21,p.y-15,42,15)}}
   if(window.Hollows){const p=Hollows.trunk;TREES.push(tree(p.x,p.y,.5));solid(p.x-21,p.y-15,42,15)}      // the one that is not only a trunk, see hollows.js
   for(const t of TREES)put(GP,t.x,t.y,t);
   /* undergrowth: only for looks */
-  for(let j=0;j<H;j+=2)for(let i=0;i<W;i+=2){const x=px(i+hsh(i,j+7)*2),y=(j+hsh(i+7,j)*2)*T,e=read(G,x,y),k=hsh(i+3,j+11);if(e>1.3||e<-9||ridge((x-X0)/T,y/T)>-.6||read(C,x,y)<1.3||!clearOf(x,y,26))continue;
+  for(let j=0;j<H;j+=2)for(let i=-ADD;i<W-ADD;i+=2){const x=px(i+hsh(i,j+7)*2),y=(j+hsh(i+7,j)*2)*T,e=read(G,x,y),k=hsh(i+3,j+11);if(e>1.3||e<-9||ridge((x-X0)/T,y/T)>-.6||mere((x-X0)/T,y/T)<.6||read(C,x,y)<1.3||!clearOf(x,y,26))continue;
     if(k<.3+(e>-1?.3:0))prop(ART.fern[k<.2?0:1],x,y+4);else if(k>.955)prop(ART.shroom,x,y,0,0,{glow:1})}
   for(const l of LAMPS)Object.assign(prop(l.lit?ART.lit:ART.dead,l.x,l.y,12,7),{lamp:l.lit});
   Camp.build(prop);
@@ -160,17 +186,28 @@ function build(){
   for(const[x,y,v]of WALLS)prop(ART.wall[v],px(x),y*T,62,12);
   for(const[x,y,v]of[[93,24,0],[98,22.6,1],[103,24.5,0],[94,28,1],[101.5,28.6,0],[26,26,0],[34,26.6,1],[59.5,27,0],[68.5,27,0],[59.5,22.6,1],[68.5,22.6,0]])prop(ART.column[v],px(x),y*T,20,9);
   prop(ART.facade,DOOR.x,DOOR.y,300,18,{big:1});
+  /* landmarks of the outer woods and ruins, so every clearing looks like itself */
+  prop(ART.stump,px(134),134*T+14,138,46,{big:1});prop(ART.face,px(-14.5),83.6*T,50,14);prop(ART.log,px(-41),79*T,134,24);
+  for(let r=0;r<2;r++)for(let i=0;i<5;i++)prop(ART.dead,px(-10+i*3.1+r*.8),(127.4+r*7.6)*T,12,7,{lamp:0});                                   // the Lantern Yard: where the dead lanterns were brought
+  for(const[x,y]of[[-20,86.5],[-18.8,92.5],[-9.5,89.5],[-7.6,86.4],[-14,94.4]])prop(ART.slab[(x*2|0)&1],px(x),y*T,14,8);
+  for(const[x,y,k]of[[154,109,0],[159.8,107.4,1],[165.5,115,0],[155.6,121,1]])prop(ART.watcher[k],px(x),y*T,30,12);
+  for(const[x,y]of[[154,145],[164.8,150.5],[157.5,154],[162.6,142.5],[152.6,152],[168,146.5],[161,119],[-49.5,28.6],[-41.6,22.6],[-37,35.4],[150.4,84.6],[159.5,86.6]])prop(ART.boulder,px(x),y*T,36,12);
+  for(let i=0;i<26;i++){const a=i*2.4,q=2.5+(i%7)*.95,x=px(128+Math.cos(a)*q),y=(98+Math.sin(a)*q*.8)*T;if(clearOf(x,y,24)&&read(G,x,y)<-.6)prop(ART.shroom,x,y,0,0,{glow:1})}
+  for(let i=0;i<30;i++){const a=i*2.4,q=2+(i%8)*.9,x=px(-42+Math.cos(a)*q),y=(148+Math.sin(a)*q*.8)*T;if(clearOf(x,y,24)&&read(G,x,y)<-.6)prop(ART.fern[i%2],x,y)}
+  for(const[x,y,v]of[[-17,19.4,1],[-13,18.8,0],[-9,18.8,0],[-5,19.4,2],[-18,31.6,2],[-3,32.6,1],[127,17,2],[131,15.4,1],[137,15.4,0],[128,29.4,1],[158,17.6,1],[162,17,0],[166,17.4,2],[159,31.4,2],[169,32,1]])prop(ART.wall[v],px(x),y*T,62,12);
+  for(const[x,y,v]of[[-14,23,0],[-6,23,1],[-14,29,1],[-6,28.6,0],[129.5,20,0],[138.6,20.4,1],[129.6,25.4,1],[138.4,25,0],[160,22,1],[164,20.6,0],[168,22.4,1]])prop(ART.column[v],px(x),y*T,20,9);
   mapArt()}
 const tree=(x,y,k)=>({img:ART.trunk[k*3|0],crown:ART.crown[k*9%3|0],x:Math.round(x),y:Math.round(y),tree:1,a:1,sway:k*9,over:read(G,x,y-138)<.6||read(G,x-50,y-120)<-.5||read(G,x+50,y-120)<-.5?.5:.95});      // over a path the leaves are thin
 
 /* ---------- ground: painted in 128 px pieces when they first come into view, then kept ---------- */
-const TILE=128,GROUND=new Map();
+const TILE=128,GROUND=new Map(),I0=Math.floor(-ADD*T/TILE),I1=Math.ceil((W-ADD)*T/TILE)-1;
 const rgb=s=>[parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)],PAL={};
-for(const[k,l]of Object.entries({moss:['#2c4634','#345239','#3d5e3f','#476a46'],leaf:['#4a4433','#554d38','#3f4a35'],dirt:['#5b4e3c','#675944','#73644c'],deep:['#0f1c1a','#132320','#182b25'],edge:['#2f3a2a','#40392c'],top:['#4c4d57','#5d5f69','#70727b','#878991','#a3a5aa','#c9cccd'],gravel:['#575a57','#5f625e','#6a6c67'],face:['#2b2a35','#373642','#454450','#53525e'],stone:['#6d6f6b','#787a75','#83857f'],joint:['#4a4d49']}))PAL[k]=l.map(rgb);
+for(const[k,l]of Object.entries({moss:['#2c4634','#345239','#3d5e3f','#476a46'],leaf:['#4a4433','#554d38','#3f4a35'],dirt:['#5b4e3c','#675944','#73644c'],deep:['#0f1c1a','#132320','#182b25'],edge:['#2f3a2a','#40392c'],top:['#4c4d57','#5d5f69','#70727b','#878991','#a3a5aa','#c9cccd'],gravel:['#575a57','#5f625e','#6a6c67'],face:['#2b2a35','#373642','#454450','#53525e'],stone:['#6d6f6b','#787a75','#83857f'],joint:['#4a4d49'],water:['#16303a','#1b3a44','#2a5560','#3f5340']}))PAL[k]=l.map(rgb);
 function paint(ci,cj){
   const[c,x]=mk(TILE,TILE),im=x.createImageData(TILE,TILE),D=im.data,ox=X0+ci*TILE,oy=cj*TILE;
-  for(let b=0;b<TILE;b++)for(let a=0;a<TILE;a++){const X=ox+a,Y=oy+b,tx=(X-X0)/T,ty=Y/T,g_=read(G,X,Y),gr=hsh(X>>1,Y>>1),n=vn(tx*.55,ty*.55);let col;
-    if(g_>0){const r=ridge(tx,ty);
+  for(let b=0;b<TILE;b++)for(let a=0;a<TILE;a++){const X=ox+a,Y=oy+b,tx=(X-X0)/T,ty=Y/T,g_=read(G,X,Y),gr=hsh(X>>1,Y>>1),n=vn(tx*.55,ty*.55);let col;const wet=tx<-25&&tx>-45&&ty>105&&ty<126?mere(tx,ty):9;
+    if(wet<.25){const v=vn(tx*1.1+7,ty*3.2);col=PAL.water[wet>0?3:v>.7?2:v>.38?1:0]}
+    else if(g_>0){const r=ridge(tx,ty);
       if(r>0){ // mountain: a dark face on its south side, lit ledges on top
         const f=rock(X,Y+34)?-1:34,open_=!shut(X,Y+34)||ridge(tx,ty+2.1)<=0;
         if(f>0&&open_){let d=0;while(d<34&&rock(X,Y+d))d+=4;const k=d/34,s=vn(tx*2.6,ty*.7+3);col=d>30?PAL.top[4]:PAL.face[clamp(Math.round(k*2.6+s*1.6-.6+(Math.abs(s-.5)<.05?-1:0)),0,3)]}
@@ -194,11 +231,11 @@ function paint(ci,cj){
   x.restore();return c}
 const onRoad=(x,y)=>SEG_ROAD.some(([a,b,p,q])=>segDist(x,y,[a,b],[p,q])<1.6);
 function ground(){if(!G)build();const cx=Math.round(cam.x),cy=Math.round(cam.y);
-  for(let j=Math.max(0,Math.floor((cy-4)/TILE));j<=Math.min(Math.ceil(H*T/TILE)-1,Math.floor((cy+VH+4)/TILE));j++)for(let i=Math.max(0,Math.floor((cx-4-X0)/TILE));i<=Math.min(W*T/TILE-1,Math.floor((cx+VW+4-X0)/TILE));i++){
+  for(let j=Math.max(0,Math.floor((cy-4)/TILE));j<=Math.min(Math.ceil(H*T/TILE)-1,Math.floor((cy+VH+4)/TILE));j++)for(let i=Math.max(I0,Math.floor((cx-4-X0)/TILE));i<=Math.min(I1,Math.floor((cx+VW+4-X0)/TILE));i++){
     const k=key(i,j);let c=GROUND.get(k);if(!c)GROUND.set(k,c=paint(i,j));g.drawImage(c,X0+i*TILE,j*TILE)}}
 /* paint the pieces just outside the view ahead of time, one per frame, so walking never stutters */
 function ahead(){if(!G)return;const cx=Math.floor((P.x-X0)/TILE),cy=Math.floor(P.y/TILE);let best=null,bd=1e9;
-  for(let j=Math.max(0,cy-4);j<=Math.min(Math.ceil(H*T/TILE)-1,cy+4);j++)for(let i=Math.max(0,cx-6);i<=Math.min(W*T/TILE-1,cx+6);i++)if(!GROUND.has(key(i,j))){const d=(i-cx)**2+(j-cy)**2*1.8;if(d<bd){bd=d;best=[i,j]}}
+  for(let j=Math.max(0,cy-4);j<=Math.min(Math.ceil(H*T/TILE)-1,cy+4);j++)for(let i=Math.max(I0,cx-6);i<=Math.min(I1,cx+6);i++)if(!GROUND.has(key(i,j))){const d=(i-cx)**2+(j-cy)**2*1.8;if(d<bd){bd=d;best=[i,j]}}
   if(best)GROUND.set(key(...best),paint(...best))}
 
 /* ---------- enemies ---------- */
@@ -232,6 +269,13 @@ function answer(e,dt,k){if(!(e.shot>0&&k.d>70&&e.t<=0)||(e.lob=(e.lob??.6)-dt)>0
 
 f2.BOSSES.warden={name:'MOSSJAW, WARDEN OF THE PASS',short:'MOSSJAW',hp:9000,r:20,speed:42,contact:26,col:800,xp:1900,pool:['charge','slam','cleave']};
 f2.ATK.warden={charge:{tell:.75,time:.55,speed:250,dmg:52},slam:{tell:.9,r:66,dmg:54},cleave:{tell:.7,r:78,half:1.05,dmg:50}};
+/* camps of the outer land: [place, kinds, chest they guard]. One group to a clearing */
+const PACKS=[['yard',['lynx','moth','lynx']],['fern',['stump','lynx','lynx'],'h7'],['burrow',['stump','stump','moth']],['lean',['lynx','lynx','moth']],['stump',['lynx','lynx','stump']],['watch',['stump','moth','lynx'],'h11'],
+  ['glow',['moth','moth','stump']],['field',['stump','lynx','lynx']],['foot',['lynx','moth','lynx']],['cloister',['sentry','sentry','moth'],'h13'],['cut',['sentry','stump','sentry']],['garden',['moth','moth','sentry']],['spire',['sentry','sentry','lynx'],'h15']];
+/* single foes on the paths out there */
+const LONE=[['lynx',8,147],['moth',-18,139],['stump',-49,132],['moth',-34,124],['lynx',-47,102],['moth',114,141],['lynx',118,106],['stump',171,132],['lynx',130,157],['moth',168,97],['sentry',10,30],['sentry',-18,11],['lynx',14,10],['sentry',118,28],['moth',148,10],['sentry',112,38],['stump',150,34]];
+/* room to fight (the user's rule, see populate in floor2.js): SPACE px between two groups, OWN around a strong foe */
+const SPACE=265,OWN=320;
 /* where the ordinary foes stand: [kind, x, y]. Kept off the camp, the ring and the forks themselves */
 const SPAWNS=[['lynx',59,147.5],['lynx',49,139.5],['moth',40,136],['stump',32,131],['lynx',26,123],['moth',21,113],['lynx',43,125],['moth',72,151],['stump',84,152],['lynx',94,146],
   ['lynx',74,137.5],['moth',84,128],['lynx',92,127],['stump',98,124],['lynx',80,118],['moth',87,111],['stump',92,101],['lynx',98,98],['moth',90,91.5],['lynx',77,88],
@@ -245,7 +289,15 @@ function warden(){const e=f2.boss('warden',HOME.x,HOME.y);return Object.assign(e
   fell(){S.boss=true;inv.potion+=3;inv.hushsilver=(inv.hushsilver||0)+8;num(P.x,P.y+18,'+8 HUSHSILVER','#fff3d6');gate=0;fallen=1.5;num(P.x,P.y+8,"+ WARDEN'S CLAW",'#ff9b54');say('THE PASS IS OPEN')}})}
 /* floor2 calls this on every teleport: fill the floor when you come in, empty it when you leave */
 function arrive(){f2.state.enemies=f2.state.enemies.filter(e=>!e.f3);fallen=0;gate=1;if(!outdoors())return;if(!G)build();thick=-1;
-  const list=SPAWNS.map(([t,x,y])=>foe(t,x,y)).filter(e=>Errands.keep(e.x,e.y));for(const id in ELITES)if(!S.elites.includes(id))list.push(elite(id));if(!S.boss)list.push(warden());f2.state.enemies.push(...list)}
+  f2.state.enemies.push(...crew())}
+/* what comes first keeps its place: Mossjaw and the two strong foes, whose ground stays empty when they are gone, then the camps, then single foes where there is room */
+function crew(){const list=[],taken=[],free=(l,r=SPACE)=>l.every(e=>taken.every(q=>Math.hypot(q.x-e.x,q.y-e.y)>=Math.max(r,q.r))&&!STONES.some(o=>Math.hypot(o.x-e.x,o.y-e.y)<130)),add=(id,l)=>{for(const e of l){e.pack=id;taken.push({x:e.x,y:e.y,r:SPACE});list.push(e)}};
+  taken.push({x:HOME.x,y:HOME.y,r:OWN});for(const id in ELITES){const D=ELITES[id];taken.push({x:px(D.x),y:D.y*T,r:OWN});if(!S.elites.includes(id))list.push(Object.assign(elite(id),{pack:id}))}
+  for(const[id,kinds,chest]of PACKS){if(chest&&S_taken(chest))continue;const p=place(id),l=[];for(let i=0;i<kinds.length;i++)for(let k=0;k<24;k++){const a=.7+i*TAU/kinds.length+k*.37,q=(p.r*.52+k%3*.9)*T,x=px(p.x)+Math.cos(a)*q,y=p.y*T+Math.sin(a)*q*.8;
+      if(blocked_(x,y,12)||l.some(o=>Math.hypot(o.x-x,o.y-y)<56))continue;l.push(foe(kinds[i],(x-X0)/T,y/T,chest?{group:chest}:{}));break}add(id,l)}
+  [...LONE,...SPAWNS].forEach(([t,x,y],n)=>{const e=foe(t,x,y);if(Errands.keep(e.x,e.y)&&free([e]))add('one'+n,[e])});
+  if(!S.boss)list.push(Object.assign(warden(),{pack:'warden'}));return list}
+const S_taken=id=>f2.taken(CHESTS.find(c=>c.id===id));
 
 /* ---------- travel and things to use ---------- */
 const enter=()=>{f2.place(px(60),160*T,'up');f2.state.area=name_();banner={s:'FLOOR 3: THE HUSHWOOD',t:-1,small:true,col:'#a8e6ff'};save()};
@@ -283,15 +335,15 @@ update=function(dt){
   if(fallen>0&&(fallen-=dt)<=0){P.state='idle';const h=[P.x,P.y-8],y=GATE_Y*T;Scenes.play([{wait:.2},{pan:[px(64),y-20],t:1.4},{run(){gate=1;shake=8;beep(70,.7,'square',.07,-25);for(let i=0;i<6;i++)dust(px(60+i*1.6),y,8,'#6b533e')}},{wait:.9},{say:[null,'The roots let go of the stone. Cold, clear air comes down from the north.']},{pan:h,t:1.2}]);return}
   if(P.y>150*T)hint('town','LANTERN CAMP HAS A FORGE AND A SHOP');
   if(P.y<150*T&&P.y>100*T)hint('lamps','BLUE LANTERNS MARK THE OLD ROAD');
-  const p=here();if(p&&!S.stones.includes(p.id)&&(p.id==='ring'||p.id==='gate'))hint('stone_'+p.id,'A SLEEPING WAYSTONE IS NEAR')};
+  const p=here();if(p&&p.id!=='camp'&&!S.stones.includes(p.id)&&STONES.some(o=>o.id===p.id))hint('stone_'+p.id,'A SLEEPING WAYSTONE IS NEAR')};
 
 /* ---------- names and safe places ---------- */
 const here=()=>PLACES.find(p=>from(p,(P.x-X0)/T,P.y/T)<p.r+1.5);
 const name_=()=>{const p=here();if(p&&!(p.id==='boss'&&!S.seen.includes('warden')))return p.name;const y=P.y/T;return y>66?'THE HUSHWOOD':y>45?'GREYSPINE PASS':'THE OLD THRESHOLD'};
-const SAFE=[[60,158,8.5,'LANTERN CAMP'],[48,160.4,8,'LANTERN CAMP'],[72,160.4,8,'LANTERN CAMP'],[56,111,5.2,'THE STILL RING'],[60.5,38,4.6,'THE OLD THRESHOLD']].map(([x,y,r,name])=>({x:px(x),y:y*T,r:r*T,name}));
+const SAFE=[[60,158,8.5,'LANTERN CAMP'],[48,160.4,8,'LANTERN CAMP'],[72,160.4,8,'LANTERN CAMP'],[56,111,5.2,'THE STILL RING'],[60.5,38,4.6,'THE OLD THRESHOLD'],[-26.5,112.6,4,'THE DARK MERE'],[153,119,4,'THE FALLEN WATCHERS']].map(([x,y,r,name])=>({x:px(x),y:y*T,r:r*T,name}));
 const safe=(x,y)=>SAFE.find(s=>Math.hypot(x-s.x,y-s.y)<s.r)||window.Errands?.safe(x,y)||undefined;
 const landmarks=()=>Labyrinth.inside()?[Labyrinth.landmark]:STONES.filter(awake).map(o=>({x:Math.round(o.x),y:Math.round(o.y+16),name:o.name==='THE OLD THRESHOLD'?'OLD THRESHOLD':o.name==='THE STILL RING'?'STILL RING':o.name}));
-function camAt(x,y){return[clamp(x-VW/2,X0,X0+W*T-VW),clamp(y-VH/2,0,H*T-VH)]}
+function camAt(x,y){return[clamp(x-VW/2,XL,XL+W*T-VW),clamp(y-VH/2,0,H*T-VH)]}
 
 /* ---------- drawing: everything is looked up by the camera, nothing else is touched ---------- */
 let crowns=[],lights=[],glows=[];
@@ -352,20 +404,20 @@ function shade(cx,cy){
 function draw(){if(outdoors())Errands.draw();if(!outdoors()||dialog||P.dead||f2.state.fade)return;const s=spot();if(s)prompt_('['+K('interact')+'] '+s.s,s.o.x,s.o.y-s.dy)}
 
 /* ---------- map: only shows ground you have been close to ---------- */
-const BELOW=['boss','ring','gate','camp','east'];      // names written under their place, so no two overlap
-const FOGN=5,MW=W/FOGN,MH=H/FOGN;let full=null;
-function mapArt(){const im=mk(W,H);full=im[0];for(let j=0;j<H;j++)for(let i=0;i<W;i++){const X=px(i+.5),Y=(j+.5)*T,s=shut(X,Y);R(im[1],s?(ridge(i+.5,j+.5)>0?(hsh(i,j)<.5?'#77747f':'#8d8a94'):hsh(i,j)<.5?'#1f3530':'#25403a'):j<47?'#9a968a':read(C,X,Y)<1.4?'#a08a5e':'#5d7f58',i,j)}
+const BELOW=['boss','ring','gate','camp','east','cloister','hall','spire','lean','glow','den','watch','sunken'];      // names written under their place, so no two overlap
+const FOGN=8,MW=W/FOGN,MH=Math.ceil(H/FOGN);let full=null;          // MW may not go over 31: one bit per square
+function mapArt(){const im=mk(W,H);full=im[0];for(let j=0;j<H;j++)for(let i=0;i<W;i++){const X=px(i-ADD+.5),Y=(j+.5)*T,s=shut(X,Y);R(im[1],mere(i-ADD+.5,j+.5)<.2?'#2f6272':s?(ridge(i-ADD+.5,j+.5)>0?(hsh(i,j)<.5?'#77747f':'#8d8a94'):hsh(i,j)<.5?'#1f3530':'#25403a'):j<47?'#9a968a':read(C,X,Y)<1.4?'#a08a5e':'#5d7f58',i,j)}
   MAPC=mk(W,H);reveal()}
 const known=(i,j)=>!!((S.map[j]||0)&(1<<i));
 function reveal(){if(!MAPC)return;const x=MAPC[1];x.clearRect(0,0,W,H);for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(known(i,j))x.drawImage(full,i*FOGN,j*FOGN,FOGN,FOGN,i*FOGN,j*FOGN,FOGN,FOGN)}
-function explore(){if((wait-=1)>0)return;wait=15;const tx=(P.x-X0)/T,ty=P.y/T;let n=0;for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(!known(i,j)&&Math.hypot((i+.5)*FOGN-tx,(j+.5)*FOGN-ty)<9){S.map[j]=(S.map[j]||0)|1<<i;n++}if(n)reveal()}
+function explore(){if((wait-=1)>0)return;wait=15;const tx=(P.x-XL)/T,ty=P.y/T;let n=0;for(let j=0;j<MH;j++)for(let i=0;i<MW;i++)if(!known(i,j)&&Math.hypot((i+.5)*FOGN-tx,(j+.5)*FOGN-ty)<11){S.map[j]=(S.map[j]||0)|1<<i;n++}if(n)reveal()}
 function map(x,y,w,h){if(!G)build();const k=Math.min(w/W,h/H),mw=Math.round(W*k),mh=Math.round(H*k),ox=x+(w-mw)/2,oy=y+(h-mh)/2,big=w>60&&!window.Chart?.small,n=big?2:1;R(g,'#16211f',x,y,w,h);g.drawImage(MAPC[0],ox,oy,mw,mh);
-  const seen=o=>known((o.x-X0)/T/FOGN|0,o.y/T/FOGN|0),dot=(o,c,n)=>{const a=ox+(o.x-X0)/T*k,b=oy+o.y/T*k;R(g,O,a-n,b-n,n*2+1,n*2+1);R(g,c,a-n+1,b-n+1,n*2-1,n*2-1)};
+  const seen=o=>known((o.x-XL)/T/FOGN|0,o.y/T/FOGN|0),dot=(o,c,n)=>{const a=ox+(o.x-XL)/T*k,b=oy+o.y/T*k;R(g,O,a-n,b-n,n*2+1,n*2+1);R(g,c,a-n+1,b-n+1,n*2-1,n*2-1)};
   if(seen(STAIRS))dot(STAIRS,'#c98af0',n);if(S.boss&&seen(DOOR))dot(DOOR,'#c98af0',n);for(const o of STONES)if(awake(o))dot(o,'#7fe3f0',n);
   if(big){for(const e of f2.state.enemies)if(e.f3&&!e.dead&&(e.elite||e.boss2)&&seen(e))dot(e,'#ff5747',e.boss2?3:2);const t=window.Guide?.mode!=='off'&&window.Guide?.goal();if(t)dot(t,'#a5e27a',3);
-    for(const p of PLACES){const o=at(p.x,p.y);if(seen(o)&&!(p.id==='boss'&&!S.seen.includes('warden'))){const s=p.name.replace(/^THE /,''),e=tw(s)/2+3;ctext(s,clamp(ox+p.x*k,ox+e,ox+mw-e),oy+p.y*k+(BELOW.includes(p.id)?p.id==='boss'?-21:8:-10),'#fff8e7','#1c2a1c')}}}
+    for(const p of PLACES){const o=at(p.x,p.y);if(seen(o)&&!(p.id==='boss'&&!S.seen.includes('warden'))){const s=p.name.replace(/^THE /,''),e=tw(s)/2+3;ctext(s,clamp(ox+(p.x+ADD)*k,ox+e,ox+mw-e),oy+p.y*k+(BELOW.includes(p.id)?p.id==='boss'?-21:8:-10),'#fff8e7','#1c2a1c')}}}
   dot(P,'#fff',big?3:2)}
-function bigMap(){buttons=[];const h=VH-24,w=Math.round(h*W/H),x=(VW-w)/2|0,y=16;g.globalAlpha=.75;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;panel(x-4,y-4,w+8,h+8);map(x,y,w,h);ctext('FLOOR 3: THE HUSHWOOD',VW/2,3,'#ffd45e','#2b1a22');
+function bigMap(){buttons=[];const h=Math.round(Math.min(VH-24,(VW-164)*H/W)),w=Math.round(h*W/H),x=(VW-w)/2|0,y=16;g.globalAlpha=.75;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;panel(x-4,y-4,w+8,h+8);map(x,y,w,h);ctext('FLOOR 3: THE HUSHWOOD',VW/2,3,'#ffd45e','#2b1a22');
   panel(x+w+6,y+2,68,80);[['#fff','YOU'],['#a5e27a','YOUR GOAL'],['#7fe3f0','WAYSTONE'],['#ff5747','STRONG FOE'],['#c98af0','STAIRS, DOOR']].forEach(([c,l],i)=>{const a=x+w+12,b=y+8+i*12;R(g,O,a-1,b-1,7,7);R(g,c,a,b,5,5);text(l,a+10,b,'#5a3526',null)});text('DARK: NOT SEEN',x+w+12,y+70,'#8a7661',null);
   button(x+w+12,y+h-16,50,13,'CLOSE',()=>openMenu('map'))}
 drawMenu=function(){if(menu!=='f3way')return base.drawMenu();
@@ -374,10 +426,12 @@ drawMenu=function(){if(menu!=='f3way')return base.drawMenu();
 
 /* ---------- save: one optional block, every field with a default ---------- */
 const words=(v,ok)=>Array.isArray(v)?[...new Set(v.filter(ok))]:[];
-function load(d){S=blank();S.boss=d?.boss===true;S.elites=words(d?.elites,id=>id in ELITES);S.stones=words(d?.stones,id=>STONES.some(o=>o.id===id));S.seen=words(d?.seen,s=>typeof s==='string');if(Array.isArray(d?.map))S.map=d.map.slice(0,MH).map(n=>n&0xffffff);gate=1;fallen=0;reveal();
+function load(d){S=blank();S.boss=d?.boss===true;S.elites=words(d?.elites,id=>id in ELITES);S.stones=words(d?.stones,id=>STONES.some(o=>o.id===id));S.seen=words(d?.seen,s=>typeof s==='string');S.wide=1;
+  if(Array.isArray(d?.map)){let l=d.map;if(!d.wide){const o=Array(MH).fill(0);l.slice(0,34).forEach((r,j)=>{for(let i=0;i<24;i++)if(r>>>i&1)o[Math.floor((j*5+2.5)/FOGN)]|=1<<Math.floor((i*5+2.5+ADD)/FOGN)});l=o}      // a map from before the floor grew had squares of 5 tiles
+    S.map=l.slice(0,MH).map(n=>n&0x3fffffff)}gate=1;fallen=0;reveal();
   if(inside()){f2.state.enemies=f2.state.enemies.filter(e=>!e.f3);arrive();boars=f2.state.enemies}}
 /* index.html#floor3 (or #labyrinth): a look around from the current save, at level 10 or more. dual.js has switched all saving off */
 function startTrial(){const m=SaveSys.compose().main;setProgress({...m,lv:Math.max(10,m.lv||1),inv:{...m.inv,potion:Math.max(5,inv.potion||0)}});P.hp=P.max;f2.save().floor2BossDefeated=true;S.seen=S.seen.filter(s=>s!=='arrival');wake();if(location.hash==='#labyrinth'){S.boss=true;S.seen=['arrival','warden','door'];Labyrinth.load(null);Labyrinth.enter()}}
 return{inside,outdoors,startTrial,blocked:blocked_,safe,name:name_,ground,scene,shade,draw,map,bigMap,chart:()=>({W,H,n:FOGN,rows:S.map,nx:MW}),cam:camAt,arrive,enter,wake,quests,rows,landmarks,load,save:()=>({...S,map:Array.from({length:MH},(_,j)=>S.map[j]||0)}),reset:()=>load(null),
-  get known(){return S.seen.includes('arrival')},get state(){return S},get fog(){return thick},at,read:(x,y)=>[read(G,x,y),read(C,x,y)],home:HOME,door:DOOR,stones:STONES,lamps:LAMPS,chests:CHESTS,spawns:SPAWNS,elites:ELITES,road:ROAD,places:PLACES,trees:TREES,camp:{...STONES[0],y:STONES[0].y+16}};
+  get known(){return S.seen.includes('arrival')},get state(){return S},get fog(){return thick},at,read:(x,y)=>[read(G,x,y),read(C,x,y)],home:HOME,door:DOOR,stones:STONES,lamps:LAMPS,chests:CHESTS,spawns:SPAWNS,elites:ELITES,road:ROAD,places:PLACES,left:XL,W,H,trees:TREES,camp:{...STONES[0],y:STONES[0].y+16}};
 })();

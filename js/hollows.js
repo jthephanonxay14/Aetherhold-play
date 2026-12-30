@@ -231,7 +231,7 @@ function scene(list){const p=here();if(!p)return;const see=(o,m=50)=>o.x>cam.x-m
   if(S.range.s==='done')add(H_UP,()=>{const{x,y}=H_UP;for(const a of[-8,5]){R(g,O,x+a-1,y-58,5,59);R(g,'#8a6246',x+a,y-58,3,58)}for(let v=0;v<54;v+=8){R(g,O,x-8,y-54+v,15,5);R(g,'#b98a62',x-7,y-53+v,13,2)}})}
 /* what can be seen of them from outside, called by floor2.js on every floor */
 function outside(list,seen){if(!f2.state.on)return;
-  if(P.x>-20100&&P.x<-18000&&Math.abs(P.x-TRUNK.x)<700&&Math.abs(P.y-TRUNK.y)<500){for(const m of flight())if(seen(m.x,m.y))list.push({y:m.y+16,d:()=>moth(Math.round(m.x),Math.round(m.y-m.z),false,m.i,m.k)});
+  if(P.x>-21000&&P.x<-18000&&Math.abs(P.x-TRUNK.x)<700&&Math.abs(P.y-TRUNK.y)<500){for(const m of flight())if(seen(m.x,m.y))list.push({y:m.y+16,d:()=>moth(Math.round(m.x),Math.round(m.y-m.z),false,m.i,m.k)});
     if(seen(TRUNK.x,TRUNK.y,90))list.push({y:TRUNK.y+1,d(){for(let i=0;i<7;i++){const x=TRUNK.x-7+i*2,h=7+hash(i,8)*13;g.globalAlpha=.75;R(g,'#f4f1ff',x,TRUNK.y-53+hash(i,9)*4,1,h);g.globalAlpha=1}}})}
   if(upstairs()){for(const b of BOLTS)if(seen(b.x,b.y))list.push({y:b.y,d(){const c=Math.cos(b.a),s=Math.sin(b.a)*.75;shadow(b.x,b.y,5,2);for(let i=0;i<13;i++)R(g,O,b.x-c*i-1,b.y-s*i-i*.45-1,4,4);for(let i=0;i<13;i++)R(g,i>9?'#f6efe0':'#a8713f',b.x-c*i,b.y-s*i-i*.45,2,2);const x=b.x-c*12,y=b.y-s*12-6;for(let i=0;i<6;i++)R(g,i%2?'#c9402f':'#e0584a',x-i,y+Math.sin(time*3+i*.8+b.x)*1.3,2,4)}});
     if(seen(WALL.x,WALL.y,40))list.push({y:WALL.y+1,d(){const x=WALL.x,y=WALL.y;if(S.range.found){R(g,O,x-13,y-30,27,31);R(g,'#0f0f1a',x-11,y-28,23,29);for(let i=0;i<4;i++)R(g,['#6e6d85','#565a70','#3f4155','#2b2c3c'][i],x-11+i*2,y-3-i*5,23-i*4,3);return}
@@ -241,7 +241,7 @@ function shade(cx,cy){const p=here();if(!p)return;const L=Wilds.fightLights(),k=
   else{for(const l of LAMPS)L.push([l.x,l.y+14,92]);L.push([RACK.x,RACK.y-14,60],[H_OUT.x,H_OUT.y-10,60],[STAND.x,STAND.y-16,64],[CORD.x,CORD.y-20,44]);for(const m of MARKS)if(up(m)||m.on||m.k==='line')L.push([m.x,m.y-16,32])}
   Wilds.darken(cx,cy,p.dim,p.dark,L)}
 /* small holes in the forest fog, so the moths are seen before the trunk is */
-const lights=()=>f2.state.on&&P.x>-20100&&P.x<-18000&&Math.abs(P.x-TRUNK.x)<600&&Math.abs(P.y-TRUNK.y)<420?flight().map(m=>[m.x,m.y-m.z,18]):[];
+const lights=()=>f2.state.on&&P.x>-21000&&P.x<-18000&&Math.abs(P.x-TRUNK.x)<600&&Math.abs(P.y-TRUNK.y)<420?flight().map(m=>[m.x,m.y-m.z,18]):[];
 function draw(){if(!f2.state.on||dialog||P.dead||f2.state.fade)return;const s=spot();if(s)prompt_('['+K('interact')+'] '+s.s,s.o.x,s.o.y-s.dy)}
 
 /* ---------- camera and map: rooms you have been in on this visit to the game ---------- */
