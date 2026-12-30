@@ -135,14 +135,14 @@ function nextHeal(){const to=HEALS.find(k=>k!==healNow());return inv[to]>0?setHe
 const GEAR=[
   ...Object.entries(WEAPONS).map(([id,w])=>({id,cat:1,cls:w.cls,name:w.name,icon:'w_'+id,stats:()=>({atk:atkOf(id)}),own:w.own,from:w.from,on:()=>weaponId()===id||twoUp()&&second()===id,
     equip:()=>{put(w.cls,id);msg=w.name+' EQUIPPED'}})),
-  ...Object.entries(ARMOR).map(([id,a])=>({id,cat:2,slot:a.slot,name:a.name,icon:id,own:()=>hasPiece(id),stats:()=>({def:pieceDef(id),atk:a.atk,spd:a.spd}),
+  ...Object.entries(ARMOR).map(([id,a])=>({id,cat:2,slot:a.slot,name:a.name,icon:id,own:()=>hasPiece(id),stats:()=>({def:pieceDef(id),atk:a.atk,spd:a.spd,hp:window.Vigor?.piece(a)}),
     from:a.from||(a.set===1?"BRAM CRAFTS IT FROM BOAR HIDE.":a.set>2?'ANY SMITH ABOVE FLOOR 1 FORGES IT.':'BRANNOC FORGES IT IN MOSSBELL.'),on:()=>wearing(a.slot)===id,
     equip:()=>{const off=wearing(a.slot)===id;wear(a.slot,off?null:id);msg=a.name+(off?' REMOVED':' EQUIPPED')}})),
   {id:'sigil',cat:3,name:'CINDER SIGIL',icon:'sigil',own:()=>!!inv.sigil,stats:{def:CFG.lord.def},from:'THE FLOOR 1 BOSS.',note:'TROPHY. ALWAYS ACTIVE.',on:()=>!!inv.sigil,passive:true},
   ...Object.entries(ACC).map(([id,a])=>({id,cat:3,name:a.name,icon:'a_'+id,own:a.own,stats:{atk:a.atk,def:a.def,hp:a.hp,spd:a.spd},from:a.from,note:a.note,f2:true,craft:a.craft,on:()=>accId()===id,
     equip:()=>{load_.accessory=accId()===id?null:id;msg=load_.accessory?a.name+' EQUIPPED':'ACCESSORY REMOVED'}}))];
 
-const ITEM_LIST=[['potion',4],['gpotion',4],['stew',4],['pie',4],['soup',4],['skewer',4],['hide',5],['meat',5],['tusk',5],['glowcap',5],['ironbark',5],['thornleaf',5],['moonbloom',5],['briarsteel',5],['elderbark',5],['hushsilver',5],['lampsilk',5],['mistpelt',5],['relic',5],['crown',5]];
+const ITEM_LIST=[['potion',4],['gpotion',4],['stew',4],['pie',4],['soup',4],['skewer',4],['roast',4],['hide',5],['meat',5],['tusk',5],['glowcap',5],['ironbark',5],['thornleaf',5],['moonbloom',5],['briarsteel',5],['elderbark',5],['hushsilver',5],['lampsilk',5],['mistpelt',5],['relic',5],['crown',5]];
 const TABS=['ALL','WEAPONS','ARMOR','ACCESS.','CONSUM.','MATERIALS'];
 function rows(){
   const items=ITEM_LIST.filter(([id])=>inv[id]>0&&id!=='crown').map(([id,cat])=>({id,cat,name:ITEMS[id].name,icon:id,count:inv[id],desc:ITEMS[id].desc,own:()=>true,item:true}));
@@ -186,7 +186,7 @@ const costOf=id=>Object.entries(ARMOR[id].cost).map(([k,n])=>(k==='hide'?'HIDE':
 function make(id){const a=ARMOR[id];if(hasPiece(id))return;
   if(coins<a.col||Object.entries(a.cost).some(([k,n])=>(inv[k]||0)<n)){note='NOT ENOUGH MATERIALS OR MARKS';beep(140,.1,'square',.04);return}
   coins-=a.col;for(const k in a.cost)inv[k]-=a.cost[k];inv[id]=1;got(id);window.floor2.refresh();note=a.name+' MADE AND EQUIPPED!';sfx.up();save()}
-const statText=r=>{const s=statsOf(r);return['DEF +'+s.def,s.atk?'ATK +'+Math.round(s.atk*100)+'%':'',s.spd?'SPEED +'+Math.round(s.spd*100)+'%':''].filter(Boolean).join('  ')};
+const statText=r=>{const s=statsOf(r);return['DEF +'+s.def,s.atk?'ATK +'+Math.round(s.atk*100)+'%':'',s.spd?'SPEED +'+Math.round(s.spd*100)+'%':'',s.hp?'HP +'+s.hp:''].filter(Boolean).join('  ')};
 function armory(){
   buttons=[];const two=onF2(),high=two&&!!window.Floor3?.known,set=!two?1:high?aset||3:2,list=GEAR.filter(r=>r.slot&&ARMOR[r.id].set===set),[x,y]=frameMenu(['','BOARHIDE ARMOR','THORNWEAVE ARMOR','HUSHSILVER ARMOR','TIDEWOVEN ARMOR','DUSKWARD ARMOR'][set],320,204);
   const sets=[[2,'THORNWEAVE'],[3,'HUSHSILVER'],...(late(5)?[]:[[4,'TIDEWOVEN']]),...(late(6)?[]:[[5,'DUSKWARD']])],wide=sets.length>3?62:83;if(high)sets.forEach(([n,s],i)=>button(x+312+(i-sets.length)*wide,y+176,wide-2,13,s,()=>{aset=n;note=''},set===n));
@@ -316,7 +316,7 @@ press=function(code){if(menu==='inventory'&&key(code))return;if((menu==='armory'
 openMenu=function(m){msg='';if(m==='weapons')wtab=Classes.id;P.buffer=0;base.openMenu(m)};       // no queued swing may fire when a menu closes
 drawMenu=function(){if(menu==='inventory')return draw();if(menu==='armory')return armory();if(menu==='weapons')return weapons();base.drawMenu()};
 
-return{WEAPONS,ACC,LINES,ITEM_LIST,icon:gearIcon,has,tier,give,heldBy,obtain,levelOf,atkOf,raise,raiseCost,second,hold,setStyle,trait,settle,gain:gain_,heal,healNow,setHeal,nextHeal,weaponId,weaponMul,bonus,armorDef:()=>wornSum('def')+meal('def'),wearing,got,wornAll:()=>Object.fromEntries(SLOTS.map(s=>[s,wearing(s)])),speedMul:()=>(1+bonus('spd')+wornSum('spd')+meal('spd')+(trait('light')?.06:0))*(window.Skills?Skills.speedMul():1)*(window.Floor4?Floor4.wade():1),on:k=>load_[k],
+return{WEAPONS,ACC,LINES,ITEM_LIST,icon:gearIcon,has,tier,give,heldBy,obtain,levelOf,atkOf,raise,raiseCost,second,hold,setStyle,trait,settle,gain:gain_,heal,healNow,setHeal,nextHeal,weaponId,weaponMul,bonus,armorDef:()=>wornSum('def')+meal('def'),armorHp:()=>SLOTS.reduce((n,s)=>{const id=wearing(s);return n+(id?window.Vigor?.piece(ARMOR[id])||0:0)},0),wearing,got,wornAll:()=>Object.fromEntries(SLOTS.map(s=>[s,wearing(s)])),speedMul:()=>(1+bonus('spd')+wornSum('spd')+meal('spd')+(trait('light')?.06:0))*(window.Skills?Skills.speedMul():1)*(window.Floor4?Floor4.wade():1),on:k=>load_[k],
   get loadout(){return load_},load(d){load_={...blank(),...d};load_.noHelm=load_.noHelm===true;const w=load_.wear;load_.wear={};for(const s of SLOTS)if(w&&(w[s]===null||ARMOR[w[s]]?.slot===s))load_.wear[s]=w[s];
     if(load_.levels){const l=load_.levels;load_.levels={};for(const id in WEAPONS)load_.levels[id]=clamp(l[id]|0,0,99)}
     if(load_.held){const h=load_.held;load_.held={};for(const c in LINES)if(WEAPONS[h[c]]?.cls===c)load_.held[c]=h[c]}},reset(){load_={...blank(),weapon:{id:'starter'},levels:{},held:{}};tab=0;pick='starter'},

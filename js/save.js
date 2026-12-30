@@ -62,7 +62,7 @@ function restore(){
   restoreInput(d.main);setProgress(d.main);f2.load(d.floor2);spawnWorld();snapCam();Classes.load(d.cls);Dual.load(d.dual);Styles.load(d.styles);Skills.load(d.skills);Guide.load(d.guide);Hints.load(d.hints);Side.load(d.side);Depths.load(d.depths);Wilds.load(d.wilds);Hearth.load(d.hearth);First.load(d.first);Watch.load(d.watch);Floor3.load(d.floor3);Labyrinth.load(d.floor3?.labyrinth);Floor4.load(d.floor4);Floor5.load(d.floor5);Errands.load(d.errands);Gorge.load(d.gorge);Dusk.load(d.dusk);Hollows.load(d.hollows);Returns.load(d.returns);Triumph.load(d.triumph);Home.load(d.home);Creator.load(d.appearance?.look,d.name);Chart.load(d.chart,d);
   const at=RELOAD_AT_SPAWN?spawn:null,loc=d.location;
   if(at)goSpawn(at);else if(!RELOAD_AT_SPAWN&&loc)goSpawn(loc);
-  if(d.player?.hp>0)P.hp=Math.min(d.player.hp,P.max);
+  Vigor.sync();if(d.player?.hp>0)P.hp=Math.min(d.player.hp,P.max);
   toastShow('SAVE LOADED');
 }
 
@@ -73,7 +73,7 @@ const isActive=l=>spawn&&spawn.floor===l.floor&&spawn.name===l.name;
 function setSpawn(l){spawn={floor:l.floor,x:l.x,y:l.y,name:l.name};sfx.up();persist();banner={s:'SPAWN SET: '+l.name,t:0,small:true,col:'#ffd45e'}}
 
 respawn=function(){
-  const at=wakeAt();busy=true;const go=()=>{base.respawn();if(at)goSpawn(at)};Together.on?Together.move(go):go();P.hp=P.max;busy=false;persist();
+  const at=wakeAt();busy=true;const go=()=>{base.respawn();if(at)goSpawn(at)};Together.on?Together.move(go):go();Vigor.sync();P.hp=P.max;busy=false;persist();
   if(at)banner={s:'WOKE AT '+at.name,t:0,small:true,col:'#a5e27a'};
 };
 wipe=function(){

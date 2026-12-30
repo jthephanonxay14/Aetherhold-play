@@ -14,7 +14,8 @@ const MEALS={
   stew:{name:"HUNTER'S STEW",cost:{meat:2,thornleaf:2},time:240,atk:.12,fx:'ATTACK +12%'},
   pie:{name:'MUSHROOM PIE',cost:{meat:1,glowcap:4},time:240,def:5,fx:'DEFENSE +5'},
   soup:{name:'MOONBLOOM SOUP',cost:{moonbloom:2,glowcap:2},time:240,regen:1.5,fx:'HEALS 1.5 HP A SECOND'},
-  skewer:{name:'TRAIL SKEWERS',cost:{meat:1,thornleaf:3},time:240,spd:.1,fx:'MOVE SPEED +10%'}};
+  skewer:{name:'TRAIL SKEWERS',cost:{meat:1,thornleaf:3},time:240,spd:.1,fx:'MOVE SPEED +10%'},
+  roast:{name:'HEARTY ROAST',cost:{meat:3,glowcap:1},time:240,hp:40,fx:'MAX HP +40'}};
 Object.assign(ITEMS,{meat:{name:'WILD MEAT',desc:'FROM BOARS AND THORN WOLVES. COOK IT AT AN INN OR A CAMP FIRE.'}});
 for(const[k,m]of Object.entries(MEALS))ITEMS[k]={name:m.name,desc:m.fx+' FOR '+m.time/60+' MINUTES. ONE MEAL AT A TIME.'};
 const isMeal=id=>Object.hasOwn(MEALS,id),bonus=k=>S.meal?MEALS[S.meal][k]||0:0;
@@ -23,16 +24,17 @@ function eat(id){if(!inv[id]||P.dead)return'';const old=S.meal;inv[id]--;S.meal=
 const has=id=>Object.entries(MEALS[id].cost).every(([k,n])=>(inv[k]||0)>=n);
 function cook(id){if(!has(id)){note='NOT ENOUGH INGREDIENTS';beep(140,.1,'square',.04);return}
   for(const[k,n]of Object.entries(MEALS[id].cost))inv[k]-=n;inv[id]=(inv[id]||0)+1;note=MEALS[id].name+' IS IN YOUR BAG';beep(660,.2,'triangle',.05,200);save()}
-function kitchen(){buttons=[];const[x,y]=frameMenu(window.Floor3?.inside()||window.Floor4?.inside()||window.Floor5?.inside()?'THE CAMP FIRE':'THE STOVE',300,174);
-  Object.entries(MEALS).forEach(([id,m],i)=>{const ry=y+28+i*31;R(g,'#e3c48a',x+10,ry,280,29);R(g,'#d9bd85',x+12,ry+2,25,25);icon(id,x+24,ry+15);text(m.name+(inv[id]?'  X'+inv[id]:''),x+43,ry+3,'#2f7f86',null);text(m.fx,x+43,ry+12,'#4f8038',null);
-    text(Object.entries(m.cost).map(([k,n])=>ITEMS[k].name+' '+(inv[k]||0)+'/'+n).join(', '),x+43,ry+21,'#5a3526',null);button(x+234,ry+7,50,14,'COOK',()=>cook(id),has(id))});
-  ctext(note||'MEALS LAST 4 MINUTES. EAT THEM FROM YOUR BAG',VW/2,y+159,'#b5503c',null)}
+function kitchen(){buttons=[];const[x,y]=frameMenu(window.Floor3?.inside()||window.Floor4?.inside()||window.Floor5?.inside()?'THE CAMP FIRE':'THE STOVE',300,184);
+  Object.entries(MEALS).forEach(([id,m],i)=>{const ry=y+27+i*28;R(g,'#e3c48a',x+10,ry,280,27);R(g,'#d9bd85',x+12,ry+1,25,25);icon(id,x+24,ry+14);text(m.name+(inv[id]?'  X'+inv[id]:''),x+43,ry+2,'#2f7f86',null);text(m.fx,x+43,ry+11,'#4f8038',null);
+    text(Object.entries(m.cost).map(([k,n])=>ITEMS[k].name+' '+(inv[k]||0)+'/'+n).join(', '),x+43,ry+20,'#5a3526',null);button(x+234,ry+7,50,14,'COOK',()=>cook(id),has(id))});
+  ctext(note||'MEALS LAST 4 MINUTES. EAT THEM FROM YOUR BAG',VW/2,y+171,'#b5503c',null)}
 const INN=f2.rooms.find(r=>r.id==='inn'),STOVE={x:INN.x0+123,y:54};
 const atStove=()=>f2.state.on&&Math.hypot(P.x-STOVE.x,P.y-STOVE.y)<20;
 function draw(r){if(r===INN&&!dialog&&atStove())prompt_('['+K('interact')+'] COOK',STOVE.x,STOVE.y-44)}
 function mealIcon(type,x,y){
   if(type==='meat'){disc(g,O,x-1,y,7,5);disc(g,'#b5503c',x-1,y,6,4);disc(g,'#e08a72',x-2,y-1,3,2);R(g,O,x+4,y+1,6,4);R(g,'#f6efe0',x+4,y+2,5,2);return true}
   if(type==='stew'||type==='soup'){disc(g,O,x,y+2,8,6);disc(g,'#a35a45',x,y+2,7,5);disc(g,O,x,y-1,8,3);disc(g,type==='stew'?'#c9703a':'#cfdcff',x,y-1,7,2);R(g,type==='stew'?'#8cc152':'#6fd6c8',x-3,y-2,2,2);R(g,type==='stew'?'#7c4f34':'#fff',x+2,y-1,2,1);return true}
+  if(type==='roast'){disc(g,O,x-2,y+1,8,6);disc(g,'#8c4a2c',x-2,y+1,7,5);disc(g,'#c9783f',x-3,y,5,3);R(g,'#f0b878',x-5,y-2,3,1);R(g,O,x+4,y-6,6,6);R(g,'#f6efe0',x+5,y-5,4,4);R(g,O,x+7,y-3,1,1);R(g,'#8cc152',x-6,y+5,3,1);R(g,'#8cc152',x+1,y+5,3,1);return true}
   if(type==='pie'){disc(g,O,x,y+1,8,6);disc(g,'#dca05a',x,y+1,7,5);disc(g,'#f0c98a',x,y,5,3);R(g,'#8c5a32',x-3,y,2,1);R(g,'#8c5a32',x+2,y,2,1);R(g,'#8c5a32',x,y-2,1,2);return true}
   if(type==='skewer'){for(let i=0;i<15;i++)R(g,'#c9a27a',x-7+i,y+7-i,1,1);for(const[a,b,c]of[[-4,3,'#b5503c'],[0,-1,'#8cc152'],[4,-5,'#b5503c']]){R(g,O,x+a-3,y+b-3,7,7);R(g,c,x+a-2,y+b-2,5,5);R(g,'#ffd0b0',x+a-2,y+b-2,2,1)}return true}
   return false}

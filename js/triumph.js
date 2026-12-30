@@ -27,11 +27,11 @@ const clock_=s=>(s/60|0)+':'+String(s%60|0).padStart(2,'0');
 
 /* ---------- what was gained: the difference between just before the last blow and just after ---------- */
 const xpAll=()=>{let n=P.xp;for(let l=1;l<P.lv;l++)n+=xpNeed(l);return n};
-const snap=()=>({coins,lv:P.lv,xp:xpAll(),inv:{...inv},acc:Object.entries(Equip.ACC).filter(([,a])=>a.own()).map(([id])=>id),points:f2.save().points});
+const snap=()=>({coins,lv:P.lv,xp:xpAll(),inv:{...inv},acc:Object.entries(Equip.ACC).filter(([,a])=>a.own()).map(([id])=>id),points:f2.save().points,hearts:window.Vigor?.bosses()||0});
 function gained(a){const out=[],b=snap();
   for(const id of b.acc)if(!a.acc.includes(id))out.push(['a_'+id,Equip.ACC[id].name,'ACCESSORY']);
   for(const k in b.inv){const n=(b.inv[k]||0)-(a.inv[k]||0);if(n>0&&!Equip.ACC[k])out.push([k,Equip.WEAPONS[k]?.name||ITEMS[k]?.name||k.toUpperCase(),Equip.WEAPONS[k]?'WEAPON':'X'+n])}
-  return{marks:b.coins-a.coins,xp:b.xp-a.xp,lv:b.lv>a.lv?b.lv:0,points:b.points-a.points,items:out}}
+  return{marks:b.coins-a.coins,xp:b.xp-a.xp,lv:b.lv>a.lv?b.lv:0,points:b.points-a.points,hearts:b.hearts-a.hearts,items:out}}
 
 /* ---------- the fight ---------- */
 function meet(b,id){
@@ -65,7 +65,7 @@ function drawWin(){
   panel(x,y,W_,H);ctext('VICTORY',VW/2,y+8,'#c98a2a','#e3c48a',3);ctext(W.name,VW/2,y+33,'#b5503c',null);
   const best=!w.old||w.time<w.old;ctext('TIME '+clock_(w.time)+(best?w.old?'   NEW BEST!':'':'   BEST '+clock_(w.old)),VW/2,y+44,best&&w.old?'#4f8038':'#8a7661',null);
   R(g,'#d9bd85',x+14,y+54,W_-28,1);
-  const p=[w.got.marks>0&&['+'+w.got.marks+' MARKS','#8a5a10'],w.got.xp>0&&['+'+w.got.xp+' XP','#2f7f86'],w.got.points>0&&['+'+w.got.points+' TRAINING POINT','#4f8038'],w.got.lv&&['LEVEL '+w.got.lv+'!','#b5503c']].filter(Boolean),sum=p.reduce((n,q)=>n+tw(q[0])+16,-16);let px=Math.round(VW/2-sum/2);
+  const p=[w.got.marks>0&&['+'+w.got.marks+' MARKS','#8a5a10'],w.got.xp>0&&['+'+w.got.xp+' XP','#2f7f86'],w.got.points>0&&['+'+w.got.points+' TRAINING POINT','#4f8038'],w.got.hearts>0&&['+'+w.got.hearts+' MAX HP','#4f8038'],w.got.lv&&['LEVEL '+w.got.lv+'!','#b5503c']].filter(Boolean),sum=p.reduce((n,q)=>n+tw(q[0])+16,-16);let px=Math.round(VW/2-sum/2);
   for(const[s,c]of p){text(s,px,y+60,c,null);px+=tw(s)+16}
   items.forEach(([k,name,n],i)=>{if(t<.35+i*.16)return;if(i>=w.n){w.n=i+1;beep(660+i*70,.07,'triangle',.04)}
     const cw=(W_-24)/cols,cx=x+12+(i%cols)*cw,cy=y+72+(i/cols|0)*18;R(g,'#e3c48a',cx,cy,cw-4,16);(k.startsWith('a_')?Equip.icon:Equip.WEAPONS[k]?Classes.weaponIcon:icon)(k,cx+10,cy+8);

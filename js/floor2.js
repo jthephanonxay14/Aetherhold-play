@@ -937,7 +937,7 @@ window.floor2={guard:()=>F.on?armorBonus():0,gather,nodeArt,door2:DOOR2,bossAt:B
   clearing(x,y,r){const gone=(m,far)=>{for(let i=Math.floor((x-r)/CELL)-1;i<=Math.floor((x+r)/CELL)+1;i++)for(let j=Math.floor((y-r)/CELL)-1;j<=Math.floor((y+r)/CELL)+1;j++){const l=m.get(ck(i,j));if(l)m.set(ck(i,j),l.filter(far))}};
     gone(GP,p=>!(p.tree||p.img===RUIN||p.img===ROCK)||Math.hypot(p.x-x,p.y-y)>=r);gone(GS,s=>!['12,9','30,11','22,11'].includes(s.w+','+s.h)||Math.hypot(s.x+s.w/2-x,s.y+s.h-y)>=r)},
   addSafe(x,y,w,h,name){SAFE.push({x,y,w,h,name})},solid,
-  refresh(){if(F.on)setVit(maxBonus(),true)},rooms:ROOMS,walkers:WALKERS,town:TOWN,useDoor,leave,
+  refresh(){if(F.on)setVit(maxBonus(),true);window.Vigor?.sync()},rooms:ROOMS,walkers:WALKERS,town:TOWN,useDoor,leave,
   load(d){S={...blank(),...d};if(!Array.isArray(S.stones))S.stones=[];save2()},
   goto(x,y){if(!F.on)enter();if(x<-4500&&x>-8000&&!(x<=-6200&&window.Depths?.safe(x,y)))[x,y]=[GATE.x,GATE.y-20];place(x,y,'down');F.area=areaName()},
   canDoor:()=>F.on&&!!(exitNear()||(!roomAt(P.x)&&doorNear())),
