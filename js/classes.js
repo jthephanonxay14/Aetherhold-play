@@ -15,14 +15,15 @@ const LIST={
   mage:{name:'MAGE',weapon:'STAFF',hurt:1.15,lines:['HOLD ATTACK TO THROW ORBS THAT','BURST. SPELLS HIT WHOLE GROUPS.'],note:'TAKES 15% MORE DAMAGE'},
   healer:{name:'HEALER',weapon:'MACE',hurt:1,lines:['UP CLOSE. EVERY SWING THAT HITS','HEALS YOU. SHIELDS AND CIRCLES.'],note:'SWINGS HIT 20% LIGHTER'}};
 /* weapon colours: handle, its bands, and the glowing part */
-const LOOK={starterbow:['#a8713f','#d9b27c'],reedbow:['#5d8f3e','#c8f0a0'],tuskbow:['#7a3f2c','#fff3d6'],thornbow:['#5a3468','#ff8ab0'],mistbow:['#7f98ab','#7fe8dc'],heronbow:['#5f7f9c','#ffffff'],duskbow:['#4a4478','#ffd45e'],
-  starterstaff:['#a8713f','#d9b27c','#6fb8e8'],mossstaff:['#6b5a34','#a8ec8c','#8fe06a'],tuskstaff:['#7a3f2c','#fff3d6','#ff8a4a'],thornstaff:['#4a3468','#ff8ab0','#ff9ad0'],lampstaff:['#6f889b','#dff2fa','#ffc25a'],glassstaff:['#2f6f80','#a9e8e4','#6fd0f0'],duskstaff:['#3f3a62','#ffd45e','#ffb04a'],
-  startermace:['#a8713f','#d9b27c','#6fb8e8'],bellmace:['#8a5230','#ffe9a0','#ffd45e'],tuskmace:['#5a4038','#fff3d6','#ff8a4a'],thornmace:['#4f6b3a','#a8ec8c','#ff7ab8'],watchmace:['#6f889b','#dff2fa','#7fe8dc'],lilymace:['#3f7a52','#c8f0a0','#ffd45e'],duskmace:['#4a4478','#ffd45e','#ffd45e']};
+const LOOK={starterbow:['#a8713f','#d9b27c'],reedbow:['#5d8f3e','#c8f0a0'],tuskbow:['#7a3f2c','#fff3d6'],thornbow:['#5a3468','#ff8ab0'],mistbow:['#7f98ab','#7fe8dc'],heronbow:['#5f7f9c','#ffffff'],duskbow:['#4a4478','#ffd45e'],spokebow:['#5a6f94','#e8785a'],
+  starterstaff:['#a8713f','#d9b27c','#6fb8e8'],mossstaff:['#6b5a34','#a8ec8c','#8fe06a'],tuskstaff:['#7a3f2c','#fff3d6','#ff8a4a'],thornstaff:['#4a3468','#ff8ab0','#ff9ad0'],lampstaff:['#6f889b','#dff2fa','#ffc25a'],glassstaff:['#2f6f80','#a9e8e4','#6fd0f0'],duskstaff:['#3f3a62','#ffd45e','#ffb04a'],spokestaff:['#6b4a35','#d9b46a','#fff0b0'],
+  startermace:['#a8713f','#d9b27c','#6fb8e8'],bellmace:['#8a5230','#ffe9a0','#ffd45e'],tuskmace:['#5a4038','#fff3d6','#ff8a4a'],thornmace:['#4f6b3a','#a8ec8c','#ff7ab8'],watchmace:['#6f889b','#dff2fa','#7fe8dc'],lilymace:['#3f7a52','#c8f0a0','#ffd45e'],duskmace:['#4a4478','#ffd45e','#ffd45e'],spokemace:['#6b4a35','#e8dcc0','#e8785a']};
 const inHand=()=>Equip.weaponId(),T=t=>!!window.Equip?.trait(t);
 /* small pieces on a bow: [place along the limb, how far out, colour] */
-const DECO={reedbow:[-6,-3,3,6].map(u=>[u,2,'#a8ec8c']),tuskbow:[-9,-8,-7,7,8,9].map(u=>[u,1,'#fff3d6']),thornbow:[-7,-5,-2,2,5,7].map(u=>[u,2,'#ff8ab0']),mistbow:[-8,-4,0,4,8].map(u=>[u,u?1:2,'#e8fbff']),heronbow:[[-9,3,'#fff'],[-8,4,'#dfe8f4'],[-6,3,'#fff'],[-5,2,'#8fa8c4'],[5,2,'#8fa8c4'],[6,3,'#fff'],[8,4,'#dfe8f4'],[9,3,'#fff']],duskbow:[[-9,2,'#ffd45e'],[-4,2,'#8f86c8'],[-3,3,'#ffe9a0'],[3,3,'#ffe9a0'],[4,2,'#8f86c8'],[9,2,'#ffd45e']]};
+const DECO={reedbow:[-6,-3,3,6].map(u=>[u,2,'#a8ec8c']),tuskbow:[-9,-8,-7,7,8,9].map(u=>[u,1,'#fff3d6']),thornbow:[-7,-5,-2,2,5,7].map(u=>[u,2,'#ff8ab0']),mistbow:[-8,-4,0,4,8].map(u=>[u,u?1:2,'#e8fbff']),heronbow:[[-9,3,'#fff'],[-8,4,'#dfe8f4'],[-6,3,'#fff'],[-5,2,'#8fa8c4'],[5,2,'#8fa8c4'],[6,3,'#fff'],[8,4,'#dfe8f4'],[9,3,'#fff']],duskbow:[[-9,2,'#ffd45e'],[-4,2,'#8f86c8'],[-3,3,'#ffe9a0'],[3,3,'#ffe9a0'],[4,2,'#8f86c8'],[9,2,'#ffd45e']],spokebow:[[-9,3,'#74ab58'],[-6,2,'#7fd8c0'],[-3,3,'#e8dcc0'],[3,3,'#e8dcc0'],[6,2,'#e8785a'],[9,3,'#ffd45e']]};
 const blank=()=>({id:'swordsman',picked:false,locked:false});
 let echoes=[],waved=null,spent=[],embers=[],ready=false,struck=-9,answered=null,shotN=0;      // second bursts of the Riverglass Staff; the swing that last sent a wave
+let cast5=0,extra=[null,0];      // the Hublight Staff counts orbs, the Millstone Mace the foes in a swing
 let S=blank(),arrows=[],rains=[],bolts=[],circles=[],shield=null,drewFull=false,chimed=false,lastSwing=null,fulls=0;
 const quiet=()=>{arrows=[];rains=[];bolts=[];circles=[];shield=null;echoes=[];spent=[];embers=[];ready=false;struck=-9};
 const is=id=>S.id===id,bow=()=>is('archer'),own=()=>!is('swordsman'),ranged=()=>bow()||is('mage'),onF2=()=>f2.state.on;
@@ -48,6 +49,9 @@ const HEAD={
   /* a street lamp's hood with the flame still in it, and a small bell upside down on its handle */
   duskstaff(g,x,y,a,G,r){for(let i=0;i<=r;i++){R(g,O,x-i-2,y-r-2+i,i*2+5,2)}for(let i=0;i<=r;i++)R(g,i>r-2?'#ffd45e':'#5d5290',x-i-1,y-r-1+i,i*2+3,1);disc(g,O,x,y+2,Math.max(2,r-1));disc(g,G,x,y+2,Math.max(1,r-2));R(g,'#fff2c4',x-1,y+1,2,3)},
   duskmace(g,x,y,a,G,r){const c=Math.cos(a),s=Math.sin(a);for(const[k,b]of[[O,1],['#c98a2a',0]])for(let i=-2;i<=r+3;i++){const w=i<1?r-1:i>r+1?r+2:r;for(let u=-w;u<=w;u++)R(g,!b&&u<-w/3?G:!b&&i>r+1?'#7a4f2a':k,Math.round(x+c*i-s*u)-b,Math.round(y+s*i+c*u)-b,1+b*2+(b?0:1),1+b*2+(b?0:1))}R(g,'#fff6d8',Math.round(x-s*-(r-1)),Math.round(y+c*-(r-1)),1,2)},
+  /* a small wheel with a lamp for a hub, and a millstone with a hole in it */
+  spokestaff(g,x,y,a,G,r){r+=1;disc(g,O,x,y,r+1);disc(g,'#d9b46a',x,y,r);disc(g,O,x,y,r-1);const c=['#74ab58','#7fd8c0','#e8785a','#c8d4e8','#ffd45e'];for(let i=0;i<5;i++){const d=i*TAU/5-TAU/4;for(let k=1;k<r;k++)R(g,c[i],Math.round(x+Math.cos(d)*k),Math.round(y+Math.sin(d)*k),1,1);R(g,c[i],Math.round(x+Math.cos(d)*r)-1,Math.round(y+Math.sin(d)*r)-1,2,2)}disc(g,G,x,y,1);R(g,'#fff',x,y,1,1)},
+  spokemace(g,x,y,a,G,r){disc(g,O,x,y,r+3);disc(g,'#8c8a94',x,y,r+2);disc(g,'#c9c3b4',x-1,y-1,r+1);for(let i=0;i<5;i++){const d=a+i*TAU/5;for(let k=2;k<r+2;k++)R(g,'#7c7886',Math.round(x+Math.cos(d)*k),Math.round(y+Math.sin(d)*k),1,1)}disc(g,O,x,y,2);disc(g,G,x,y,1)},
   watchmace(g,x,y,a,G,r){for(const[c,b]of[[O,1],['#c3d8e4',0]])for(let i=0;i<4;i++){const d=a+i*TAU/4+TAU/8;for(let k=r;k<r+3;k++)R(g,c,Math.round(x+Math.cos(d)*k)-1-b,Math.round(y+Math.sin(d)*k)-1-b,3+b*2,3+b*2)}disc(g,O,x,y,r+1);disc(g,'#7f98ab',x,y,r);disc(g,G,x,y,Math.max(1,r-1));R(g,'#fff',x-1,y-1,1,1)},
   bellmace(g,x,y,a,G,r){disc(g,O,x,y,r+3);disc(g,G,x,y,r+2);disc(g,'#c98a2a',x,y,r);disc(g,'#fff6c2',x,y,Math.max(1,r-2));R(g,'#fff',x-r,y-r,2,2)},
   tuskmace(g,x,y,a,G,r){for(const d of[-1.2,0,1.2])for(const[c,b]of[[O,1],['#fff3d6',0]])for(let i=r;i<r+4;i++)R(g,c,x+Math.cos(a+d)*i-1-b,y+Math.sin(a+d)*i-1-b,2+b*2,2+b*2);disc(g,O,x,y,r+1);disc(g,'#6a5048',x,y,r);R(g,G,x-1,y-1,2,2)},
@@ -143,7 +147,8 @@ function loose(){const k=power(),full=k>=1,mix=(a,b)=>a+(b-a)*k;P.aim=aimMouse()
   P.state='loose';P.t=0;P.buffer=0;beep(full?620:480,.09,'triangle',.06,-300)}
 /* ---------- the staff: hold to keep casting ---------- */
 function conjure(){P.state='cast';P.t=0;P.buffer=0;P.aim=aimMouse();P.dir=face(P.aim);beep(420,.16,'sine',.03,300)}
-function orb(){P.aim=aimMouse();P.dir=face(P.aim);shoot({a:P.aim,dmg:STAFF.dmg,v:STAFF.speed,range:STAFF.range,kb:STAFF.kb,r:STAFF.r*(T('wide')?1.25:1),orb:3,col:T('well')?'#ffc25a':'#a58bff',well:T('well'),ripple:T('ripple')?2.5:0,linger:T('linger')});P.state='loose';P.t=0;beep(760,.1,'triangle',.045,-300)}
+const fifth=()=>T('fifth')&&++cast5%5===0;
+function orb(){P.aim=aimMouse();P.dir=face(P.aim);const big=fifth();shoot({a:P.aim,dmg:STAFF.dmg*(big?1.35:1),v:STAFF.speed,range:STAFF.range,kb:STAFF.kb,r:STAFF.r*(big?1.9:T('wide')?1.25:1),orb:big?5:3,col:big?'#fff0b0':T('well')?'#ffc25a':'#a58bff',well:T('well'),ripple:T('ripple')?2.5:0,linger:T('linger')});P.state='loose';P.t=0;beep(760,.1,'triangle',.045,-300)}
 const base={attack,updatePlayer,hurtPlayer,hurtBoar,interact,useVault,press,drawMenu,wipe,respawn,update};
 attack=function(){if(!ranged())return base.attack();
   if(P.dead||dialog)return;if(P.state==='idle'||P.state==='walk')(bow()?nock:conjure)();else if(P.state==='loose')P.buffer=.3};
@@ -151,7 +156,9 @@ updatePlayer=function(dt){
   base.updatePlayer(dt);if(P.state==='dodge')P.rolled=time;if(P.dead||dialog)return;
   if(P.state==='attack'&&P.step===2&&P.t>=CFG.combo[2].w+CFG.combo[2].a&&waved!==P.hitSet&&T('wave')){waved=P.hitSet;shoot({a:P.aim,dmg:13,v:250,range:95,kb:60,pierce:99,wave:1,col:'#8fd8f0'});arrows[arrows.length-1].hit=P.hitSet;      // it only strikes those the blade did not reach
     beep(560,.18,'sine',.05,-260)}
-  if(P.state==='draw'){const[ix,iy]=moveInput();
+  if(P.state==='attack'&&P.step===2&&P.t>=CFG.combo[2].w+CFG.combo[2].a&&waved!==P.hitSet&&T('turning')){waved=P.hitSet;let n=0;for(const e of[...boars]){const x=e.x-P.x,y=e.y-P.y;if(e.dead||P.hitSet?.has?.(e)||Math.hypot(x,y)>44+(e.r||0)||Math.cos(Math.atan2(y,x)-P.aim)>.35||zoneOf(e.x,e.y)!==zoneOf(P.x,P.y))continue;zap(e,20,90,Math.atan2(y,x));n++}
+    Skills.ring(40,'#ffb48a',.22);if(n)beep(330,.12,'triangle',.05,120)}
+  if(P.state==='draw'){const[ix,iy]=moveInput();if(T('steady')&&P.t<BOW.full)P.t+=dt*(ix||iy?-.1:.17);      // the Ridgewind Bow likes a calm stand
     P.aim=aimMouse();P.dir=face(P.aim);
     if(ix||iy){const sp=CFG.player.speed*BOW.walk*(window.Equip?Equip.speedMul():1);move(P,ix*sp*dt,iy*sp*dt);P.anim+=dt*5}else P.anim=0;
     if(power()>=1&&!chimed){chimed=true;beep(1250,.07,'sine',.04,150)}
@@ -170,7 +177,7 @@ function answer(){if(!T('answer')||time-struck>5)return false;struck=-9;beep(262
 /* the mace hits lighter than the sword, and each swing that lands mends you once */
 hurtBoar=function(b,dmg,kb,...r){
   if(BOLD[S.id]&&P.state==='attack'&&dmg>1&&kb>0&&(b.boss||b.lord||b.boss2||b.elite)&&!window.Dual?.on())dmg*=BOLD[S.id];
-  if(is('healer')&&P.state==='attack'&&dmg>1&&kb>0&&!b.prop){dmg*=MACE.dmg;if(answered!==P.hitSet&&answer())answered=P.hitSet;if(answered===P.hitSet)dmg*=2;if(lastSwing!==P.hitSet){lastSwing=P.hitSet;heal(P.step===2?MACE.last:MACE.heal,true)}}
+  if(is('healer')&&P.state==='attack'&&dmg>1&&kb>0&&!b.prop){dmg*=MACE.dmg;if(answered!==P.hitSet&&answer())answered=P.hitSet;if(answered===P.hitSet)dmg*=2;if(lastSwing!==P.hitSet){lastSwing=P.hitSet;extra=[b,0];heal(P.step===2?MACE.last:MACE.heal,true)}else if(b!==extra[0]&&extra[1]<2&&T('crowd')){extra=[b,extra[1]+1];heal((P.step===2?MACE.last:MACE.heal)*.35,true)}}
   const toll=is('healer')&&P.state==='attack'&&P.step===2&&dmg>1&&!b.prop&&T('toll'),out=base.hurtBoar(b,dmg,kb,...r);if(toll&&!b.dead)Skills.apply(b,'slow',1.5);return out};
 
 /* ---------- hooks ---------- */
@@ -237,7 +244,7 @@ function bowIcon(id,x,y){const[w,hi]=LOOK[id];
   R(g,O,x-8,y-1,16,3);R(g,'#c98f56',x-7,y,13,1);R(g,'#e8edf4',x+5,y-1,3,3);R(g,'#fff',x-8,y-1,2,3)}
 function weaponIcon(id,x,y){const who=Equip.WEAPONS[id].cls;
   if(who==='archer')return bowIcon(id,x,y);
-  if(who==='swordsman'){const c={starter:'#d8dde6',ironleaf:'#8cd46a',fang:'#ff8a6a',edge:'#ff8ab0',mistsaber:'#7fe8dc',streamsword:'#6fb8f0',dusksword:'#b9a8ff'}[id];for(let i=0;i<13;i++)R(g,O,x-8+i,y+4-i,5,4);for(let i=0;i<13;i++)R(g,i>10?'#fff':c,x-7+i,y+5-i,3,2);R(g,'#c9a24a',x-8,y+2,3,2);R(g,'#c9a24a',x-5,y+5,4,2);R(g,'#8a4a38',x-9,y+7,3,3);return}
+  if(who==='swordsman'){const c={starter:'#d8dde6',ironleaf:'#8cd46a',fang:'#ff8a6a',edge:'#ff8ab0',mistsaber:'#7fe8dc',streamsword:'#6fb8f0',dusksword:'#b9a8ff',spokesword:'#ffb48a'}[id];for(let i=0;i<13;i++)R(g,O,x-8+i,y+4-i,5,4);for(let i=0;i<13;i++)R(g,i>10?'#fff':c,x-7+i,y+5-i,3,2);R(g,'#c9a24a',x-8,y+2,3,2);R(g,'#c9a24a',x-5,y+5,4,2);R(g,'#8a4a38',x-9,y+7,3,3);return}
   const[w,hi]=LOOK[id];for(let i=0;i<12;i++)R(g,O,x-9+i,y+5-i,4,4);for(let i=0;i<12;i++)R(g,i<2?hi:w,x-8+i,y+6-i,2,2);
   if(who==='mage'){R(g,O,x-1,y-3,5,5);R(g,'#f0b541',x,y-2,3,3);head(id,x+5,y-5,0,HEAD[id]?4:5)}else head(id,x+3,y-4,-Math.PI/4,3)}
 /* world layer, called by Skills.draw */
@@ -269,7 +276,7 @@ function load(d){S=blank();quiet();drewFull=false;if(d&&LIST[d.id]){S.id=d.id;S.
 /* what Maribel tells a new climber */
 const tip=()=>{const A=K('attack'),B=K('skill'),D=K('dodge');return{swordsman:`${A} to swing, three in a row. ${B} for Comet Lunge. ${D} to roll.`,archer:`Hold ${A} to draw, let go to shoot. ${B} for Longshot. ${D} to roll.`,
   mage:`Hold ${A} to throw orbs. ${B} for Ember Burst. ${D} to roll.`,healer:`${A} to swing. Every hit mends you. ${B} for Dawn Smite. ${D} to roll.`}[S.id]};
-return{get softly(){return easy>0},answer,get spent(){return spent},get embers(){return embers},LIST,BOW,STAFF,MACE,RACK,zap,spot,zoneOf,bow,own,ranged,is,pick,shoot,rain,star,chain,mark,blink,guard,sanctum,heal,tip,draw,rest,weaponIcon,fx,load,reset:()=>load(null),save:()=>({...S}),
+return{get softly(){return easy>0},answer,fifth,get spent(){return spent},get embers(){return embers},LIST,BOW,STAFF,MACE,RACK,zap,spot,zoneOf,bow,own,ranged,is,pick,shoot,rain,star,chain,mark,blink,guard,sanctum,heal,tip,draw,rest,weaponIcon,fx,load,reset:()=>load(null),save:()=>({...S}),
   get shield(){return shield&&shield.n},near:(o,r)=>arrows.some(a=>Math.hypot(a.x-o.x,a.y+6-o.y)<r),
   /* every way up from Floor 1 goes through here, so the class always locks */
   goUp(fn){if(S.locked)return fn();climb=fn;menu=null;openMenu('classlock')},

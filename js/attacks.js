@@ -3,7 +3,7 @@
    A "zone" warns for `tell` seconds, then lands. Shapes: circle, ring, cone, lane. */
 window.Attacks=(function(){
 let zones=[],flash=0,clock=0;
-const COL={spikes:['#ff5747','#8cc152'],rock:['#ff8a3a','#c9a27a'],poison:['#b04ad8','#8fdc5a'],blast:['#ff4f7a','#ffd45e'],beam:['#ffd45e','#fff6c2'],ghost:['#5ad8e8','#d8fff6'],grave:['#9a7aff','#c3beba'],fire:['#ff7a3a','#ffd45e'],lamp:['#5ad0ff','#eaffff'],tide:['#ff4a3a','#fff0c8'],moon:['#ff5436','#fff2cc']};
+const COL={spikes:['#ff5747','#8cc152'],rock:['#ff8a3a','#c9a27a'],poison:['#b04ad8','#8fdc5a'],blast:['#ff4f7a','#ffd45e'],beam:['#ffd45e','#fff6c2'],ghost:['#5ad8e8','#d8fff6'],grave:['#9a7aff','#c3beba'],fire:['#ff7a3a','#ffd45e'],lamp:['#5ad0ff','#eaffff'],tide:['#ff4a3a','#fff0c8'],moon:['#ff5436','#fff2cc'],marsh:['#ff2f4f','#fff3d8']};
 const hash=(i,s)=>{const v=Math.sin(i*127.1+s*311.7)*43758.5453;return v-Math.floor(v)};
 
 /* ---------- zones ---------- */
@@ -59,6 +59,7 @@ function draw(cx,cy){
     const reach=(z.kind==='lane'?z.len:z.r)+40;if(z.x+reach<cx||z.x-reach>cx+VW||z.y+reach<cy||z.y-reach>cy+VH)continue;
     if(z.landed){aftermath(z);continue}
     const k=clamp(z.t/z.tell,0,1),[c1,c2]=COL[z.style],hot=k>.75&&(clock*16|0)%2;
+    if(z.style==='marsh'){path(z,1);g.globalAlpha=.7;g.strokeStyle='#2b1016';g.lineWidth=5;g.stroke();g.globalAlpha=.95;g.strokeStyle=c2;g.lineWidth=2.5;g.stroke();g.lineWidth=1;g.globalAlpha=.24;g.fillStyle=c1;g.fill('evenodd')}      // green ground needs a stronger edge
     if(z.safe){g.globalAlpha=.3+.12*Math.sin(clock*8);disc(g,'#ffd45e',z.x,z.y,z.r0-3,z.r0-3);g.globalAlpha=.35;disc(g,'#fff3c4',z.x,z.y,z.r0*.55|0,z.r0*.55|0)}      // the one place to stand
     g.globalAlpha=.16;g.fillStyle=c1;path(z,1);g.fill('evenodd');
     g.globalAlpha=.22+.25*k;g.fillStyle=hot?'#fff':c1;path(z,k);g.fill('evenodd');

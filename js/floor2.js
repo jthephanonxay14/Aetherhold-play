@@ -33,7 +33,7 @@ function save2(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const F={vit:0,ambushLive:'',on:false,enemies:[],shots:[],hazards:[],drops:[],fade:null,f1:null,area:'',drawnTiles:0};
 const inArena=()=>P.x<-4500&&P.x>-6200;
 const inDeep=()=>P.x<=-6200&&P.x>-8000;            // the dungeon in front of the arena, see depths.js
-const inHigh=()=>P.x<-12000,high_=()=>window.Hollows?.at(P.x)?Hollows:P.x<-100000?window.Floor6:P.x<-70000?window.Floor5:P.x<-50000?window.Floor4:P.x<-30000?window.Labyrinth:window.Floor3;                       // Floor 3 runs on this engine too, see floor3.js
+const inHigh=()=>P.x<-12000,high_=()=>window.Hollows?.at(P.x)?Hollows:P.x<-115000?window.Heart:P.x<-100000?window.Floor6:P.x<-70000?window.Floor5:P.x<-50000?window.Floor4:P.x<-30000?window.Labyrinth:window.Floor3;                       // Floor 3 runs on this engine too, see floor3.js
 /* building interiors: one 224x160 room each. bx/by = doorstep of the exterior, in map tiles */
 const ROOMS=[['inn','AMBER HEARTH INN',55,88,112,['#8a4a38','#a86048','#63342a']],['smithy',"BRANNOC'S SMITHY",75,88,92,['#4a4a58','#62627a','#343440']],
   ['apoth',"NIM'S APOTHECARY",75,106,88,['#5a4a7a','#74629a','#403458']],['elder',"ELDER ROWAN'S HOUSE",54,108,96,['#4f7a42','#679a52','#3a5c30']],
@@ -52,7 +52,7 @@ const ROADS=[...PATHS2,...OL.PATHS];                 // every path; PATHS2 is on
 const lineTo=l=>(x,y)=>{let m=1e9;for(const p of l)for(let i=1;i<p.length;i++)m=Math.min(m,segDist(x,y,p[i-1],p[i]));return m};
 const tdist=lineTo(PATHS2),newDist=lineTo(OL.PATHS);
 const SAFE=[{x:36,y:96,w:24,h:15,name:'SOUTH CAMP'},{x:unX(45.5),y:unY(79.5),w:40/GROW,h:39/GROW,name:'MOSSBELL VILLAGE'},{x:18,y:71,w:7,h:6,name:'HERMIT\'S CAMP'},{x:64,y:72,w:7,h:6,name:'SCHOLAR\'S TENT'}];
-const safeAt=(x,y)=>{const room=roomAt(x);if(room)return room;if(window.Hollows?.at(x))return Hollows.safe(x,y);if(x<-100000)return window.Floor6?.safe(x,y);if(x<-70000)return window.Floor5?.safe(x,y);if(x<-50000)return window.Floor4?.safe(x,y);if(x<-30000)return window.Labyrinth?.safe(x,y);if(x<-12000)return window.Floor3?.safe(x,y);if(x<=-6200)return window.Depths?.safe(x,y);const tx=unX((x-X0)/T),ty=unY(y/T);return SAFE.find(s=>tx>=s.x&&tx<s.x+s.w&&ty>=s.y&&ty<s.y+s.h)};
+const safeAt=(x,y)=>{const room=roomAt(x);if(room)return room;if(window.Hollows?.at(x))return Hollows.safe(x,y);if(x<-115000)return window.Heart?.safe(x,y);if(x<-100000)return window.Floor6?.safe(x,y);if(x<-70000)return window.Floor5?.safe(x,y);if(x<-50000)return window.Floor4?.safe(x,y);if(x<-30000)return window.Labyrinth?.safe(x,y);if(x<-12000)return window.Floor3?.safe(x,y);if(x<=-6200)return window.Depths?.safe(x,y);const tx=unX((x-X0)/T),ty=unY(y/T);return SAFE.find(s=>tx>=s.x&&tx<s.x+s.w&&ty>=s.y&&ty<s.y+s.h)};
 /* Gravehorn's ground and the seal door, in design tiles. Neither is on the way north any more, and nothing in the game may name the place (user's rule): the thorn runners below are the only sign */
 const LAIR2=[-5,34],GATE2=[-33,110],BOSS_AT={x:wx(LAIR2[0]),y:wy(LAIR2[1])},DOOR2={x:wx(GATE2[0]),y:wy(GATE2[1])+8},GATE={x:wx(48),y:wy(108)+8},BOARD2={x:wx(52),y:wy(66)};
 const LANES=[[55,88,55,95],[75,88,75,95],[54,108,54,110],[52,110,65,110],[75,106,75,108],[65,108,75,108],[71,115,71,116],[52,115,52,116],[59,115,59,116],[52,116,71,116]];
@@ -588,7 +588,7 @@ const fade=fn=>{if(F.fade)return;F.fade={t:0,fn,done:false};P.state='idle';P.buf
 const born={'boss:field':{at:'f2',make:()=>Object.assign(newBoss2('field',BOSS_AT.x,BOSS_AT.y),{pack:'field'}),had:()=>S.fieldBoss},'boss:queen':{at:'throne',make:()=>newBoss2('queen',(AR.x0+AR.x1)/2,110),had:()=>S.floor2BossDefeated}};
 for(const id in ELITES)born[id]={at:'f2',make:()=>foe(id,ELITES[id]),had:()=>S.elites.includes(id)};
 for(const id in QUEST_FOES)born[id]={at:'f2',make:()=>foe(id,QUEST_FOES[id]),had:()=>id==='captain'?!atStep('ambush','captain'):id==='mother'?!atStep('alpha','mother'):!atStep('alpha','alpha')||!!S.story.alpha?.got?.includes(id)};
-function place(x,y,dir){const was=F.enemies;Attacks.clear();P.x=x;P.y=y;P.dir=dir;P.inv=Math.max(P.inv,1);F.shots=[];F.hazards=[];ghosts=[];parts=[];nums=[];dialog=null;banner=null;window.Depths?.arrive();window.Floor3?.arrive();window.Labyrinth?.arrive();window.Floor4?.arrive();window.Floor5?.arrive();window.Floor6?.arrive();window.Hollows?.arrive();
+function place(x,y,dir){const was=F.enemies;Attacks.clear();P.x=x;P.y=y;P.dir=dir;P.inv=Math.max(P.inv,1);F.shots=[];F.hazards=[];ghosts=[];parts=[];nums=[];dialog=null;banner=null;window.Depths?.arrive();window.Floor3?.arrive();window.Labyrinth?.arrive();window.Floor4?.arrive();window.Floor5?.arrive();window.Floor6?.arrive();window.Heart?.arrive();window.Hollows?.arrive();
   if(inArena()){F.enemies=F.enemies.filter(e=>e.boss2!=='queen');if(!S.floor2BossDefeated)F.enemies.push(born['boss:queen'].make())}
   window.Together?.landed?.(was);if(F.on)boars=roomAt(x)?[]:F.enemies;camSnap()}
 function enter(){if(F.on)return;for(const c of CHESTS)if(c.common)c.cd=0;F.f1={boars,drops};F.on=true;F.enemies=populate();F.drops=[];boars=F.enemies;drops=F.drops;shots=[];hazards=[];warp=null;zone='f2';
@@ -644,6 +644,7 @@ function f2Interact(){
 function camTarget(x,y){
   const room=roomAt(x);if(room)return[room.x0+112-VW/2,80-VH/2];
   if(window.Hollows?.at(x))return Hollows.cam(x,y);
+  if(x<-115000&&window.Heart)return Heart.cam(x,y);
   if(x<-100000&&window.Floor6)return Floor6.cam(x,y);
   if(x<-70000&&window.Floor5)return Floor5.cam(x,y);
   if(x<-50000&&window.Floor4)return Floor4.cam(x,y);
@@ -790,7 +791,7 @@ function render2(){
     if(seen(GATE.x,GATE.y))list.push({y:GATE.y,d:()=>arch(GATE.x,GATE.y,true,'#ffd45e')});
     if(seen(DOOR2.x,DOOR2.y))list.push({y:DOOR2.y,d:()=>{arch(DOOR2.x,DOOR2.y,doorReady(),'#ff5a7a');window.Seals?.sockets()}})}
   window.Side?.scene(list,seen);window.Wilds?.scene(list,seen);window.Hearth?.scene(list,seen);
-  const box=arena?AR:window.Labyrinth?.arena||window.Floor4?.arena||window.Floor5?.arena;g.save();if(box){g.beginPath();g.rect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);g.clip()}tells();Attacks.draw(cx,cy);g.restore();
+  const box=arena?AR:window.Labyrinth?.arena||window.Floor4?.arena||window.Floor5?.arena||window.Heart?.arena;g.save();if(box){g.beginPath();g.rect(box.x0,box.y0,box.x1-box.x0,box.y1-box.y0);g.clip()}tells();Attacks.draw(cx,cy);g.restore();
   for(const a of ghosts){const im=heroArt()[a.dir][1];g.globalAlpha=(1-a.t/.22)*(a.blue?.6:.35);g.drawImage(a.blue?im.flash:im,Math.round(a.x-im.width/2),Math.round(a.y-im.height+2))}g.globalAlpha=1;
   for(const d of drops)if(seen(d.x,d.y))list.push({y:d.y,d:()=>{shadow(d.x,d.y+2,4,2);icon(d.type,Math.round(d.x),Math.round(d.y-d.z-3))}});
   list.push({y:P.y,d:drawPlayer});
@@ -808,7 +809,7 @@ function render2(){
       const st=stoneNear(),tb=tabletNear(),p_=hermitNear()?HERMIT:scholarNear()?SCHOLAR:null,door=doorNear();
       if(door)prompt2('['+useKeyName()+'] ENTER',door.x,door.y+9);else if(n||p_){const q=n||p_;prompt2(K_+'TALK',q.x,q.y-48)}else if(tb)prompt2(K_+'READ',tb.x,tb.y-32);else if(st)prompt2(K_+(!awake(st)?'WAKE THE STONE':st.id==='home'?'WAYSTONE':'TO VILLAGE'),st.x,st.y-52);else if(c)prompt2(guarded(c)?'LOCKED':K_+'OPEN',c.x,c.y-36);else if(nd)prompt2(K_+'GATHER',nd.x,nd.y-28);
       else if(close(BOARD2,30,6))prompt2(K_+'QUESTS',BOARD2.x,BOARD2.y-52);else if(close(GATE))prompt2(K_+'FLOOR 1',GATE.x,GATE.y+6);else if(close(DOOR2))prompt2(K_+(doorReady()?'ENTER':'EXAMINE'),DOOR2.x,DOOR2.y+6)}}
-  window.Skills?.draw();window.Side?.draw();window.Wilds?.draw();window.Depths?.draw();window.Floor3?.draw();window.Returns?.draw();window.Labyrinth?.draw();window.Floor4?.draw();window.Floor5?.draw();window.Floor6?.draw();window.Hollows?.draw();window.Guide?.draw();
+  window.Skills?.draw();window.Side?.draw();window.Wilds?.draw();window.Depths?.draw();window.Floor3?.draw();window.Returns?.draw();window.Labyrinth?.draw();window.Floor4?.draw();window.Floor5?.draw();window.Floor6?.draw();window.Heart?.draw();window.Hollows?.draw();window.Guide?.draw();
   g.setTransform(1,0,0,1,0,0);Attacks.screenFlash();
   if(!arena&&!safeAt(P.x,P.y)){g.globalAlpha=.12;R(g,'#0e2440',0,0,VW,VH);g.globalAlpha=1}
   drawHUD();
@@ -892,6 +893,7 @@ blocked=function(x,y,r){
   if(x>-1000)return base.blocked(x,y,r);
   const room=roomAt(x);if(room)return x-r<room.x0+3||x+r>room.x0+221||y-r<26||y+r*.5>159||room.solids.some(s=>x+r>s.x&&x-r<s.x+s.w&&y+r*.6>s.y&&y-r*.6<s.y+s.h);
   if(window.Hollows?.at(x))return Hollows.blocked(x,y,r);                // the two hidden places, see hollows.js
+  if(x<-115000)return!window.Heart||Heart.blocked(x,y,r);
   if(x<-100000)return!window.Floor6||Floor6.blocked(x,y,r);
   if(x<-70000)return!window.Floor5||Floor5.blocked(x,y,r);
   if(x<-50000)return!window.Floor4||Floor4.blocked(x,y,r);

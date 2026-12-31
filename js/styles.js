@@ -30,7 +30,7 @@ const pip=(f,v=.05,d=.07)=>beep(f,d,'triangle',v,-200);
 function bolt(){const b=bolts,storm=b.storm>0,end=!storm&&b.n===1,k=b.good?BOLT.good:1,a=aimMouse();P.aim=a;b.hand*=-1;b.ready=2.2;b.idle=0;
   const o=storm?{dmg:Skills.dmgOf('boltStorm'),col:'#ffd45e'}:end?{dmg:BOLT.last*k,big:true,kb:130,pierce:T('pierce')?2:1,...(T('chill')?{type:'slow',dur:1.5}:{}),col:'#ffd45e'}:{dmg:BOLT.dmg*k*(T('snap')?1.12:1),col:b.good?'#a5e27a':'#cfe8f4'};
   Classes.shoot({a:a+rand(-.03,.03),v:BOLT.v,range:BOLT.range,kb:26,soft:!o.big,bolt:1,...o});if(end&&T('twin')&&++b.shots%3===0)Classes.shoot({a:a+.12,v:BOLT.v,range:BOLT.range,kb:60,bolt:1,dmg:BOLT.last*.5,col:'#7fe8dc'});
-  pip(end?420:560+b.hand*40,end?.06:.04);if(end){shake=Math.max(shake,2);if(T('fetch'))Classes.arrows[Classes.arrows.length-1].drop=true}if(!storm){b.n--;if(!b.n)reload()}b.cd=storm?BOLT.storm:BOLT.gap*(T('quick')?.92:1)}
+  pip(end?420:560+b.hand*40,end?.06:.04);if(end){shake=Math.max(shake,2);if(T('fetch'))Classes.arrows[Classes.arrows.length-1].drop=true}if(!storm){b.n--;if(!b.n)reload()}b.cd=storm?BOLT.storm:BOLT.gap*(T('quick')?.92:1)*(T('steady')?P.state==='idle'?.92:1.04:1)}
 function reload(){const b=bolts;if(b.load||b.n===BOLT.mag)return;b.load=.0001;b.tried=false;b.good=false;beep(240,.06,'square',.03,60)}
 /* Gutterlight Bow: a spent bolt goes straight back into the magazine, two for one */
 function fetch(){const b=bolts;b.n=Math.min(BOLT.mag,b.n+2);b.load=0;b.ready=1.5}
@@ -49,7 +49,7 @@ const reach=()=>orbs.wide>0?ORBIT.r+30*Math.min(1,(3-orbs.wide)*4,orbs.wide*4):O
 const seat=i=>{const a=orbs.spin+i*TAU/Math.max(1,orbs.list.length),r=reach();return{x:P.x+Math.cos(a)*r,y:P.y-8+Math.sin(a)*r*.78}};
 function gather(n){for(;n-->0&&orbs.list.length<ORBIT.max;)orbs.list.push({t:ORBIT.keep});pip(500+orbs.list.length*90,.045,.12)}
 function send(){const n=orbs.list.length;if(!n)return;const a=aimMouse();P.aim=a;P.dir=face(a);
-  for(let i=0;i<n;i++){const o=(i-(n-1)/2)*.075;Classes.shoot({a:a+o,dmg:ORBIT.dmg,v:ORBIT.v-Math.abs(i-(n-1)/2)*14,range:ORBIT.range,kb:50,soft:i>0,r:ORBIT.burst*(T('wide')?1.25:1),orb:3,col:T('well')?'#ffc25a':'#a58bff',well:T('well'),ripple:T('ripple')?1.4:0,linger:T('linger')&&i===n>>1})}
+  for(let i=0;i<n;i++){const o=(i-(n-1)/2)*.075;Classes.shoot({a:a+o,dmg:ORBIT.dmg,v:ORBIT.v-Math.abs(i-(n-1)/2)*14,range:ORBIT.range,kb:50,soft:i>0,r:ORBIT.burst*(T('wide')?1.25:Classes.fifth()?1.9:1),orb:3,col:T('well')?'#ffc25a':'#a58bff',well:T('well'),ripple:T('ripple')?1.4:0,linger:T('linger')&&i===n>>1})}
   orbs.list=[];orbs.hold=0;beep(700,.18,'triangle',.06,-420)}
 function pop(i){const p=seat(i);orbs.list.splice(i,1);sparks(p.x,p.y,9,['#a58bff','#fff'],70);pip(900,.04)}
 function orbit(dt){const o=orbs,h=held('attack')&&!indoors();o.spin+=dt*(o.wide>0?5.2:3.1);o.wide=Math.max(0,o.wide-dt);o.shell=Math.max(0,o.shell-dt);o.list=o.list.filter(q=>(q.t-=dt)>0);
@@ -74,7 +74,7 @@ const size=p=>{let s=0;for(let i=0,j=p.length-1;i<p.length;j=i++)s+=p[j].x*p[i].
 function close(poly,dmg,k,o={}){const inIt=boars.filter(b=>!b.dead&&Classes.zoneOf(b.x,b.y)===Classes.zoneOf(P.x,P.y)&&[[0,0],[-.5,0],[.5,0],[0,-.6],[0,.4]].some(([u,v])=>within(poly,b.x+u*b.r,b.y+v*b.r))),cx=poly.reduce((n,p)=>n+p.x,0)/poly.length,cy=poly.reduce((n,p)=>n+p.y,0)/poly.length,gold=rib.gold>0;
   rib.loops.push({poly,t:0,gold});beep(660,.25,'sine',.05,440);if(!inIt.length)return;
   for(const b of inIt)Classes.zap(b,dmg,40,Math.atan2(cy-b.y,cx-b.x),{big:true,...o});shake=Math.max(shake,3);
-  const real=inIt.filter(b=>!b.prop).length;if(real&&k)Classes.heal(Math.min(RIB.top,RIB.heal+RIB.more*(real-1))*k*(gold?1.5:1),true)}
+  const real=inIt.filter(b=>!b.prop).length;if(real&&k)Classes.heal(Math.min(RIB.top,RIB.heal+RIB.more*(T('crowd')?1.5:1)*(real-1))*k*(gold?1.5:1),true)}
 /* the ribbon reaches the player's feet. Crossing an older part of it closes a loop */
 function lay(x,y){const p=rib.pts,n={x,y,t:RIB.life},l=p[p.length-1];if(l&&Math.hypot(l.x-x,l.y-y)<RIB.step)return;
   if(l)for(let i=p.length-6;i>0;i--)if(cross(l,n,p[i-1],p[i])){const poly=[...p.slice(i),n];if(size(poly)<RIB.area)break;
@@ -112,7 +112,7 @@ updatePlayer=function(dt){const c=me()+on();if(c!==last){last=c;quiet()}base.upd
 hurtPlayer=function(d,x,y){if(!on()||P.inv>0||P.dead)return base.hurtPlayer(d,x,y);if(spare())return;const h=P.hp;base.hurtPlayer(d,x,y);if(P.hp<h){if(me()==='healer')cut();if(me()==='mage'&&orbs.list.length)pop(0)}};
 respawn=function(){quiet();base.respawn()};
 /* ---------- drawing ---------- */
-const LOOK=()=>({starterbow:['#a8713f','#d9b27c'],reedbow:['#5d8f3e','#c8f0a0'],tuskbow:['#7a3f2c','#fff3d6'],thornbow:['#5a3468','#ff8ab0'],mistbow:['#7f98ab','#7fe8dc'],heronbow:['#5f7f9c','#ffffff'],duskbow:['#4a4478','#ffd45e']}[Equip.weaponId()]||['#a8713f','#d9b27c']);
+const LOOK=()=>({starterbow:['#a8713f','#d9b27c'],reedbow:['#5d8f3e','#c8f0a0'],tuskbow:['#7a3f2c','#fff3d6'],thornbow:['#5a3468','#ff8ab0'],mistbow:['#7f98ab','#7fe8dc'],heronbow:['#5f7f9c','#ffffff'],duskbow:['#4a4478','#ffd45e'],spokebow:['#5a6f94','#e8785a']}[Equip.weaponId()]||['#a8713f','#d9b27c']);
 /* one small crossbow in the hand at x, y */
 function xbow(x,y,a,kick=0){const c=Math.cos(a),s=Math.sin(a),[w,hi]=LOOK();x-=c*kick;y-=s*kick;for(const[col,b]of[[O,1],[w,0]]){for(let i=-2;i<8;i++)R(g,col,x+c*i-b,y+s*i-b,2+b*2,2+b*2);for(let u=-5;u<=5;u++){const f=6-u*u*.12;R(g,col,x+c*f-s*u-b,y+s*f+c*u-b,2+b*2,2+b*2)}}
   for(const u of[-5,5])R(g,hi,x+c*3-s*u,y+s*3+c*u,2,2);for(let i=1;i<5;i++)for(const u of[-1,1])R(g,'#f6efe0',x+c*(3-i*.4)-s*u*i,y+s*(3-i*.4)+c*u*i,1,1);R(g,'#e8edf4',x+c*8,y+s*8,2,2)}

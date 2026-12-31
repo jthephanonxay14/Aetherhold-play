@@ -510,12 +510,12 @@ function updateBoar(b,dt){
 function shadow(x,y,rx,ry=3){g.globalAlpha=.25;disc(g,'#1b2410',x,y,rx,ry);g.globalAlpha=1}
 const heroArt=()=>window.Look?Look.art():armor?HERO_VEST:HERO;          // the hero with worn gear on
 /* crafted weapons show at rest too: the hilt takes the colour of the blade or its temper */
-const weaponTint=()=>window.Look?.edge()?'#ff8ab0':{fang:'#ff8a6a',ironleaf:'#a8ec8c',mistsaber:'#7fe8dc',streamsword:'#6fb8f0',dusksword:'#b9a8ff'}[window.Equip?Equip.weaponId():'']||'#f0b541';
+const weaponTint=()=>window.Look?.edge()?'#ff8ab0':{fang:'#ff8a6a',ironleaf:'#a8ec8c',mistsaber:'#7fe8dc',streamsword:'#6fb8f0',dusksword:'#b9a8ff',spokesword:'#ffb48a'}[window.Equip?Equip.weaponId():'']||'#f0b541';
 function drawSword(hx,hy,a,glow){const gc=glow==='gold'?'#ffd45e':'#7fe3f0';
   if(window.Classes?.own())return Classes.draw(hx,hy,a);
   const c=Math.cos(a),s=Math.sin(a);
   for(let i=2;i<13;i++){const x=hx+c*i,y=hy+s*i;if(glow){g.globalAlpha=.4;R(g,gc,x-2,y-2,5,5);g.globalAlpha=1}R(g,'#2b1a22',x-1,y-1,3,3)}
-  for(let i=2;i<13;i++)R(g,glow?(glow==='gold'?'#fff6c2':'#dffcff'):i>10?'#fff':{mistsaber:'#a9f0ea',streamsword:'#9fd8ff',dusksword:'#d0c4ff',edge:'#ffc4d6',fang:'#ff8a6a',ironleaf:'#a8ec8c',starter:'#d8dde6'}[window.Equip?Equip.weaponId():inv.fang?'fang':sword?'ironleaf':'starter'],hx+c*i,hy+s*i,2,1);
+  for(let i=2;i<13;i++)R(g,glow?(glow==='gold'?'#fff6c2':'#dffcff'):i>10?'#fff':{mistsaber:'#a9f0ea',streamsword:'#9fd8ff',dusksword:'#d0c4ff',spokesword:'#ffd8c0',edge:'#ffc4d6',fang:'#ff8a6a',ironleaf:'#a8ec8c',starter:'#d8dde6'}[window.Equip?Equip.weaponId():inv.fang?'fang':sword?'ironleaf':'starter'],hx+c*i,hy+s*i,2,1);
   const temper=glow?0:window.Look?.edge()||0;      // Briarsteel edge: a pink line along the blade, with a bright tip once upgraded
   if(temper){for(let i=4;i<13;i++)R(g,temper>1?'#ff5f98':'#ff8ab0',hx+c*i-s,hy+s*i+c,2,1);if(temper>1)R(g,'#fff',hx+c*13-1,hy+s*13-1,2,2)}
   for(let i=-2;i<=2;i++)R(g,'#f0b541',hx+c*2-s*i,hy+s*2+c*i,2,2);

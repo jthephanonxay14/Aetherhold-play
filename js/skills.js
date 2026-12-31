@@ -334,7 +334,7 @@ function skillSlot(x,y,key,id){
   ctext(key,x+13,y+28,'#fff8e7',O)}
 /* the in-game bar: small cells side by side, the key on the lower edge, and no cell for an empty skill slot */
 const CELL=22,STEP=23;let healBox=null;
-const bladeIcon=(x,y)=>{const c={edge:'#e0588a',mistsaber:'#3fb8ac',streamsword:'#3f8fd0',dusksword:'#7a62d0',fang:'#d9533f',ironleaf:'#5fae4a',starter:'#6c7686'}[window.Equip?Equip.weaponId():'starter'];for(let i=0;i<11;i++)R(g,c,x-5+i,y+4-i,3,2);R(g,'#b5503c',x-5,y+1,2,2);R(g,'#b5503c',x-3,y+3,4,2);R(g,'#b5503c',x-7,y+6,3,3)};
+const bladeIcon=(x,y)=>{const c={edge:'#e0588a',mistsaber:'#3fb8ac',streamsword:'#3f8fd0',dusksword:'#7a62d0',spokesword:'#d8703f',fang:'#d9533f',ironleaf:'#5fae4a',starter:'#6c7686'}[window.Equip?Equip.weaponId():'starter'];for(let i=0;i<11;i++)R(g,c,x-5+i,y+4-i,3,2);R(g,'#b5503c',x-5,y+1,2,2);R(g,'#b5503c',x-3,y+3,4,2);R(g,'#b5503c',x-7,y+6,3,3)};
 function cell(x,key,paint,cd=0,max=1,dim=false){const y=-CELL-2;
   R(g,O,x+1,y,CELL-2,CELL);R(g,O,x,y+1,CELL,CELL-2);R(g,'#b98552',x+1,y+1,CELL-2,CELL-2);R(g,'#f6e3b4',x+2,y+2,CELL-4,CELL-4);
   paint(x+11,y+10);

@@ -6,6 +6,7 @@
 window.Triumph=(function(){
 const f2=window.floor2,O='#2b1a22';
 /* look: the camera scene for the first meeting (Cinderhorn and Mossjaw have one of their own already) */
+const land=id=>Lands.freed(id)?'THIS LAND IS FREE':'THIS LAND STILL NEEDS SOMEBODY. ASK AT ITS CAMP';
 const WHO={
   grimtusk:{name:'OLD GRIMTUSK',title:'TERROR OF THE BOAR FIELDS',col:'#ffb45e',look:true,next:()=>floor1BossDefeated?'THE HOLLOW IS QUIET, FOR NOW':'SOMEWHERE, AN OLD SEAL BREAKS. ASK MARIBEL'},
   cinder:{name:'CINDERHORN',title:'WARDEN OF THE FIRST FLOOR',col:'#ff7a3a',next:()=>'THE STAIRS TO FLOOR 2 ARE OPEN'},
@@ -16,6 +17,12 @@ const WHO={
   drum:{name:'BOOMWELL',title:'THE GORGE DRUM',col:'#ffb45e',look:true,next:()=>'THE GORGE IS QUIET'},
   undertow:{name:'MORVANE',title:'THE UNDERTOW',col:'#6fe0d0',look:true,next:()=>'THE STAIRS TO FLOOR 5 ARE OPEN'},
   bastion:{name:'OLD BASTION',title:'THE WALL THAT WALKS',col:'#ffd98a',look:true,next:()=>'FLOOR 5 IS CLEARED'},
+  grove:{name:'THRUMBACK',title:'THE WALKING GROVE',col:'#a5e27a',look:true,next:()=>land('jungle')},
+  eel:{name:'MARROWMERE',title:'THE OLD CURRENT',col:'#7fd8c0',look:true,next:()=>land('marsh')},
+  kiln:{name:'ASHMOLT',title:'THE WALKING KILN',col:'#ff9a5a',look:true,next:()=>land('barrens')},
+  roc:{name:'SKYRAKE',title:'THE STORM CROWN',col:'#c8d4e8',look:true,next:()=>land('high')},
+  colossus:{name:'THE SUNKEN KING',title:'LORD OF AN EMPTY COURT',col:'#ffd45e',look:true,next:()=>land('dunes')},
+  wright:{name:'VARROWEN',title:'THE WHEELWRIGHT',col:'#ffe9a8',look:true,next:()=>'FLOOR 6 IS CLEARED'},
   silvermane:{name:'SILVERMANE',title:'THE PALE ONE BEYOND THE GATE',col:'#dfe9ff',next:()=>'A NEW ACCESSORY IS IN YOUR BAG'},
   gloamtail:{name:'GLOAMTAIL',title:'BLUE FIRE IN THE WOODS',col:'#8fb8ff',next:()=>'A NEW ACCESSORY IS IN YOUR BAG'}};
 const CARD=2.4,WAIT=1.35;                                   // seconds: the card, and the pause between the last blow and the screen

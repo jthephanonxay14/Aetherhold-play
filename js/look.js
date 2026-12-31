@@ -39,12 +39,15 @@ const PAL={
   silverhelm:{k:'#7f98ab',K:'#dff2fa',w:'#7fe8dc'},silvermail:{v:'#6f889b',V:'#cfe4ee',z:'#7fe8dc'},silvergloves:{a:'#7f98ab',A:'#7fe8dc'},silverlegs:{l:'#4f6272',M:'#a9c2d0'},silverboots:{o:'#46586a',n:'#cfe4ee'},
   tidecirclet:{w:'#f2b27a',K:'#9fe8e0',k:'#6fc4c8'},tidemail:{v:'#2a7488',V:'#6fc4c8',z:'#f2b27a'},tidegloves:{a:'#2a7488',A:'#f2b27a'},tidelegs:{l:'#1f5266',M:'#4f9cae'},tideboots:{o:'#23495c',n:'#f2b27a'},
   duskhat:{k:'#3a3658',K:'#6a62a0',w:'#ffd45e'},duskcoat:{v:'#2c2947',V:'#4a4478',z:'#ffd45e'},duskgloves:{a:'#3a3658',A:'#ffd45e'},dusklegs:{l:'#33304c',M:'#57507e'},duskboots:{o:'#26233a',n:'#ffd45e'},
+  wheelhelm:{k:'#3f5a86',K:'#7f9cc8',w:'#e8dcc0'},wheelcoat:{v:'#3f5a86',V:'#e8dcc0',z:'#e8785a'},wheelgloves:{a:'#3f5a86',A:'#e8dcc0'},wheellegs:{l:'#2f4468',M:'#7f9cc8'},wheelboots:{o:'#5a3a2a',n:'#e8dcc0'},
   boargloves:{a:'#b5713f',A:'#f6e3b4'},thorngloves:{a:'#7fae4a',A:'#e0b84a'},
   boarlegs:{l:'#a8713f',M:'#d9b27c'},thornlegs:{l:'#5a8a48',M:'#a5cf6a'},
   boarboots:{o:'#5e3826',n:'#f6e3b4'},thornboots:{o:'#35592f',n:'#c9a24a'}};
 /* rows in the order front, back, side */
 Object.assign(PAL,Wardrobe.PAL);const like=Wardrobe.shape;      // armor of wardrobe.js: its own colours on a shape from here or from there
 const HEADS={
+  /* a round cap with a rim, and a crest from front to back like the edge of a wheel */
+  wheelhelm:[["......ww......","....kkwwkk....","...kKkwwkkk...","..kKkkwwkkkk..","..wwwwwwwwww..",],["......ww......","....kkwwkk....","...kKkwwkkk...","..kKkkwwkkkk..","..wwwwwwwwww.."],[".....wwww.....","...wwkkkkww...","..wkKKkkkkkw..","..kkKkkkkkkk..","..wwwwwwwwwww."]],
   duskhat:[["....kkkkkk....","...kKKkkkkk...","...wwwwwwww...",".KKKkkkkkkkkk."],["....kkkkkk....","...kKKkkkkk...","...wwwwwwww...",".KKKkkkkkkkkk."],["....kkkkkk....","...kKKkkkkk...","...wwwwwwww...","..KKkkkkkkkkk."]],
   silverhelm:[["....kkKKkk....","...kkKKkkkk...","..kkKKkkkkkk..","..kwwwwwwwwk..","..kshsssshsk..","..ksessssesk..","..ksissssisk..","...kbssssbk..."],
               ["....kkKKkk....","...kkKKkkkk...","..kkKKkkkkkk..","..wwwwwwwwww..","..kkkkkkkkkk..","..kkkKKkkkkk..","..kkkkkkkkkk..","...kkkkkkkk..."],
@@ -57,6 +60,9 @@ const HEADS={
              ["....kkkkkk....","...kkKKkkkk...","..kkKKkkkkkk..",".kkkkkkkwwww..",".kkkkkkwssss..",".kkkkkwssses..",".kkkkkwsssis..","..kkkkwsssbs.."]]};
 Object.assign(HEADS,Wardrobe.HEADS);
 const CHESTS={
+  wheelcoat:[["..VVVcssVVVV..",".VVVVVccVVVVV.",".VzVvvzzvvVzV.",".svvvvzzvvvvs.","..vLLLggLLLv..","..vvvvzzvvvv.."],
+             ["..VVVVVVVVVV..",".VVVVVVVVVVVV.",".VzVvvvvvvVzV.",".svvvvvvvvvvs.","..vLLLLLLLLv..","..vvvvvvvvvv.."],
+             ["...VVVVcct....","...VVVVVct....","....VzVvzv....","....vssvzv....","....LLLLgL....","....vvvvzv...."]],
   duskcoat:[["...vzcsszvv...","..vvvzzvvvvv..",".VvvvzzvvvvvV.",".svvvzvzvvvvs.","..vLLLggLLLv..","..VvvzvvzvvV.."],
             ["...vvvvvvvv...","..VvvvvvvvvV..",".VvvvvvvvvvvV.",".svvvvvvvvvvs.","..vLLLLLLLLv..","..VvvvvvvvvV.."],
             ["....vvvczt....","....vvvvzv....","....VvvvzV....","....vssvzv....","....LLLLgL....","....vvvvzv...."]],

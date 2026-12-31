@@ -5,7 +5,7 @@
    Nothing is saved for quest and chest pieces. Owning them follows from the quest or the chest, so older saves have what they have earned. */
 window.Wardrobe=(function(){
 /* TUNING. Defense and health per floor reached, before the piece's share (k). The same numbers as the armor of the floors */
-const DEF={head:[1,2,3,4,5],chest:[4,10,13,15,17],hands:[1,2,3,4,5],legs:[2,3,4,5,6],feet:[1,2,3,4,5]},HP={chest:[5,8,10,14,18],other:[2,3,5,6,8]};
+const DEF={head:[1,2,3,4,5,6],chest:[4,10,13,15,17,19],hands:[1,2,3,4,5,6],legs:[2,3,4,5,6,7],feet:[1,2,3,4,5,6]},HP={chest:[5,8,10,14,18,22],other:[2,3,5,6,8,10]};
 const WIND={set:6,k:.7},BARK={set:7,k:1.2},STAR={set:8,k:.8},ONE={set:9,k:.9};
 const quest=(who,q)=>()=>window[who]?.state?.[q]?.s==='done',chest=id=>()=>window.floor2.save().chests.includes(id),old=id=>()=>!!window.Returns?.state.chests.includes(id);
 /* c: dark, light, trim. shape: whose pixels it borrows. fl: the floor it comes from. perk: see TEXT */
@@ -59,7 +59,7 @@ const say=p=>Object.entries(p||{}).map(([k,v])=>TEXT[k](Math.round(v*100))).join
 
 /* the highest floor this save has been on */
 const f2seen=()=>{const f=window.floor2,s=f?.save();return !!f&&(f.state.on||s.chests.length>0||s.elites.length>0||!!window.Classes?.state?.locked)};
-const top=()=>window.Floor5?.known?5:window.Floor4?.known?4:window.Floor3?.known?3:f2seen()?2:1;
+const top=()=>window.Floor6?.known?6:window.Floor5?.known?5:window.Floor4?.known?4:window.Floor3?.known?3:f2seen()?2:1;
 const def=a=>Math.max(1,Math.round(DEF[a.slot][top()-1]*a.k)),hp=a=>Math.round((a.slot==='chest'?HP.chest:HP.other)[top()-1]*a.k)+(a.hp||0);
 const show=a=>a.set===9?top()>=a.fl:top()>=(a.fl||2);
 /* the sum of one perk over all that is worn */

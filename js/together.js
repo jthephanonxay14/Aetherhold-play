@@ -23,7 +23,7 @@ if(!/^#together(=[A-Za-z]{4})?$/.test(location.hash)){
     document.body.appendChild(row);const t=setInterval(()=>{if(started){row.remove();clearInterval(t)}},100)}
   return{on:false,open,get asking(){return asking&&!started}}}
 /* TUNING. SHARE: how close you must be to a kill to get your own loot and XP. FULL: players in one game */
-const SHARE=340,SEND=1/20,O='#2b1a22',TEAL='#7fe8dc',VERSION=13,FULL=4;
+const SHARE=340,SEND=1/20,O='#2b1a22',TEAL='#7fe8dc',VERSION=16,FULL=4;
 /* what a hit may change on a foe, and what else the friends need to see of it */
 const FIELDS=['steel','grit','calm','go'],SEE=['casting','phase','grp','dur','pounce','anim','ang','castT','z','beat','tongue','look','sunk','third','hid'];
 const COL={swordsman:'#dfe6f2',archer:'#a5e27a',mage:'#c9a0ff',healer:'#ffd45e'},TINT=['#7fe8dc','#ffb45e','#c9a0ff','#a5e27a'];      // one color per player
@@ -49,11 +49,11 @@ const on={},extra=[];
 /* ---------- where everybody is, and whose game runs the foes there ---------- */
 /* ms: I am the lead here. fresh: the lead has told me what is here. own: my own list, in case nobody does. stash: Floor 2 as I left it */
 let ms=true,fresh=false,own=null,stash=null,wait=0,mute=false,diving=false,chore=0,quarter=0,asked=0;const opened=new Set();
-const SHARED=new Set(['town','deep','f2','throne','f3','lab','f4','under','f5','crypt','tower','belfry','f6']),shares=r=>SHARED.has(r);
+const SHARED=new Set(['town','deep','f2','throne','f3','lab','f4','under','f5','crypt','tower','belfry','f6','spire','hub']),shares=r=>SHARED.has(r);
 /* the piece of the world something at x is in. The same limits as in the floors' own files */
-function whereIs(x){if(x<-100000)return'f6';if(Hollows.at(x))return x<-70000?'drill':'silk';return x>-4500?'f2':x>-6200?'throne':x>-8000?'cave':x>-12000?'room'+(floor2.where?.().interior||0):x>-30000?'f3':x>-50000?'lab':x>-62000?'f4':x>-70000?'under':x>-86000?'f5':x>-92000?'crypt':x>-94448?'belfry':'tower'}
+function whereIs(x){if(x<-115000)return x>-123720?'hub':'spire';if(x<-100000)return'f6';if(Hollows.at(x))return x<-70000?'drill':'silk';return x>-4500?'f2':x>-6200?'throne':x>-8000?'cave':x>-12000?'room'+(floor2.where?.().interior||0):x>-30000?'f3':x>-50000?'lab':x>-62000?'f4':x>-70000?'under':x>-86000?'f5':x>-92000?'crypt':x>-94448?'belfry':'tower'}
 const region=()=>{if(!floor2.state.on)return'town';const r=whereIs(P.x);return r!=='cave'?r:diving?'deep':'cave'+me};
-const FLOOR={town:1,f3:3,lab:3,silk:3,f4:4,under:4,f5:5,crypt:5,tower:5,belfry:5,drill:5,f6:6},floorOf=r=>FLOOR[r]||2;
+const FLOOR={town:1,f3:3,lab:3,silk:3,f4:4,under:4,f5:5,crypt:5,tower:5,belfry:5,drill:5,f6:6,spire:6,hub:6},floorOf=r=>FLOOR[r]||2;
 const setList=l=>{const F=floor2.state;F.enemies=l;if(F.on)boars=place.startsWith('room')?[]:l};
 const props=l=>l.filter(e=>e.prop);
 /* a new friend must not take over before they have heard who is there */
@@ -97,10 +97,10 @@ function chores(){beast();if(!ms||!playing||!floor2.state.on||place==='deep'||!s
   const all=everyone(),need=new Set([...wants(),...near().flatMap(m=>m.want||[])]);
   for(const id of need){const D=Object.hasOwn(floor2.born,id)&&floor2.born[id];if(!D||D.at!==place)continue;
     const is=e=>e.elite===id||'boss:'+e.boss2===id,e=floor2.state.enemies.find(is);if(e&&!e.dead){e.gone=0;continue}
-    if(e){e.gone=(e.gone||0)+1;const arena=place==='throne'||place==='belfry'||id==='boss:keeper'||id==='boss:undertow';if(e.gone<(arena?5:12)||!arena&&e.gone<45&&all.some(p=>Math.hypot(p.x-e.hx,p.y-e.hy)<420))continue}
+    if(e){e.gone=(e.gone||0)+1;const arena=place==='throne'||place==='belfry'||place==='hub'||id==='boss:keeper'||id==='boss:undertow';if(e.gone<(arena?5:12)||!arena&&e.gone<45&&all.some(p=>Math.hypot(p.x-e.hx,p.y-e.hy)<420))continue}
     const n=D.make();setList([...floor2.state.enemies.filter(o=>!is(o)),n])}}
 /* what is open for one of us is open for those who are there with them. Never saved, and never said about the hidden ways */
-const KEYS={f3:()=>[Floor3.state.boss&&'pass'],lab:()=>{const s=Labyrinth.state;return[s.watch&&'watch',s.cut&&'cut']},f5:()=>{const s=Floor5.state;return[s.gate&&'gate',s.bar&&'bar',s.crypt&&'crypt',s.levers.length>1&&'tower']}};KEYS.crypt=KEYS.tower=KEYS.f5;KEYS.f6=()=>[Floor6.state.bridge&&'bridge'];
+const KEYS={f3:()=>[Floor3.state.boss&&'pass'],lab:()=>{const s=Labyrinth.state;return[s.watch&&'watch',s.cut&&'cut']},f5:()=>{const s=Floor5.state;return[s.gate&&'gate',s.bar&&'bar',s.crypt&&'crypt',s.levers.length>1&&'tower']}};KEYS.crypt=KEYS.tower=KEYS.f5;KEYS.f6=()=>[Floor6.state.bridge&&'bridge',Floor6.state.open&&'open'];KEYS.spire=()=>{const s=Heart.state;return[s.rings&&'rings',s.hall&&'hall',s.cut&&'cut']};
 const ajar=()=>[...opened,...(KEYS[place]?.()||[]).filter(Boolean)];
 const secret=m=>!!(place==='f4'?Floor4.hush(m):place==='f3'?Floor3.hush(m):place==='f2'?!Chart.known(2,floor2.door2.x,floor2.door2.y)&&Math.hypot(m.x-floor2.door2.x,m.y-floor2.door2.y)<260:place==='f5'&&Floor5.hush(m));
 
@@ -233,7 +233,7 @@ const pics=()=>{const now=Look.art(),o={};for(const d in now)o[d]=[0,1,3].map(i=
 function beat(){
   const now=Look.art(),all=++seq%10===0;
   const m={k:'me',nm:Creator.name,q:seq,pl:place,x:r1(P.x),y:r1(P.y),dir:P.dir,s:P.state,t:r2(P.t),a:r2(P.aim),n:P.step,an:r1(P.anim||0),hp:Math.round(P.hp),max:P.max,dead:P.dead?1:0,inv:r2(P.inv),lv:P.lv,c:Classes.id,busy:menu||dialog?1:0,ms:ms&&shares(place)?1:0,sf:floor2.state.on&&floor2.safeAt(P.x,P.y)?1:0};
-  if(all){m.op=ajar();m.wa=wants();if(ms&&place==='town')m.ra=boars.some(b=>b.rare)?1:0}if(ms&&place==='lab')m.lb=Labyrinth.tell();
+  if(all){m.op=ajar();m.wa=wants();if(ms&&place==='town')m.ra=boars.some(b=>b.rare)?1:0}if(ms&&place==='lab')m.lb=Labyrinth.tell();if(ms&&place==='spire')m.hc=Heart.clock;
   for(const f of extra)f(m);if(host()){m.foes=foes(all);m.all=all?1:0;if(all&&place!=='town')m.ids=boars.filter(b=>shared(b)&&!b.prop).map(b=>b.tid)}const s=JSON.stringify(m);
   for(const l of links){if(!open_line(l))continue;const line=l.fast?.readyState==='open'?l.fast:l.ch;
     if(l.art!==now){l.art=now;write(l,{k:'art',o:pics()})}
@@ -274,7 +274,7 @@ function hear(l,raw){let m;try{m=JSON.parse(raw)}catch(e){return}if(!m||typeof m
   else{if(m.k==='bye')return left('THE HOST LEFT');m.i=clamp(fin(m.i)|0,0,FULL-1);if(m.i===me)return;
     if(m.k==='gone'){const a=mates.get(m.i);if(a){mates.delete(m.i);say(nameOf(a)+' LEFT','#ffb0a0')}return}}
   const id=m.i;
-  if(m.k==='me'){if(meet(m,id)&&!ms&&m.ms&&m.pl===place&&!mute){if(m.lb&&place==='lab')Labyrinth.take(m.lb);
+  if(m.k==='me'){if(meet(m,id)&&!ms&&m.ms&&m.pl===place&&!mute){if(m.lb&&place==='lab')Labyrinth.take(m.lb);if(m.hc&&place==='spire')Heart.sync(m.hc);
       if(lead_!==id){lead_=id;for(const b of boars)delete b.kq}
       if(Array.isArray(m.foes))for(const q of m.foes)puppet(q,m.q);
       if(m.all&&m.ra===0&&boars.some(b=>b.rare))boars=boars.filter(b=>!b.rare);
@@ -305,7 +305,7 @@ const pictures=new Map(),rawArt=new Map();let lead_=-1;
 function world(dt){
   const talk=dialog,hp=P.hp;dialog=null;
   if(!shares(place));
-  else if(place!=='town'){floor2.step(dt);if(place==='deep')Depths.tick(dt);else if(place==='lab')Labyrinth.tick(dt);else if(place==='f4')Brook.fight(dt);else if(floorOf(place)===5)Floor5.tick(dt)}
+  else if(place!=='town'){floor2.step(dt);if(place==='deep')Depths.tick(dt);else if(place==='lab')Labyrinth.tick(dt);else if(place==='f4')Brook.fight(dt);else if(floorOf(place)===5)Floor5.tick(dt);else if(place==='spire'||place==='hub')Heart.tick(dt)}
   else{for(const b of boars){const d=Skills.tick(b,dt);if(d!==null)updateBoar(b,d)}updateShots(dt);updateHazards(dt);Attacks.update(dt);Watch.tick(dt)}
   if(talk&&(talk.scene||P.hp>=hp))dialog=talk;else if(P.hp<hp&&menu)menu=null}
 function pump(){

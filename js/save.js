@@ -31,7 +31,7 @@ function compose(){
     location:{floor:floorNow(),zone:where.zone,interior:where.interior,x:Math.round(P.x),y:Math.round(P.y)},
     spawn,
     quests:{floor1:{cull:quest,cullKills:qn,hunt:bq,bounties:{...bounty}},floor2:{villagers:S.quests,board:S.board,story:S.story,scholar:S.scholar}},
-    defeated:{floor1Boss:floor1BossDefeated,fieldBoss:S.fieldBoss,floor2Boss:S.floor2BossDefeated,floor3Pass:Floor3.state.boss,floor3Boss:Labyrinth.state.boss,floor4Boss:Floor4.state.boss,floor5Boss:Floor5.state.boss,miniElites:S.elites,grimtuskKills:gk},
+    defeated:{floor1Boss:floor1BossDefeated,fieldBoss:S.fieldBoss,floor2Boss:S.floor2BossDefeated,floor3Pass:Floor3.state.boss,floor3Boss:Labyrinth.state.boss,floor4Boss:Floor4.state.boss,floor5Boss:Floor5.state.boss,floor6Boss:Floor6.state.boss,miniElites:S.elites,grimtuskKills:gk},
     rareChests:S.chests,
     main,floor2:S};   // main + floor2 are the blocks restored on load; the fields above mirror them
 }
@@ -60,6 +60,7 @@ function restore(){
   appearance={tint:d.appearance?.tint||'default'};
   Equip.load(d.loadout);if(d.settings?.zoom)Camera.set(d.settings.zoom);if(d.settings?.volume>=0)volume=Math.min(1,+d.settings.volume);
   restoreInput(d.main);setProgress(d.main);f2.load(d.floor2);spawnWorld();snapCam();Classes.load(d.cls);Dual.load(d.dual);Styles.load(d.styles);Skills.load(d.skills);Guide.load(d.guide);Hints.load(d.hints);Side.load(d.side);Depths.load(d.depths);Wilds.load(d.wilds);Hearth.load(d.hearth);First.load(d.first);Watch.load(d.watch);Floor3.load(d.floor3);Labyrinth.load(d.floor3?.labyrinth);Floor4.load(d.floor4);Floor5.load(d.floor5);Floor6.load(d.floor6);Errands.load(d.errands);Gorge.load(d.gorge);Dusk.load(d.dusk);Hollows.load(d.hollows);Returns.load(d.returns);Triumph.load(d.triumph);Home.load(d.home);Creator.load(d.appearance?.look,d.name);Chart.load(d.chart,d);
+  if(spawn?.floor===6&&!Floor6.landmarks().some(l=>l.x===spawn.x&&l.y===spawn.y))spawn={floor:6,...Floor6.landmarks()[0]};      // the sixth floor was rebuilt: a bed that is gone becomes the stairs
   const at=RELOAD_AT_SPAWN?spawn:null,loc=d.location;
   if(at)goSpawn(at);else if(!RELOAD_AT_SPAWN&&loc)goSpawn(loc);
   Vigor.sync();if(d.player?.hp>0)P.hp=Math.min(d.player.hp,P.max);
@@ -125,7 +126,7 @@ render=function(){
 window.SaveSys={useKey,manualSave,persist,spawn:()=>spawn,spawnName:()=>spawn&&spawn.name,setSpawn,landmarks,compose};
 
 /* ---------- boot + auto-save ---------- */
-restore();Equip.settle();ready=true;persist();if(Dual.trial)({'#dual':Dual,'#home':Home,'#floor4':Floor4,'#underfall':Floor4,'#floor5':Floor5,'#floor6':Floor6,'#belltower':Floor5,'#crossbows':Styles,'#orbit':Styles,'#ribbon':Styles,'#silk':Hollows,'#drill':Hollows}[location.hash]||Floor3).startTrial();if(Together.on)Together.start();
+restore();Equip.settle();ready=true;persist();if(Dual.trial)({'#dual':Dual,'#home':Home,'#floor4':Floor4,'#underfall':Floor4,'#floor5':Floor5,'#floor6':Floor6,'#floor6open':Floor6,'#heartspire':Floor6,'#belltower':Floor5,'#crossbows':Styles,'#orbit':Styles,'#ribbon':Styles,'#silk':Hollows,'#drill':Hollows}[location.hash]||Floor3).startTrial();if(Together.on)Together.start();
 addEventListener('beforeunload',()=>{persist();toastShow('GAME SAVED')});
 addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)persist();else if(started)toastShow('GAME SAVED')});
