@@ -162,9 +162,10 @@ function rows(){
   items.push(...(window.Seals?.items()||[]));
   const gear=[...GEAR.filter(r=>!other(r)&&(r.own()||ARMOR[r.id]?.k?r.own()||Wardrobe.show(ARMOR[r.id]):!late(WEAPONS[r.id]?.t??(ARMOR[r.id]?.set||0)+1))),...GEAR.filter(r=>other(r)&&r.own()&&WEAPONS[r.id].t>0)];          // yours first, then what you own for other classes
   if(tab===0)return[...gear.filter(r=>r.own()),...items];
-  if(tab===2){ // single pieces fill their own column. A place with nothing in it stays empty
-    const one=SLOTS.map(s=>gear.filter(r=>r.slot===s&&ARMOR[r.id].set===9)),out=gear.filter(r=>r.cat===2&&ARMOR[r.id].set!==9);
-    for(let i=0;one.some(l=>l[i]);i++)one.forEach((l,j)=>out.push(l[i]||{id:'none'+i+j,hole:true,cat:2,own:()=>false,on:()=>false}));return out}
+  if(tab===2){ // one row per body part, one column per set, then the single pieces. A place with nothing in it stays empty
+    const all=gear.filter(r=>r.cat===2),cols=[1,2,3,4,5,10,6,7,8].map(n=>SLOTS.map(s=>all.find(r=>r.slot===s&&ARMOR[r.id].set===n))).filter(l=>l.some(r=>r)),one=SLOTS.map(s=>all.filter(r=>r.slot===s&&ARMOR[r.id].set===9));
+    for(let i=0;one.some(l=>l[i]);i++)cols.push(one.map(l=>l[i]));
+    const G=grid(),out=[],n=Math.max(1,Math.ceil(cols.length/G.c));for(let p=0;p<n;p++)for(let j=0;j<G.r;j++)for(let i=0;i<G.c;i++)out.push(cols[p*G.c+i]?.[j]||{id:'none'+out.length,hole:true,cat:2,own:()=>false,on:()=>false});return out}
   return[...gear.filter(r=>r.cat===tab),...items.filter(r=>r.cat===tab)]}
 
 /* ---------- totals ---------- */
@@ -285,8 +286,23 @@ function gearIcon(id,x,y){const O='#2b1a22';
   icon(id,x,y)}
 
 /* ---------- the menu ---------- */
-/* the bag never hides anything: what does not fit goes on the next page. The armor tab has one column per body part and shows what is worn below its cells */
-const grid=()=>tab===2?{c:SLOTS.length,r:3,w:32}:{c:6,r:5,w:27};
+/* the bag never hides anything: what does not fit goes on the next page. The armor tab has one row per body part.
+   w and h: size of a slot. k: how large the picture in it is, always in whole device pixels. Small windows have no room for smaller pictures, so there the slots stay larger */
+const grid=()=>{const big=SCALE<3,G=big?{c:7,r:5,w:23,h:25,k:1}:{c:8,r:6,w:20,h:20,k:Math.floor(SCALE*.75)/SCALE};if(tab===2)G.r=SLOTS.length;return G};
+/* where the pixels of a picture lie around its middle, measured once, so that every picture sits in the middle of its slot */
+const boxes=new Map();
+function boxOf(id){let b=boxes.get(id);if(b)return b;b=[99,99,-99,-99];const add=(x,y,w,h)=>{b[0]=Math.min(b[0],x);b[1]=Math.min(b[1],y);b[2]=Math.max(b[2],x+w);b[3]=Math.max(b[3],y+h)};
+  g.save();g.fillRect=add;g.drawImage=(m,...a)=>a.length>4?add(a[4],a[5],a[6],a[7]):add(a[0],a[1],a[2]??m.width,a[3]??m.height);
+  try{gearIcon(id,0,0)}finally{delete g.fillRect;delete g.drawImage;g.restore()}
+  if(b[2]<b[0])b=[-10,-10,11,11];boxes.set(id,b);return b}
+/* one slot: the frame, the picture, how many, and a mark on what is worn */
+function cell(r,sx,sy,G,on){const own=r&&r.own(),hot=r&&mouse.x>=sx&&mouse.x<sx+G.w&&mouse.y>=sy&&mouse.y<sy+G.h,w=G.w-1,h=G.h-1,dev=v=>Math.round(v*SCALE)/SCALE;
+  R(g,'#2b1a22',sx,sy,G.w+1,G.h+1);R(g,on?'#ffd45e':hot?'#fff3d6':r&&!own?'#c0ab84':'#d9bd85',sx+1,sy+1,w,h);if(!r)return;
+  const b=boxOf(r.icon),k=G.k,put=(x,y,fn)=>{g.save();g.translate(sx+1+dev(x),sy+1+dev(y));g.scale(k,k);fn();g.restore()};
+  g.globalAlpha=own?1:.28;put((w-(b[2]-b[0])*k)/2-b[0]*k,(h-(b[3]-b[1])*k)/2-b[1]*k,()=>gearIcon(r.icon,0,0));g.globalAlpha=1;
+  if(!own)put(w/2,h/2,()=>ctext('?',0,-5,'#2b1a22',null,2));
+  if(r.count){const n=r.count>999?'999+':''+r.count;put(w,h,()=>text(n,-tw(n)-2,-7,'#fff'))}
+  if(own&&!r.item&&r.on())put(0,0,()=>{R(g,'#2b1a22',0,0,8,8);R(g,'#8fdc5a',0,0,7,7);text('E',2,1,'#2b1a22',null)})}
 const size=()=>{const G=grid();return G.c*G.r},pages=n=>Math.max(1,Math.ceil(n/size()));
 function turn(d){const list=rows(),to=clamp(page+d,0,pages(list.length)-1);if(to===page)return;page=to;pick=list[page*size()]?.id;msg='';beep(520,.03,'square',.015)}
 const other=r=>r.cls&&r.cls!==Classes.id;      // a weapon you own that belongs to another class
@@ -297,19 +313,11 @@ function draw(){
   TABS.forEach((t,i)=>button(x+8+i*59,y+24,57,13,t,()=>{tab=i;page=0;msg='';pick=rows()[0]?.id},tab===i));
   const list=rows(),G=grid(),per=size(),max=pages(list.length);page=clamp(page,0,max-1);
   let sel=list.find(r=>r.id===pick&&!r.hole)||list.slice(page*per).find(r=>!r.hole);pick=sel?.id;
-  const cw=G.w-1;
-  for(let i=0;i<per;i++){const r_=list[i+page*per],r=r_?.hole?null:r_,sx=x+10+(i%G.c)*G.w,sy=y+42+(i/G.c|0)*25,own=r&&r.own();
-    R(g,'#2b1a22',sx,sy,cw,24);R(g,r&&r===sel?'#ffd45e':r&&!own?'#c0ab84':'#d9bd85',sx+1,sy+1,cw-2,22);
-    if(!r)continue;
-    g.globalAlpha=own?1:.28;gearIcon(r.icon,sx+(cw>>1),sy+11);g.globalAlpha=1;
-    if(!own)ctext('?',sx+(cw>>1),sy+6,'#2b1a22',null,2);
-    if(r.count){const n=''+r.count;text(n,sx+cw-2-tw(n),sy+16,'#fff')}
-    if(own&&!r.item&&r.on()){R(g,'#2b1a22',sx+1,sy+1,9,9);R(g,'#8fdc5a',sx+2,sy+2,7,7);text('E',sx+4,sy+3,'#2b1a22',null)}
-    buttons.push({x:sx,y:sy,w:cw,h:24,fn:()=>{if(pick===r.id)use(r);else{pick=r.id;msg=''}}})}
-  if(tab===2){ // the armor tab has one column per body part, and lists what you wear underneath
-    R(g,'#2b1a22',x+10,y+118,159,50);R(g,'#f0d9a4',x+11,y+119,157,48);
-    SLOTS.forEach((s,i)=>{const id=wearing(s);text(s.toUpperCase(),x+16,y+121+i*9,'#8a5a10',null);text(id?ARMOR[id].name:'EMPTY',x+48,y+121+i*9,id?'#5a3526':'#a08c6a',null)});
-    if(wearing('head'))button(x+112,y+121,54,12,load_.noHelm?'SHOW HELMET':'HIDE HELMET',()=>{load_.noHelm=!load_.noHelm;msg=load_.noHelm?'HELMET HIDDEN. ITS DEFENSE STILL COUNTS':'HELMET SHOWN';save()},load_.noHelm)}
+  for(let i=0;i<per;i++){const r_=list[i+page*per],r=r_?.hole?null:r_,sx=x+10+(i%G.c)*G.w,sy=y+42+(i/G.c|0)*G.h;
+    cell(r,sx,sy,G,r&&r===sel);if(r)buttons.push({x:sx,y:sy,w:G.w,h:G.h,fn:()=>{if(pick===r.id)use(r);else{pick=r.id;msg=''}}})}
+  if(tab===2){
+    if(G.h<25){const on=SLOTS.map(wearing).filter(Boolean);text('YOU WEAR '+on.length+' OF '+SLOTS.length+' PIECES',x+11,y+149,'#8a5a10',null);text('DEFENSE +'+on.reduce((n,id)=>n+pieceDef(id),0)+'   MAX HP +'+on.reduce((n,id)=>n+(window.Vigor?.piece(ARMOR[id])||0),0),x+11,y+158,'#5a3526',null)}
+    if(wearing('head'))button(x+286,y+7,58,12,load_.noHelm?'SHOW HELMET':'HIDE HELMET',()=>{load_.noHelm=!load_.noHelm;msg=load_.noHelm?'HELMET HIDDEN. ITS DEFENSE STILL COUNTS':'HELMET SHOWN';save()},load_.noHelm)}
   /* pages, right under the cells */
   if(max>1){button(x+10,y+172,28,13,'PREV',()=>turn(-1),page>0);ctext((page+1)+'/'+max,x+53,y+176,'#5a3526',null);button(x+68,y+172,28,13,'NEXT',()=>turn(1),page<max-1)}
   /* detail panel */
@@ -323,11 +331,12 @@ function draw(){
       if(sel.cat===1)line('LEVEL '+levelOf(sel.id)+(own&&levelOf(sel.id)<P.lv?'. A SMITH CAN RAISE IT TO '+P.lv:''),'#2f7f86');line(parts.join('  '),'#5a3526');if(sel.cat===1)line(TRAIT[WEAPONS[sel.id].trait],'#8a5a10');if(sel.note)line(sel.note,'#8a5a10');if(sel.perks)line(sel.perks(),'#8a5a10');if(sel.f2)line('ACTIVE FROM FLOOR 2 UP','#8a5a10');if(!own)line(sel.from,'#b5503c');
       if(other(sel))line('FOR THE '+Classes.LIST[sel.cls].name+' ONLY','#b5503c');
       else if(own&&!eq&&sel.cat===1&&!twoUp())line('REPLACES '+WEAPONS[weaponId()].name,'#8a5a10');
-      if(own&&!eq&&sel.slot&&wearing(sel.slot))line('REPLACES '+ARMOR[wearing(sel.slot)].name,'#8a5a10');
-      if(own&&!sel.passive&&!other(sel)&&!(sel.cat===1&&(eq||twoUp()))){const now=totals(),then=preview(sel);ly+=3;line(eq?'IF REMOVED:':'IF EQUIPPED:','#2f7f86');
-        let any=false;for(const[k,label,u]of[['atk','ATTACK','%'],['def','DEFENSE',''],['hp','MAX HP',''],['spd','SPEED','%']]){const d=then[k]-now[k];if(!d)continue;any=true;
-          text(label+' '+now[k]+u,dx+7,ly,'#5a3526',null);R(g,'#5a3526',dx+72,ly+2,7,1);R(g,'#5a3526',dx+77,ly,1,5);R(g,'#5a3526',dx+78,ly+1,1,3);R(g,'#5a3526',dx+79,ly+2,1,1);text(then[k]+u,dx+84,ly,'#5a3526',null);text((d>0?'+':'-')+Math.abs(d),dx+128,ly,d>0?'#3f8a2a':'#c0392b',null);ly+=9}
-        if(!any)line(sel.f2&&!onF2()?'NO CHANGE ON THIS FLOOR':sel.perks?'SAME NUMBERS, ANOTHER PERK':'NO CHANGE','#8a7661')}}
+      const swap=own&&!eq&&sel.slot&&wearing(sel.slot)?ARMOR[wearing(sel.slot)].name:'';
+      if(own&&!sel.passive&&!other(sel)&&!(sel.cat===1&&(eq||twoUp()))){const now=totals(),then=preview(sel);ly+=3;line(eq?'IF REMOVED:':swap?'INSTEAD OF '+swap+':':'IF EQUIPPED:','#2f7f86');
+        /* what you would have, and the difference: two next to each other, so a long description still fits above the button */
+        let n=0;for(const[k,label,u]of[['atk','ATK +','%'],['def','DEF ',''],['hp','MAX HP ',''],['spd','SPEED ','%']]){const d=then[k]-now[k];if(!d)continue;
+          const s=label+then[k]+u,cx=dx+7+n%2*86;text(s,cx,ly,'#5a3526',null);text((d>0?'+':'-')+Math.abs(d),cx+tw(s)+5,ly,d>0?'#3f8a2a':'#c0392b',null);if(n++%2)ly+=9}
+        if(n%2)ly+=9;if(!n)line(sel.f2&&!onF2()?'NO CHANGE ON THIS FLOOR':sel.perks?'SAME NUMBERS, ANOTHER PERK':'NO CHANGE','#8a7661')}}
     const label=sel.item?(sel.id==='potion'||sel.id==='gpotion'?'DRINK':window.Hearth?.isMeal(sel.id)?'EAT':null):!own?(sel.craft?'CRAFT ('+(inv.relic||0)+'/3 RELICS)':null):sel.passive?null:sel.cat===1?(eq||twoUp()||other(sel)?null:'EQUIP'):eq?'REMOVE':'EQUIP';
     if(HEALS.includes(sel.id)){const on=heal()===sel.id;button(dx+7,y+150,58,14,label,()=>use(sel),true);button(dx+69,y+150,104,14,on?'ON HOTBAR ['+K('potion').slice(0,5)+']':'PUT ON HOTBAR',()=>{msg=setHeal(sel.id)},on)}
     else if(label)button(dx+30,y+150,120,14,label,()=>use(sel),true)}
@@ -339,7 +348,11 @@ function draw(){
 function key(code){
   const list=rows();let i=Math.max(0,list.findIndex(r=>r.id===pick));
   const act=Object.keys(bind).find(a=>bind[a]===code),C_=grid().c,dir=act==='left'||code==='ArrowLeft'?-1:act==='right'||code==='ArrowRight'?1:act==='up'||code==='ArrowUp'?-C_:act==='down'||code==='ArrowDown'?C_:0;
-  if(dir){const was=i;i=clamp(i+dir,0,list.length-1);while(list[i]?.hole&&list[i+Math.sign(dir)])i+=Math.sign(dir);if(list[i]?.hole)i=was;pick=list[i]?.id;msg='';page=i/size()|0;return true}
+  if(dir&&tab===2){ // the armor lies in columns that go on over the pages. Empty places are stepped over
+    const per=size(),at=(c,r)=>(c/C_|0)*per+r*C_+c%C_;let c=(i/per|0)*C_+i%C_,r=i%per/C_|0;const dc=Math.abs(dir)===1?dir:0,dr=dc?0:Math.sign(dir),all=pages(list.length)*C_;
+    do{c+=dc;r+=dr}while(c>=0&&c<all&&r>=0&&r<SLOTS.length&&list[at(c,r)].hole);
+    if(c>=0&&c<all&&r>=0&&r<SLOTS.length)i=at(c,r);pick=list[i]?.id;msg='';page=i/per|0;return true}
+  if(dir){i=clamp(i+dir,0,Math.max(0,list.length-1));pick=list[i]?.id;msg='';page=i/size()|0;return true}
   if(act==='interact'){use(list[i]);return true}
   if(act==='dodge'){tab=(tab+1)%TABS.length;page=0;msg='';pick=rows()[0]?.id;return true}
   return false}
@@ -353,5 +366,5 @@ return{perk:k=>Wardrobe.perk(k),ARMOR,WEAPONS,ACC,LINES,ITEM_LIST,icon:gearIcon,
   get loadout(){return load_},load(d){load_={...blank(),...d};load_.noHelm=load_.noHelm===true;const w=load_.wear;load_.wear={};for(const s of SLOTS)if(w&&(w[s]===null||ARMOR[w[s]]?.slot===s))load_.wear[s]=w[s];
     if(load_.levels){const l=load_.levels;load_.levels={};for(const id in WEAPONS)load_.levels[id]=clamp(l[id]|0,0,99)}
     if(load_.held){const h=load_.held;load_.held={};for(const c in LINES)if(WEAPONS[h[c]]?.cls===c)load_.held[c]=h[c]}},reset(){load_={...blank(),weapon:{id:'starter'},levels:{},held:{}};tab=0;pick='starter'},
-  get page(){return page},wheel(d){const t=performance.now();if(menu!=='inventory'||t-wheelAt<160)return;wheelAt=t;turn(Math.sign(d))},rows,select(id,t=0){tab=t;pick=id;page=Math.max(0,rows().findIndex(r=>r.id===id))/size()|0},use:id=>use(rows().find(r=>r.id===id))};
+  get page(){return page},get picked(){return pick},wheel(d){const t=performance.now();if(menu!=='inventory'||t-wheelAt<160)return;wheelAt=t;turn(Math.sign(d))},rows,select(id,t=0){tab=t;pick=id;page=Math.max(0,rows().findIndex(r=>r.id===id))/size()|0},use:id=>use(rows().find(r=>r.id===id))};
 })();
