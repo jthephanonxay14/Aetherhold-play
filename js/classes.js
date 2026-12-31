@@ -81,7 +81,7 @@ let easy=0;
 function soft(e,fn){const was=[e.state,e.t,e.chain],inv=e.inv,h=hitstop,stop=Attacks.cancel;if(e.hp>0)Attacks.cancel=()=>{};easy++;try{fn()}finally{Attacks.cancel=stop;easy--}
   if(e.dead){stop(e);return}if(!e.prop&&e.state!=='roar'&&was[0]!=='idle')[e.state,e.t,e.chain]=was;e.inv=inv;hitstop=Math.max(h,Math.min(hitstop,.014))}
 /* swing: a mace blow, not a skill */
-function heal(k,swing){if(P.dead)return;if(swing&&answered&&answered===P.hitSet)k*=2;if(T(swing?'mend':'bloom'))k*=swing?1.5:1.2;window.Mastery?.healed(k);if(T('overflow'))spill(P.max*k-(P.max-P.hp));if(P.hp>=P.max)return;const h=Math.min(Math.max(1,Math.round(P.max*k)),P.max-P.hp);P.hp+=h;num(P.x,P.y-24,'+'+h,'#8fdc5a',false)}
+function heal(k,swing){if(P.dead)return;k*=1+(window.Equip?.perk?.('heal')||0);if(swing&&answered&&answered===P.hitSet)k*=2;if(T(swing?'mend':'bloom'))k*=swing?1.5:1.2;window.Mastery?.healed(k);if(T('overflow'))spill(P.max*k-(P.max-P.hp));if(P.hp>=P.max)return;const h=Math.min(Math.max(1,Math.round(P.max*k)),P.max-P.hp);P.hp+=h;num(P.x,P.y-24,'+'+h,'#8fdc5a',false)}
 /* Waterlily Mace: what would be wasted becomes a shield, up to 12% of max HP. A bigger one from Guarding Light is left alone */
 function spill(n){if(n<=0)return;const top=Math.max(shield?.n||0,Math.round(P.max*.12)),v=Math.min(top,Math.round((shield?.n||0)+n));shield={n:v,max:Math.max(shield?.max||0,Math.round(P.max*.12)),t:Math.max(shield?.t||0,6)}}
 /* Gutterlight Bow: every fourth full arrow that hits falls down near the foe. Walk over it, and the next draw is full at once */
@@ -134,7 +134,7 @@ function tend(c,dt){c.t-=dt;if(Math.hypot(P.x-c.x,P.y-c.y)>400)return false;
   return c.t>0}
 
 /* ---------- the bow: hold to draw, let go to shoot ---------- */
-const power=()=>clamp((P.t-BOW.min)/(BOW.full*(T('quick')?.85:1)-BOW.min),0,1);
+const power=()=>clamp((P.t-BOW.min)/(BOW.full*(T('quick')?.85:1)*(window.Arts?.draw()||1)-BOW.min),0,1);
 function nock(){P.state='draw';P.t=ready?BOW.full:0;ready=false;P.buffer=0;chimed=false;P.aim=aimMouse();P.dir=face(P.aim);beep(200,.12,'triangle',.025,120)}
 function loose(){const k=power(),full=k>=1,mix=(a,b)=>a+(b-a)*k;P.aim=aimMouse();P.dir=face(P.aim);
   shoot({a:P.aim,dmg:mix(BOW.tap,BOW.max)*(!full&&T('snap')?1.3:1),v:mix(BOW.speedTap,BOW.speedMax),range:mix(BOW.rangeTap,BOW.rangeMax),kb:mix(BOW.kbTap,BOW.kbMax),big:full,pierce:full?T('pierce')?2:1:0,...(full&&T('chill')?{type:'slow',dur:1.5}:{}),col:full?'#ffd45e':null,drop:full&&T('fetch')});

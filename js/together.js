@@ -23,7 +23,7 @@ if(!/^#together(=[A-Za-z]{4})?$/.test(location.hash)){
     document.body.appendChild(row);const t=setInterval(()=>{if(started){row.remove();clearInterval(t)}},100)}
   return{on:false,open,get asking(){return asking&&!started}}}
 /* TUNING. SHARE: how close you must be to a kill to get your own loot and XP. FULL: players in one game */
-const SHARE=340,SEND=1/20,O='#2b1a22',TEAL='#7fe8dc',VERSION=10,FULL=4;
+const SHARE=340,SEND=1/20,O='#2b1a22',TEAL='#7fe8dc',VERSION=11,FULL=4;
 /* what a hit may change on a foe, and what else the friends need to see of it */
 const FIELDS=['steel','grit','calm','go'],SEE=['casting','phase','grp','dur','pounce','anim','ang','castT','z','beat','tongue','look','sunk','third','hid'];
 const COL={swordsman:'#dfe6f2',archer:'#a5e27a',mage:'#c9a0ff',healer:'#ffd45e'},TINT=['#7fe8dc','#ffb45e','#c9a0ff','#a5e27a'];      // one color per player
@@ -88,8 +88,12 @@ function settle(dt){if(!playing||mute)return;if(region()!==place)change(region()
   if(leads.length||unsure()){wait=0;return}
   wait+=dt;if(!l.length||wait>(place==='deep'?2:.35)&&l.every(m=>m.id>me))claim()}
 /* a strong foe that anybody here still has to beat is there for everybody. Whoever has beaten it before only gets a small thank-you for helping (helped in floor2.js) */
-const wants=()=>Object.keys(floor2.born).filter(id=>floor2.born[id].at===place&&!floor2.born[id].had());
-function chores(){if(!ms||!playing||!floor2.state.on||place==='deep'||!shares(place)||floor2.state.fade)return;
+const wants=()=>place==='town'?Returns.wants()?['silvermane']:[]:Object.keys(floor2.born).filter(id=>floor2.born[id].at===place&&!floor2.born[id].had());
+/* the rare beast of Floor 1 comes when anybody up there still has to beat it. RARE is its number */
+const RARE=902;let rareT=0;
+function beast(){if(!ms||!playing||place!=='town'||floor2.state.on)return;const need=wants().length||near().some(m=>m.want?.includes('silvermane')),b=boars.find(b=>b.rare);
+  if(need&&!b&&performance.now()>rareT)boars.push(Object.assign(Returns.make(),{tid:RARE}));else if(!need&&b&&!b.aggro)boars=boars.filter(o=>o!==b)}
+function chores(){beast();if(!ms||!playing||!floor2.state.on||place==='deep'||!shares(place)||floor2.state.fade)return;
   const all=everyone(),need=new Set([...wants(),...near().flatMap(m=>m.want||[])]);
   for(const id of need){const D=Object.hasOwn(floor2.born,id)&&floor2.born[id];if(!D||D.at!==place)continue;
     const is=e=>e.elite===id||'boss:'+e.boss2===id,e=floor2.state.enemies.find(is);if(e&&!e.dead){e.gone=0;continue}
@@ -100,8 +104,8 @@ const KEYS={f3:()=>[Floor3.state.boss&&'pass'],lab:()=>{const s=Labyrinth.state;
 const ajar=()=>[...opened,...(KEYS[place]?.()||[]).filter(Boolean)];
 const secret=m=>!!(place==='f4'?Floor4.hush(m):place==='f5'&&Floor5.hush(m));
 
-/* ---------- the foes of Floor 1. The rare beast stays out of it. Cinderhorn is always there for a group, also when somebody has beaten it before ---------- */
-const only=()=>{boars=boars.filter(b=>!b.rare);if(!boars.some(b=>b.lord))boars.push(newLord());let i=0;for(const b of boars)if(!b.prop)b.tid=b.boss?900:b.lord?901:i++};
+/* ---------- the foes of Floor 1. Cinderhorn is always there for a group, also when somebody has beaten it before ---------- */
+const only=()=>{boars=boars.filter(b=>!b.rare||b.tid===RARE);if(!boars.some(b=>b.lord))boars.push(newLord());let i=0;for(const b of boars)if(!b.prop&&!b.rare)b.tid=b.boss?900:b.lord?901:i++};
 const inVaultAt=p=>p.x>1500&&p.x<2900&&p.y<500;
 spawnWorld=function(){base.spawnWorld();only()};
 
@@ -123,10 +127,10 @@ function act(b,dt,fn){
   if(!playing||!shares(place)||b.prop&&b.f2)return fn(b,dt);
   if(!ms){b.inv=Math.max(0,b.inv-dt);b.flash=Math.max(0,b.flash-dt);return}
   if(b.f2&&!shared(b))b.tid=nextId++;if(!shared(b))return fn(b,dt);
-  if(b.f2&&(b.boss2||b.elite)&&place!=='deep')stout(b);
+  if((b.f2&&(b.boss2||b.elite)||b.rare)&&place!=='deep')stout(b);
   if(!near().length)return fn(b,dt);
   if(b.f2&&b.dead){if(b.elite||b.ambush||b.depth||b.boss2||b.rt>dt||!near().some(m=>Math.hypot(m.x-b.hx,m.y-b.hy)<260))fn(b,dt);return}      // nobody comes back to life next to a friend
-  if(b.boss&&!b.dead&&b.state==='idle'&&b.hp>=b.max){b.grp=1+.75*near().length;b.hp=b.max=Math.round(tough(b.raw,1)*b.grp)}      // more players, more health
+  if(b.boss&&!b.dead&&b.state==='idle'&&b.hp>=b.max){b.grp=Crew.share(near().length);b.hp=b.max=Math.round(tough(b.raw,1)*b.grp)}      // more players, more health
   if(b.lord)lordTime(b,dt);
   const m=target(b),mine=P,F=floor2.state,a=shots,n=a.length,c=F.shots,k=c.length,was=b.state,z=hazards,zn=z.length;b.at_=m?m.id:me;
   const hid=b.hid,blind=b.blind,h2=F.hazards,hn=h2.length,lab=place==='lab'&&b.cell!==undefined;
@@ -138,7 +142,7 @@ function act(b,dt,fn){
   if(b.lord&&!b.dead&&reach(m||mine,b))burn(b,m||mine,was);
   if(b.boss&&!b.dead&&b.aggro)splash(b,m||mine,was)}
 /* bosses and strong foes have more health for every player who is close. Somebody who comes later makes it more too, but it stays at the same share */
-function stout(b){if(b.dead)return;const n=1+(b.boss2?.75:.6)*near().filter(m=>!m.dead&&Math.hypot(m.x-b.x,m.y-b.y)<600).length,old=b.grp||1;
+function stout(b){if(b.dead)return;const k=near().filter(m=>!m.dead&&Math.hypot(m.x-b.x,m.y-b.y)<600).length,n=b.boss2?Crew.share(k):1+.6*k,old=b.grp||1;
   if(n===old||n<old&&(b.aggro||b.hp<b.max))return;b.solo=b.solo||b.max/old;const share=b.hp/b.max;b.grp=n;b.max=Math.round(b.solo*n);b.hp=Math.max(1,Math.round(b.max*share))}
 /* the bosses above Floor 1 only know one player as well. The same blows as in updateBoss2 in floor2.js, for the others */
 function wallop(b,aim,was){const A=floor2.ATK[b.boss2],C=floor2.BOSSES[b.boss2],k=b.phase===2?1.15:1,done=was!==b.state;
@@ -151,7 +155,7 @@ function wallop(b,aim,was){const A=floor2.ATK[b.boss2],C=floor2.BOSSES[b.boss2],
     if(v)strike(p,Math.round(v*k),b.x,b.y)}}
 /* Cinderhorn: more health with more players, whole again when nobody is left standing in there, and back again a while after a win */
 function lordTime(b,dt){const n=everyone().filter(p=>inVaultAt(p)&&!p.dead).length;
-  if(n){b.off=0;if(!b.dead&&b.hp>=b.max&&b.state==='intro'){b.grp=1+.75*near().length;b.hp=b.max=Math.round(tough(b.raw,1)*b.grp)}return}
+  if(n){b.off=0;if(!b.dead&&b.hp>=b.max&&b.state==='intro'){b.grp=Crew.share(near().length);b.hp=b.max=Math.round(tough(b.raw,1)*b.grp)}return}
   b.off=(b.off||0)+dt;if(b.off>(b.dead?30:4)&&(b.dead||b.hp<b.max||b.phase>1)){Attacks.cancel(b);b.queue=null;b.casting=null;Object.assign(b,newLord(),{off:0,dead:false});hazards=[]}}
 /* its own code only knows one player, like Grimtusk's */
 function burn(b,aim,was){const C=CFG.lord,hard=b.phase===2?C.p2.dmg:1,done=was!==b.state;
@@ -180,7 +184,7 @@ const tick=Skills.tick;Skills.tick=(b,dt)=>!ms&&shared(b)?dt:tick(b,dt);
 
 /* ---------- hits ---------- */
 /* foes have the health of the host's level. This makes a blow take the same share of it as in the player's own solo game */
-const alone_=b=>{if(b.raw)return tough(b.raw,1);const C=b.boss2?floor2.BOSSES[b.boss2]:b.C||floor2.E[b.type];return b.f2&&C?tough(C.hp,floorOf(place)):b.max},scale=b=>b.prop?1:b.max/(b.grp||1)/alone_(b);
+const alone_=b=>{if(b.raw)return tough(b.raw,1);const C=b.boss2?floor2.BOSSES[b.boss2]:b.C||floor2.E[b.type];return b.f2&&C?tough(C.hp*(b.boss2?Crew.HP:1),floorOf(place)):b.max},scale=b=>b.prop?1:b.max/(b.grp||1)/alone_(b);
 hurtBoar=function(b,...a){
   if(!shared(b)||ms&&!host())return base.hurtBoar(b,...a);
   const was=b.hp,wasDead=b.dead,s=b.state,t=b.t;
@@ -209,9 +213,10 @@ function fell(b){if(b.dead)return;b.hp=0;delete b.fx;cancel(b);
   if(b.state==='gone'){b.dead=true;return}                                 // sent away by watch.js, not killed
   if(b.prop){b.dead=true;return}
   /* a boss or a strong foe counts for everybody who was in that fight, also for those who fell in it */
-  const big=b.f2&&(b.boss2||b.elite),got=(!P.dead||api.down||big)&&Math.hypot(P.x-b.x,P.y-b.y)<(big?640:SHARE*(b.boss||b.lord?1.6:1));
+  const big=b.f2&&(b.boss2||b.elite),got=(!P.dead||api.down||big)&&Math.hypot(P.x-b.x,P.y-b.y)<(big?640:SHARE*(b.boss||b.lord||b.rare?1.6:1));
   if(b.lord){if(got&&inVaultAt(P))lordWon(b);else{b.dead=true;shatter(b.x,b.y-18);sfx.die()}return}
   if(b.f2){if(got)floor2.slain(b);else{b.dead=true;b.rt=45;shatter(b.x,b.y-9);sfx.die()}return}
+  if(b.rare){rareT=performance.now()+4e4;b.dead=true;boars=boars.filter(o=>o!==b);for(const o of[-10,10])shatter(b.x+o,b.y-10);sfx.die();if(got)Returns.won(b);return}
   if(b.boss){if(got)bossWon(b);else{b.dead=true;b.rt=bossRt=CFG.boss.respawn;shatter(b.x,b.y-14);sfx.die()}return}
   b.dead=true;b.rt=b.spit?CFG.spitter.respawn:CFG.boar.respawn;shatter(b.x,b.y-7);sfx.die();if(!got)return;
   if(b.spit){dropSpitterLoot(b.x,b.y);bountyKill('spit');gain(CFG.spitter.xp)}else{kills++;dropLoot(b.x,b.y);questKill();bountyKill('boar');gain(CFG.boar.xp)}}
@@ -228,7 +233,7 @@ const pics=()=>{const now=Look.art(),o={};for(const d in now)o[d]=[0,1,3].map(i=
 function beat(){
   const now=Look.art(),all=++seq%10===0;
   const m={k:'me',nm:Creator.name,q:seq,pl:place,x:r1(P.x),y:r1(P.y),dir:P.dir,s:P.state,t:r2(P.t),a:r2(P.aim),n:P.step,an:r1(P.anim||0),hp:Math.round(P.hp),max:P.max,dead:P.dead?1:0,inv:r2(P.inv),lv:P.lv,c:Classes.id,busy:menu||dialog?1:0,ms:ms&&shares(place)?1:0,sf:floor2.state.on&&floor2.safeAt(P.x,P.y)?1:0};
-  if(all){m.op=ajar();if(floor2.state.on)m.wa=wants()}if(ms&&place==='lab')m.lb=Labyrinth.tell();
+  if(all){m.op=ajar();m.wa=wants();if(ms&&place==='town')m.ra=boars.some(b=>b.rare)?1:0}if(ms&&place==='lab')m.lb=Labyrinth.tell();
   for(const f of extra)f(m);if(host()){m.foes=foes(all);m.all=all?1:0;if(all&&place!=='town')m.ids=boars.filter(b=>shared(b)&&!b.prop).map(b=>b.tid)}const s=JSON.stringify(m);
   for(const l of links){if(!open_line(l))continue;const line=l.fast?.readyState==='open'?l.fast:l.ch;
     if(l.art!==now){l.art=now;write(l,{k:'art',o:pics()})}
@@ -243,7 +248,8 @@ function meet(m,id){
   a.state=String(m.s);a.step=clamp(fin(m.n)|0,0,3);a.aim=fin(m.a);a.anim=fin(m.an);a.max=Math.max(1,fin(m.max,100));a.hp=clamp(fin(m.hp),0,a.max);a.inv=Math.max(a.inv>.3?a.inv:0,fin(m.inv));a.lv=clamp(fin(m.lv,1)|0,1,99);a.cls=COL[m.c]?m.c:'swordsman';a.busy=!!m.busy;
   const dead=!!m.dead;if(dead&&!a.dead){shatter(a.x,a.y-9);if(here(a))say(nameOf(a)+(m.f>0?' IS DOWN. HELP THEM UP!':' FELL'),'#ffb0a0')}a.dead=dead;api.news?.(a,m);return true}
 /* a foe this game has not seen before. Strong ones come from their own floor's file, so that they bring their name, picture and reward along */
-function birth(q){const c=q[19];if(!Array.isArray(c)||q[8]||!floor2.state.on)return null;const key=c[0]||(c[1]?'boss:'+c[1]:''),x=fin(q[1]),y=fin(q[2]);let b=null;
+function birth(q){if(q[0]===RARE&&place==='town'&&!floor2.state.on&&!q[8]&&performance.now()>rareT){const b=Object.assign(Returns.make(),{tid:RARE,x:fin(q[1]),y:fin(q[2])});boars.push(b);return b}
+  const c=q[19];if(!Array.isArray(c)||q[8]||!floor2.state.on)return null;const key=c[0]||(c[1]?'boss:'+c[1]:''),x=fin(q[1]),y=fin(q[2]);let b=null;
   if(key){if(!Object.hasOwn(floor2.born,key))return null;b=floor2.born[key].make();b.x=x;b.y=y}
   else{if(!Object.hasOwn(floor2.E,q[16]))return null;b=floor2.make(q[16],x,y);if(x<-12000)Object.assign(b,{f3:true,look:q[16]})}
   if(c[2])b.group=c[2];if(c[3])b.pack=c[3];if(c[4])b.ambush=c[4];if(c[5])b.depth=true;if(c[6]>=0){b.cell=c[6];b.hid=true}if(c[7])b.look=c[7];if(c[8])b.wave=c[8];
@@ -257,7 +263,7 @@ function puppet(q,n){let b=byId(q[0]);
   if(b.boss){bossRt=dead?b.rt:0;if(was==='tellSlam'&&b.state==='recover'){slamFx={x:b.x,y:b.y,t:0};shake=7;beep(70,.4,'square',.08,-30)}}
   b.aggro=!!q[10];b.cx=fin(q[11]);b.cy=fin(q[12]);const f=unpack(q[14]);if(f)b.fx=f;else delete b.fx;FIELDS.forEach((k,i)=>{b[k]=q[15]?.[i]??undefined});SEE.forEach((k,i)=>{if(k==='hid'&&place==='lab')return;b[k]=q[17]?.[i]??undefined});if(b.anim===undefined)b.anim=0;if(q[18]){b.hx=fin(q[18][0]);b.hy=fin(q[18][1])}}
 /* what a friend says to all is passed on by the host, with their number on it */
-const PASS=['me','art','arrow','hit','ping','help','kill','hurt','shot','ember','zone','cancel','watch','watchwon','deep','clear','go','lab','ambush','list','foes'];
+const PASS=['me','art','arrow','cast','aid','hit','ping','help','kill','hurt','shot','ember','zone','cancel','watch','watchwon','deep','clear','go','lab','ambush','list','foes'];
 function hear(l,raw){let m;try{m=JSON.parse(raw)}catch(e){return}if(!m||typeof m!=='object')return;
   l.quiet=0;
   if(m.k==='hello')return greet(l,m);
@@ -271,6 +277,7 @@ function hear(l,raw){let m;try{m=JSON.parse(raw)}catch(e){return}if(!m||typeof m
   if(m.k==='me'){if(meet(m,id)&&!ms&&m.ms&&m.pl===place&&!mute){if(m.lb&&place==='lab')Labyrinth.take(m.lb);
       if(lead_!==id){lead_=id;for(const b of boars)delete b.kq}
       if(Array.isArray(m.foes))for(const q of m.foes)puppet(q,m.q);
+      if(m.all&&m.ra===0&&boars.some(b=>b.rare))boars=boars.filter(b=>!b.rare);
       if(m.all&&Array.isArray(m.ids)&&floor2.state.on){if(place==='deep')fresh=true;const set=new Set(m.ids),F=floor2.state,gone=e=>!e.prop&&!set.has(e.tid);if(F.enemies.some(gone))setList(F.enemies.filter(e=>!gone(e)))}}
     pump();return}
   const from=!ms&&!!mates.get(id)?.ms&&mates.get(id).place===place;
@@ -284,6 +291,8 @@ function hear(l,raw){let m;try{m=JSON.parse(raw)}catch(e){return}if(!m||typeof m
   else if(m.k==='zone'&&from&&m.o)add({...m.o,owner:byId(m.id)});
   else if(m.k==='cancel'&&from){const b=byId(m.id);if(b)cancel(b)}
   else if(m.k==='arrow'){const o=m.o||{},a=mates.get(id);if(a&&here(a))flying.push({x:fin(o.x),y:fin(o.y),a:fin(o.a),v:clamp(fin(o.v,300),50,600),left:clamp(fin(o.range,120),0,300),orb:!!o.orb,col:/^#[0-9a-f]{3,6}$/i.test(o.col)?o.col:'#fff'})}
+  else if(m.k==='cast'){const a=mates.get(id);if(a&&here(a)&&!mute&&Math.hypot(a.x-P.x,a.y-P.y)<700)Arts.ghost(a,m)}
+  else if(m.k==='aid'){if(m.p===place)Arts.take(m.o)}
   else if(m.k==='list'){if(ms&&floor2.state.on&&place!=='deep')sendTo(id,{k:'foes',p:place,q:seq,l:foes(2)})}
   else if(m.k==='foes'){if(from&&!mute&&floor2.state.on&&Array.isArray(m.l)){for(const q of m.l)puppet(q,fin(m.q));fresh=true;own=null}}
   else if(m.k==='lab'){if(place==='lab')Labyrinth.take({f:m.f,c:Labyrinth.tell().c})}
@@ -319,7 +328,7 @@ function pump(){
   flying=flying.filter(o=>{const s=Math.min(o.left,o.v*dt);o.x+=Math.cos(o.a)*s;o.y+=Math.sin(o.a)*s;return(o.left-=s)>0});
   flush();if((now-lastSend)/1000>=SEND){lastSend=now;beat()}}
 update=function(dt){
-  stepped=false;base.update(dt);if(!floor2.state.on&&(boars.some(b=>b.rare)||!boars.some(b=>b.tid===901)))only();
+  stepped=false;base.update(dt);if(!floor2.state.on&&(boars.some(b=>b.rare&&b.tid!==RARE)||!boars.some(b=>b.tid===901)))only();
   api.step?.(dt);
   if(!linked())return;if(stepped)owed=Math.max(-.05,owed-dt);
   for(const o of Classes.arrows)if(!told.has(o)){told.add(o);tell({k:'arrow',o:{x:r1(o.x),y:r1(o.y),a:r2(o.a),v:o.v,range:o.range,orb:!!o.orb,col:o.col}})}
@@ -450,7 +459,9 @@ function call(code){let answered=false;const l=links[0]||newLink();
 /* the save is loaded as always; only the place is another one, whatever floor you were on. Your spawn point stays what it was */
 function start(){if(floor2.state.on)floor2.leave();P.x=START.x;P.y=START.y;spawnWorld();snapCam();build()}
 /* down, felled, joined, news, pump, step, scene, hud and travel are filled in by party.js */
-const api={on:true,start,solo,act,mark(){stepped=true},count:z=>everyone().filter(p=>!p.dead&&Attacks.within(z,p)).length,who,say,send,sendTo,strike,near,everyone,mates,extra,handle:(k,f)=>on[k]=f,nameOf,
+const api={on:true,start,solo,act,
+  /* friends see your skills, and get what is meant for them. Pictures only: see ghost in arts.js */
+  cast(id,a){if(!linked()||!near().length)return;const s=Classes.spot();tell({k:'cast',id,a:r2(a),x:r1(s.x),y:r1(s.y)})},aid(id,o){sendTo(id,{k:'aid',p:place,o})},mark(){stepped=true},count:z=>everyone().filter(p=>!p.dead&&Attacks.within(z,p)).length,who,say,send,sendTo,strike,near,everyone,mates,extra,handle:(k,f)=>on[k]=f,nameOf,
   members:()=>playing?[...mates.values()].map(m=>({name:nameOf(m),hp:Math.round(m.hp),max:m.max,col:tint(m.id),away:m.away,far:here(m)||m.away?0:floorOf(m.place),dead:m.dead,down:m.dead&&m.down>0?Math.ceil(m.down):0})):[],tint,edge,master,friend,pictures,people,tell,toMaster:toLead,landed,move,floorOf,
   close:e=>everyone().some(p=>Math.abs(e.x-p.x)<460&&Math.abs(e.y-p.y)<340),lent:k=>opened.has(k),
   dots(dot,n){for(const m of near())if((!m.dead||m.down>0)&&!secret(m))dot(m,m.down>0&&(time*4|0)%2?'#ff5747':tint(m.id),n)},

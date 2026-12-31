@@ -417,7 +417,7 @@ const GOLEM=art(["......GGGGGG........","....GGsSSSSsGG......","...ssSSSSSSSSss.
 const HUSK=art(["b..b...........b..b.","bb.b..b.....b..b.bb.",".bbbbbb.....bbbbbb..","....bbbb...bbbb.....",".......bwwwb........","......wwwwwww.......","......wrwwwrw.......",".......wwwww........","..dddddbwwwbddddd...",".dggGgbbbbbbbgGggd..",".dgggbbwbbbwbbgggd..",".dd.dbbbwwwbbbd.dd..",".bb..bbbbbbbbb..bb..",".bb..bb.....bb..bb..",".....bb.....bb......","....BBB.....BBB....."]);
 const QUEENART=[PAL,{...PAL,g:'#7a3048',G:'#b04a62',d:'#4a1c30',e:'#fff'}].map(p=>art(["....e...e...e....","....G..GGG..G....","....GGGGGGGGG....",".....gwwwwwg.....",".....wrwwwrw.....","......wwwww......",".r...gGGGGGg...r.",".gg.gggGrGggg.gg.","..ggggGGrGGgggg..","....dgggrgggd....","...dggGGrGGggd...","..dgggGGGGGgggd..",".dggrggGGGggrggd.",".dgggggggggggggd.","ddggdggdddggdggdd","d.dd.dd...dd.dd.d"],p));
 function newEnemy(type,x,y,group){const C=E[type],hp=tough(C.hp,x<-70000?5:x<-50000?4:x<-12000?3:2);return{f2:true,type,x,y,hx:x,hy:y,r:C.r,hp,max:hp,group,state:'idle',t:rand(.3,1.5),inv:0,flash:0,kx:0,ky:0,face:'r',anim:0,cx:1,cy:0,aggro:false,dead:false,rt:0}}
-function newBoss2(kind,x,y){const C=BOSSES[kind],hp=tough(C.hp,x<-70000?5:x<-50000?4:x<-12000?3:2);return{f2:true,boss2:kind,x,y,hx:x,hy:y,r:C.r,hp,max:hp,state:'idle',t:1.5,dur:1,inv:0,flash:0,kx:0,ky:0,face:'r',anim:0,cx:1,cy:0,ang:0,phase:1,last:'',aggro:false,dead:false,away:0}}
+function newBoss2(kind,x,y){const C=BOSSES[kind],hp=tough(C.hp*(window.Crew?.HP||1),x<-70000?5:x<-50000?4:x<-12000?3:2);return{f2:true,boss2:kind,x,y,hx:x,hy:y,r:C.r,hp,max:hp,state:'idle',t:1.5,dur:1,inv:0,flash:0,kx:0,ky:0,face:'r',anim:0,cx:1,cy:0,ang:0,phase:1,last:'',aggro:false,dead:false,away:0}}
 const homeOf=(id,D)=>{const t=OL.MOVED[id]||D.t;return{x:wx(t[0])+8,y:wy(t[1])+8}};
 function foe(id,D){const h=homeOf(id,D),e=newEnemy(D.type,h.x,h.y,D.group);e.pack=id;
   e.C={...E[D.type],name:D.name,hp:D.hp,dmg:D.dmg,speed:D.speed,xp:D.xp,sight:150,col:[60,90]};e.hp=e.max=tough(D.hp,2);e.r=Math.round(e.r*1.3);e.elite=id;e.scale=D.scale;e.count=0;return e}
@@ -899,7 +899,7 @@ blocked=function(x,y,r){
   return!!l&&l.some(s=>x+r>s.x&&x-r<s.x+s.w&&y+r*.6>s.y&&y-r*.6<s.y+s.h)};
 /* the potion key drinks the kind you chose, or the other one if you have run out. An id forces one kind */
 drink=function(id=window.Equip?Equip.healNow():'potion'){return id==='gpotion'?drinkGreater():base.drink()};
-function drinkGreater(){if(P.dead||!inv.gpotion||P.hp>=P.max)return false;inv.gpotion--;const h=Math.min(120,P.max-P.hp);P.hp+=h;num(P.x,P.y-24,'+'+h,'#e0a0ff',true);sparks(P.x,P.y-10,18,['#b04ad8','#fff'],70);beep(520,.2,'sine',.06,400);save();return true}
+function drinkGreater(){if(P.dead||!inv.gpotion||P.hp>=P.max)return false;inv.gpotion--;const h=Math.min(Math.round(120*(1+(window.Equip?.perk?.('heal')||0))),P.max-P.hp);P.hp+=h;num(P.x,P.y-24,'+'+h,'#e0a0ff',true);sparks(P.x,P.y-10,18,['#b04ad8','#fff'],70);beep(520,.2,'sine',.06,400);save();return true}
 hurtBoar=function(b,...a){return b.f2?hurtF2(b,...a):base.hurtBoar(b,...a)};
 icon=function(type,x,y){if(!icon2(type,x,y))base.icon(type,x,y)};
 update=function(dt){

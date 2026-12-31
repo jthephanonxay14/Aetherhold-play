@@ -55,8 +55,8 @@ function watch(dt){
 
 /* ---------- drawing ---------- */
 /* the card sits low and stays see-through during a fight, so it hides neither the boss nor a warning on the ground */
-function drawCard(){const W=WHO[card.id],t=card.t,k=clamp(t/.25,0,1)*clamp((CARD-t)/.4,0,1),big=tw(W.name)*3<VW-40?3:2,y=Math.round(VH*.66),dark=Scenes.active?.72:.42,w=Math.round((VW+20)*k);
-  g.globalAlpha=dark*k;R(g,'#0c0812',VW/2-w/2,y-6,w,big*7+24);g.globalAlpha=k;R(g,W.col,VW/2-w/2,y-7,w,1);R(g,W.col,VW/2-w/2,y+big*7+18,w,1);
+function drawCard(){const W=WHO[card.id],t=card.t,k=clamp(t/.25,0,1)*clamp((CARD-t)/.4,0,1),big=tw(W.name)*3<VW-40?3:2,y=Math.round(VH*.66),dark=Scenes.active?.72:.42,w=Math.round((VW+20)*k),crew=!Returns.HUNTS[card.id]&&!window.Together?.linked?11:0;
+  g.globalAlpha=dark*k;R(g,'#0c0812',VW/2-w/2,y-6,w,big*7+24+crew);g.globalAlpha=k;R(g,W.col,VW/2-w/2,y-7,w,1);R(g,W.col,VW/2-w/2,y+big*7+18+crew,w,1);if(crew)ctext('MADE FOR 2 TO 4 PLAYERS',VW/2,y+big*7+18,'#fff8e7',O);
   const x=Math.round(VW/2+(1-clamp(t/.35,0,1))**2*40);ctext(W.name,x,y,'#fff8e7',O,big);ctext(W.title,VW/2,y+big*7+7,W.col,O);g.globalAlpha=1}
 function drawWin(){
   buttons=[];const w=shown;if(!w){menu=null;return}

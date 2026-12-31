@@ -43,6 +43,7 @@ const PAL={
   boarlegs:{l:'#a8713f',M:'#d9b27c'},thornlegs:{l:'#5a8a48',M:'#a5cf6a'},
   boarboots:{o:'#5e3826',n:'#f6e3b4'},thornboots:{o:'#35592f',n:'#c9a24a'}};
 /* rows in the order front, back, side */
+Object.assign(PAL,Wardrobe.PAL);const like=Wardrobe.shape;      // armor of wardrobe.js: its own colours on a shape from here or from there
 const HEADS={
   duskhat:[["....kkkkkk....","...kKKkkkkk...","...wwwwwwww...",".KKKkkkkkkkkk."],["....kkkkkk....","...kKKkkkkk...","...wwwwwwww...",".KKKkkkkkkkkk."],["....kkkkkk....","...kKKkkkkk...","...wwwwwwww...","..KKkkkkkkkkk."]],
   silverhelm:[["....kkKKkk....","...kkKKkkkk...","..kkKKkkkkkk..","..kwwwwwwwwk..","..kshsssshsk..","..ksessssesk..","..ksissssisk..","...kbssssbk..."],
@@ -54,6 +55,7 @@ const HEADS={
   thornhood:[["....kkkkkk....","...kkKKkkkk...","..kkKKkkkkkk..",".kkwwwwwwwwkk.",".kwhsshssshwk.",".kwsesssseswk.",".kwsissssiswk.","..kwbssssbwk.."],
              ["....kkkkkk....","...kkKKkkkk...","..kkKKkkkkkk..",".kkkkkkkkkkkk.",".kkkkkKKkkkkk.",".kkkkkKKkkkkk.",".kkkkkkkkkkkk.","..wwwwwwwwww.."],
              ["....kkkkkk....","...kkKKkkkk...","..kkKKkkkkkk..",".kkkkkkkwwww..",".kkkkkkwssss..",".kkkkkwssses..",".kkkkkwsssis..","..kkkkwsssbs.."]]};
+Object.assign(HEADS,Wardrobe.HEADS);
 const CHESTS={
   duskcoat:[["...vzcsszvv...","..vvvzzvvvvv..",".VvvvzzvvvvvV.",".svvvzvzvvvvs.","..vLLLggLLLv..","..VvvzvvzvvV.."],
             ["...vvvvvvvv...","..VvvvvvvvvV..",".VvvvvvvvvvvV.",".svvvvvvvvvvs.","..vLLLLLLLLv..","..VvvvvvvvvV.."],
@@ -79,18 +81,18 @@ function build(o){
     const m=[...head,...body,...legs[i]].map(r=>[...r.padEnd(14,'.')]);
     const over=(rows,y)=>rows.forEach((r,j)=>{m[y+j]=[...r]});
     /* a circlet sits in the hair instead of covering it: a band, a stone in front and a small fin on each side */
-    if(o.head==='tidecirclet'){for(let x=0;x<14;x++)if(m[3][x]!=='.')put(m,3,x,'w');for(const[y,x,c]of[[[3,6,'K'],[3,7,'K'],[2,1,'K'],[2,12,'K'],[3,1,'k'],[3,12,'k']],[[2,1,'K'],[2,12,'K'],[3,1,'k'],[3,12,'k']],[[1,3,'K'],[2,3,'K'],[2,4,'k'],[3,4,'k'],[3,11,'K']]][v])put(m,y,x,c)}
-    else if(o.head)over(HEADS[o.head][v],0);
-    if(o.chest)over(CHESTS[o.chest][v],8);
+    if(like(o.head)==='tidecirclet'){for(let x=0;x<14;x++)if(m[3][x]!=='.')put(m,3,x,'w');for(const[y,x,c]of[[[3,6,'K'],[3,7,'K'],[2,1,'K'],[2,12,'K'],[3,1,'k'],[3,12,'k']],[[2,1,'K'],[2,12,'K'],[3,1,'k'],[3,12,'k']],[[1,3,'K'],[2,3,'K'],[2,4,'k'],[3,4,'k'],[3,11,'K']]][v])put(m,y,x,c)}
+    else if(o.head)over(HEADS[like(o.head)][v],0);
+    if(o.chest)over(CHESTS[like(o.chest)][v],8);
     if(o.legs){for(let y=13;y<18;y++)for(let x=0;x<14;x++){const c=m[y][x];if(y===13&&c==='t'||c==='p')put(m,y,x,y===15?'M':'l')}}
-    if(o.chest==='coat')for(const x of TAILS[v])put(m,14,x,'v');
-    if(o.chest==='duskcoat')for(const y of[14,15])for(const x of TAILS[v])put(m,y,x,y===15?'z':'v');      // a long one
+    if(like(o.chest)==='coat')for(const x of TAILS[v])put(m,14,x,'v');
+    if(like(o.chest)==='duskcoat')for(const y of[14,15])for(const x of TAILS[v])put(m,y,x,y===15?'z':'v');      // a long one
     if(o.feet)for(let y=14;y<18;y++)for(let x=0;x<14;x++)if(m[y][x]==='o'){let e=x;while(m[y][e+1]==='o')e++;      // fold a trim along the top of each boot
       let top=true;for(let k=x;k<=e;k++)if('on'.includes(m[y-1][k]))top=false;if(top)for(let k=x;k<=e;k++)put(m,y,k,'n');x=e}
     if(o.hands)for(const x of v===2?[5,6]:[1,2,11,12]){put(m,10,x,'A');put(m,11,x,'a');put(m,12,x,'a')}      // gauntlets: a cuff, then the hand
     if(o.ring)put(m,11,v===1?1:v===2?6:12,'q');
-    const hang=HANG[L.hair]&&o.head!=='thornhood'?HANG[L.hair][v]:[];      // a hood tucks all of it away, a cap only what is under it
-    for(const[y,x,s]of hang)if(!(o.head&&o.head!=='tidecirclet'&&y<4))[...s].forEach((c,k)=>{if(c!=='.')put(m,y,x+k,c)});
+    const hang=HANG[L.hair]&&like(o.head)!=='thornhood'?HANG[L.hair][v]:[];      // a hood tucks all of it away, a cap only what is under it
+    for(const[y,x,s]of hang)if(!(o.head&&like(o.head)!=='tidecirclet'&&y<4))[...s].forEach((c,k)=>{if(c!=='.')put(m,y,x+k,c)});
     return sprite(m.map(r=>r.join('')),pal,flip)});
   const[hd,hu,hs]=HEADS_OF[L.hair];
   return{down:view(0,hd,FRONT,LEGS_F),up:view(1,hu,BACK,LEGS_F),right:view(2,hs,SIDE,LEGS_S),left:view(2,hs,SIDE,LEGS_S,true)}}

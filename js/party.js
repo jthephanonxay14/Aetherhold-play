@@ -63,17 +63,6 @@ G.hud=()=>{
   if(trip)ctext((trip.pl==='deep'?'TO THE THORN DEPTHS':trip.pl==='throne'?'TO THE BRIAR SOVEREIGN':'BACK TO FIRSTLIGHT')+' IN '+clock_(trip.t),VW/2,VH/2-84,'#ffd45e','#000',2);
   else if(hint>0&&hint<8&&KEY()&&!G.down)ctext('PRESS '+keyName(KEY())+' TO POINT AT A PLACE OR A FOE',VW/2,VH-90,'#a8e6ff')};
 
-/* ---------- Old Grimtusk ---------- */
-/* TUNING: damage before armor. The first gets worse with everyone inside, the second is shared by everyone inside */
-const APART={r:38,tell:2,dmg:18},BOND={r:36,tell:2.5,dmg:56};
-const cast=Attacks.cast;
-Attacks.cast=function(e,id,o){
-  const l=/^(grimtusk|cinder)/.test(id)&&G.master()?G.everyone().filter(p=>!p.dead&&(e.lord?p.x>1500&&p.y<500:inHollow(p.x,p.y))):[];
-  if(l.length<2||(e.duo=(e.duo||0)+1)%3===0)return cast.call(Attacks,e,id,o);
-  const bond=e.duo%3===2,num_=p=>p.id??G.me;e.queue=e.queue||[];e.casting=bond?'CRUSHING STAR':'SCATTERED STONES';beep(110,.6,'sawtooth',.06,180);shake=Math.max(shake,3);
-  if(bond)Attacks.add({owner:e,on:num_(P),x:P.x,y:P.y,share:1,style:'lamp',label:'STAND TOGETHER',...BOND});
-  else for(const p of l)Attacks.add({owner:e,on:num_(p),x:p.x,y:p.y,split:1,style:'blast',label:'SPREAD OUT',...APART});
-  return e.castT=(bond?BOND:APART).tell+.4};
 
 /* ---------- the Thorn Depths ---------- */
 const may=()=>{const s=f2.save();return s.floor2BossDefeated||s.fieldBoss&&s.elites.length>=3};

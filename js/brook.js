@@ -43,7 +43,7 @@ function fight(dt){const e=boss();if(!e)return;
   const p2=e.phase===2,puff=e.beat>0||e.state==='roar';e.look='drum'+(p2?'2':'')+(puff?'_':'')}
 
 /* the perk of its hide: you are ready to roll again sooner */
-const roll=dodge;dodge=function(){const c=P.dcd;roll();if(P.dcd>c&&window.Equip?.bonus('spring'))P.dcd*=.7};
+const roll=dodge;dodge=function(){const c=P.dcd;roll();if(P.dcd>c&&window.Equip)P.dcd*=(Equip.bonus('spring')?.7:1)*(1-Equip.perk('roll'))};
 
 /* ---------- Hessa and Garrick ---------- */
 const[GARRICK,HESSA]=Gorge.folk;

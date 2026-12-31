@@ -16,7 +16,8 @@ function inside(z,who=P){
   const a=dx*Math.cos(z.ang)+dy*Math.sin(z.ang),p=-dx*Math.sin(z.ang)+dy*Math.cos(z.ang);return a>-pad&&a<z.len+pad&&Math.abs(p)<z.w/2+pad}
 function centre(z){if(z.kind!=='lane')return[z.x,z.y];const a=clamp((P.x-z.x)*Math.cos(z.ang)+(P.y-z.y)*Math.sin(z.ang),0,z.len);return[z.x+Math.cos(z.ang)*a,z.y+Math.sin(z.ang)*a]}
 /* playing together: a `share` zone splits its damage between everyone in it, a `split` zone hits harder for everyone in it */
-function hit(z,v){if(P.dead||!inside(z))return;if(z.share||z.split){const n=Math.max(1,window.Together?.count?.(z)||1);v=Math.round(z.share?v/n:v*n)}const[x,y]=centre(z);hurtPlayer(v,x,y)}
+/* a `need` zone is a seal: it strikes everybody near it when nobody stands on it */
+function hit(z,v){if(z.need){if(!P.dead&&Math.hypot(P.x-z.x,P.y-z.y)<340&&!(window.Together?.linked?Together.count(z):inside(z)))hurtPlayer(v,z.x,z.y);return}if(P.dead||!inside(z))return;if(z.share||z.split){const n=Math.max(1,window.Together?.count?.(z)||1);v=Math.round(z.share?v/n:v*n)}const[x,y]=centre(z);hurtPlayer(v,x,y)}
 function impact(z){
   const[c1,c2]=COL[z.style],big=z.r>=45||z.kind==='lane';
   const x=z.kind==='lane'?z.x+Math.cos(z.ang)*z.len/2:z.x,y=z.kind==='lane'?z.y+Math.sin(z.ang)*z.len/2:z.y;
@@ -25,7 +26,7 @@ function impact(z){
   hit(z,z.dmg)}
 function update(dt){
   clock+=dt;flash=Math.max(0,flash-dt);
-  zones=zones.filter(z=>{z.t+=dt;if(z.on!==undefined&&z.t<z.tell-.5){const p=window.Together?.who?.(z.on);if(p&&!p.dead){z.x=p.x;z.y=p.y}}if(z.t<z.tell)return true;
+  zones=zones.filter(z=>{z.t+=dt;if(z.on!==undefined&&z.t<z.tell-.5){const p=window.Together?.linked?Together.who(z.on):P;if(p&&!p.dead){z.x=p.x;z.y=p.y}}if(z.t<z.tell)return true;
     if(!z.landed){z.landed=true;impact(z)}
     else if(z.linger&&z.t<z.tell+z.linger&&(z.tick+=dt)>.45){z.tick=0;hit(z,Math.round(z.dmg*.45))}
     return z.t<z.tell+Math.max(z.linger,.4)})}
@@ -62,7 +63,7 @@ function draw(cx,cy){
     g.globalAlpha=.16;g.fillStyle=c1;path(z,1);g.fill('evenodd');
     g.globalAlpha=.22+.25*k;g.fillStyle=hot?'#fff':c1;path(z,k);g.fill('evenodd');
     g.globalAlpha=.95;g.strokeStyle=hot?'#fff':c1;g.lineWidth=1.5;g.setLineDash([5,3]);g.lineDashOffset=-clock*24;path(z,1);g.stroke();g.setLineDash([]);
-    if(z.label)ctext(z.label,z.x,z.y-z.r-12,hot?'#fff':c1);
+
     if(z.kind!=='lane'&&z.r>26)for(let i=0;i<6;i++){const a=i*TAU/6+clock*2,d=z.r*(1-k*.6);R(g,c2,z.x+Math.cos(a)*d,z.y+Math.sin(a)*d,2,2)}
     g.globalAlpha=1}
 }

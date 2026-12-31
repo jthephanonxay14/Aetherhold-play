@@ -72,12 +72,12 @@ let S=fresh(),cd={},shots2=[],vfx=[],tab=0,sel='cometLunge',toast=null,lastLv=1,
 
 let sets={swordsman:S};      // slots, passives and ranks, kept apart for each class
 const open=id=>P.lv>=DEF[id].lv&&mine(id);
-const has=id=>S.passives.includes(id)&&open(id);
+const has=id=>S.passives.includes(id)&&!!DEF[id]&&open(id);
 const cdLeft=id=>id==='cometLunge'?P.scd:id==='harvestCrescent'?P.scd2:cd[id]||0;
 /* ---------- ranks: points come from your level, so nothing but the ranks is saved ---------- */
 const rank=id=>S.ranks[id]||0,spent=()=>Object.values(S.ranks).reduce((a,b)=>a+b,0),points=()=>Math.max(0,P.lv-1-spent());
 const perk=t=>window.Equip?.trait(t);
-const cdOf=id=>DEF[id].cd()*(1-RANK_CD*rank(id))*(perk('focus')?.9:1),dmgOf=id=>(DEF[id].dmg?.()||0)*(1+RANK_DMG*rank(id))*(perk('potent')?1.1:1);
+const cdOf=id=>DEF[id].cd()*(1-RANK_CD*rank(id))*(perk('focus')?.9:1)*(1-(window.Equip?.perk?.('cool')||0)),dmgOf=id=>(DEF[id].dmg?.()||0)*(1+RANK_DMG*rank(id))*(perk('potent')?1.1:1)*(1+(window.Equip?.perk?.('skill')||0))*(window.Arts?.power()||1);
 function upgrade(id){if(!open(id)||rank(id)>=MAX_RANK||points()<1)return false;S.ranks[id]=rank(id)+1;sfx.up();save();return true}
 function resetRanks(){S.ranks={};beep(500,.1,'triangle',.04,-200);save()}
 const foes=()=>boars.filter(b=>!b.dead);
@@ -97,9 +97,9 @@ function load(d){
   cd={};shots2=[];vfx=[];toast=null;sets={};
   for(const c of CLASSES)sets[c]=read(d?.sets?.[c]||(c===(d?.cls||'swordsman')?d:null),c);
   S=sets[cls()];first();lastLv=P.lv}
-function first(){tab=0;sel=Object.keys(DEF).find(k=>DEF[k].br===0&&mine(k))}
+function first(){tab=0;page=0;sel=Object.keys(DEF).find(k=>DEF[k].br===0&&mine(k))}
 /* called by Classes after a switch */
-function swap(){window.Mastery?.quiet();S=sets[cls()]||(sets[cls()]=fresh(cls()));cd={};shots2=[];vfx=[];toast=null;first()}
+function swap(){window.Mastery?.quiet();window.Arts?.quiet();S=sets[cls()]||(sets[cls()]=fresh(cls()));cd={};shots2=[];vfx=[];toast=null;first()}
 const pack=s=>({equipped:[...s.slots],passives:[...s.passives],ranks:{...s.ranks}});
 const save_=()=>({unlocked:Object.keys(DEF).filter(open),...pack(S),cls:cls(),sets:Object.fromEntries(Object.entries(sets).map(([c,s])=>[c,pack(s)]))});
 function equip(i,id){
@@ -180,20 +180,20 @@ function use(i){
   const id=S.slots[i];
   if(id&&rush>0){queued=[i,.45];return}      // pressed a little early: it goes off as soon as it can
   if(!id){say('EMPTY SLOT','#c3beba');return}
-  if(id==='cometLunge'){const was=P.scd;skill();if(P.scd>was){P.scd=cdOf(id);rush=RUSH}return}
-  if(id==='harvestCrescent'){const was=P.scd2;sweep();if(P.scd2>was){P.scd2=cdOf(id);rush=RUSH}return}
+  if(id==='cometLunge'){const was=P.scd;skill();if(P.scd>was){P.scd=cdOf(id);rush=RUSH;window.Together?.cast?.(id,P.aim)}return}
+  if(id==='harvestCrescent'){const was=P.scd2;sweep();if(P.scd2>was){P.scd2=cdOf(id);rush=RUSH;window.Together?.cast?.(id,P.aim)}return}
   const D=DEF[id];
   if(P.dead||dialog||!open(id)||!['idle','walk','attack','draw','cast','loose'].includes(P.state))return;
   if(cdLeft(id)>0)return;
   if(D.twin&&!Dual.on()){say('A SMITH CAN SET YOU UP WITH TWO SWORDS','#c3beba');return}
   if(D.sty){const no=Styles.cannot(id);if(no){say(no,'#c3beba');return}}
   if(P.sta<D.sta){say('LOW STAMINA','#e8c13a');beep(140,.1,'square',.04);return}
-  if((id==='chainSpark'||id==='lastTally')&&!Classes.mark(mouse.used?aimMouse():P.aim)){say('NO FOE THERE','#8fd8ff');return}
+  if((id==='chainSpark'||id==='lastTally'||D.need)&&!Classes.mark(mouse.used?aimMouse():P.aim)){say('NO FOE THERE','#8fd8ff');return}
   if(id==='mendingBreath'&&P.hp>=P.max){say('HP IS FULL','#8fdc5a');return}
   const aim=mouse.used?aimMouse():{right:0,down:Math.PI/2,left:Math.PI,up:-Math.PI/2}[P.dir];
-  P.aim=aim;P.dir=face(aim);P.sta-=D.sta;P.stw=.8;cd[id]=cdOf(id);rush=RUSH;
+  P.aim=aim;P.dir=face(aim);P.sta-=D.sta;P.stw=.8;cd[id]=window.Arts?.again()?0:cdOf(id);rush=RUSH;if(!cd[id])say('READY AGAIN','#a5e27a');
   P.state='post';P.t=CFG.skill.recover-.22;P.buffer=0;       // a skill with a state of its own sets it in CAST
-  const keep=sel;sel=id;CAST[id](aim);sel=keep}
+  const keep=sel;sel=id;window.Together?.cast?.(id,aim);(CAST[id]||(a=>Arts.cast(id,a)))(aim);sel=keep}
 
 /* ---------- hooks ---------- */
 const base={update,press,hurtBoar,hurtPlayer,drawMenu,drawHUD,num,wipe,respawn};
@@ -202,15 +202,16 @@ num=function(x,y,s,c,big){let n=0;for(const o of nums)if(o.t<.3&&Math.abs(o.x-x)
 hurtBoar=function(b,dmg,...rest){
   const hp=b.hp,marked=b.fx&&Object.keys(b.fx).length;let crit=false;
   if(dmg>1&&!striking){const id={skill:'cometLunge',sweep:'harvestCrescent'}[P.state];if(id)dmg*=1+RANK_DMG*rank(id)}   // the two original skills hit from entities.js
-  if(!b.prop&&dmg>1){if(has('executioner')&&marked)dmg*=1.25+.05*rank('executioner');if(window.Equip?.trait('fierce')&&(b.boss||b.lord||b.boss2||b.elite))dmg*=1.1;if(P.state==='attack'&&window.Equip?.trait('tip')){const d=Math.hypot(b.x-P.x,b.y-P.y)-b.r;if(d>13)dmg*=1.1;else dmg*=.92}      // Duskwall Estoc: keep them at arm's length
+  if(!b.prop&&dmg>1){if(has('executioner')&&marked)dmg*=1.25+.05*rank('executioner');if(b.boss||b.lord||b.boss2||b.elite)dmg*=(window.Equip?.trait('fierce')?1.1:1)*(1+(window.Equip?.perk?.('boss')||0));if(P.state==='attack'&&window.Equip?.trait('tip')){const d=Math.hypot(b.x-P.x,b.y-P.y)-b.r;if(d>13)dmg*=1.1;else dmg*=.92}      // Duskwall Estoc: keep them at arm's length
     if(window.Equip?.trait('riposte')&&time-(P.rolled??-9)<2)dmg*=1.15;
-    if(Math.random()<(has('keenEdge')?.12+.03*rank('keenEdge'):0)+(window.Equip?.trait('keen')?.08:0)){dmg*=1.6;crit=true}}
+    if(Math.random()<(has('keenEdge')?.12+.03*rank('keenEdge'):0)+(window.Equip?.trait('keen')?.08:0)+(window.Equip?.perk?.('crit')||0)){dmg*=1.6;crit=true}}
   const out=base.hurtBoar(b,dmg,...rest);
   if(b.hp<hp){vfx.push({kind:'hit',x:b.x,y:b.y-(b.boss||b.lord||b.boss2?16:8),t:0,dur:.14,r:crit?11:7,col:crit?'#ffd45e':'#fff'});
     if(crit)num(b.x+10,b.y-26,'CRIT','#ffd45e',false);if(b.dead)delete b.fx}
   return out};
 hurtPlayer=function(dmg,fx,fy){return base.hurtPlayer(has('ironSkin')?Math.max(1,Math.round(dmg*(.9-.03*rank('ironSkin')))):dmg,fx,fy)};
 press=function(code){
+  if(menu==='skills'&&['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].includes(code))return flip(/Left|Up/.test(code)?-1:1);
   if(started&&!menu&&!dialog&&!P.dead){
     const bound=Object.values(bind).includes(code);
     if(code===bind.skill||(!bound&&code==='Numpad1'))return use(0);
@@ -224,7 +225,7 @@ update=function(dt){
   if(P.lv>lastLv){const got=Object.values(DEF).filter(d=>(!d.cls||d.cls===cls())&&!d.twin&&!d.sty&&d.lv>lastLv&&d.lv<=P.lv);
     toast=got.length?{s:'UNLOCKED: '+(got.length>2?got.length+' SKILLS':got.map(d=>d.name).join(', '))+' - PRESS '+K('skills')+' TO EQUIP',t:5}:{s:'RANK POINT EARNED - PRESS '+K('skills')+' TO SPEND IT',t:3.5};lastLv=P.lv}
   if(toast&&(toast.t-=dt)<=0)toast=null;
-  for(const k in cd)cd[k]=Math.max(0,cd[k]-dt);
+  {const h=window.Arts?.haste()||1;for(const k in cd)cd[k]=Math.max(0,cd[k]-dt*(k==='manaSurge'?1:h))}
   if(dialog)return;
   rush=Math.max(0,rush-dt);if(queued){queued[1]-=rush>0?0:dt;if(P.dead||queued[1]<=0)queued=null;else if(!rush){const q=queued;queued=null;use(q[0])}}
   if(has('secondWind')&&P.stw<=0&&!P.dead)P.sta=Math.min(100,P.sta+(15+4.5*rank('secondWind'))*dt);
@@ -266,7 +267,7 @@ const hudBoss_=hudBoss;
 hudBoss=function(...a){const r=hudBoss_(...a),b=boars.find(b=>(b.boss||b.lord||b.boss2)&&!b.dead&&b.fx);if(!b)return r;
   tiny(Math.round(VW/2),r.low,()=>{const l=Object.keys(b.fx);let x=-Math.round(l.reduce((n,k)=>n+tw(STATUS[k].name)+16,-4)/2);for(const k of l){badge(k,b.fx[k],x,0);text(STATUS[k].name,x+11,3,STATUS[k].col,O);x+=tw(STATUS[k].name)+16}});return r};
 function draw(){
-  window.Classes?.fx();window.Mastery?.fx();window.Dual?.fx();window.Styles?.fx();window.Grit?.draw();window.Feel?.draw();
+  window.Classes?.fx();window.Mastery?.fx();window.Arts?.fx();window.Dual?.fx();window.Styles?.fx();window.Grit?.draw();window.Feel?.draw();
   for(const b of boars)if(b.fx&&!b.dead)status(b);
   for(const o of shots2){const c=Math.cos(o.a),s=Math.sin(o.a);for(let i=0;i<9;i++)R(g,i<2?'#fff':i<5?'#8fd8ff':'#4a8fc8',o.x-c*i-1,o.y-s*i-1,i<6?3:2,i<6?3:2)}
   for(const v of vfx){const k=v.t/v.dur;g.globalAlpha=1-k*k;
@@ -316,7 +317,7 @@ function art(id,x,y){
   if(id==='lastTally'){L('#5a3a26',-8,-6,16,12);L('#7c4f34',-7,-5,14,10);for(let i=0;i<4;i++)L('#ffe9a0',-5+i*3,-4,1,8);for(let i=-7;i<7;i++)L('#ff9b3a',i,-Math.round(i*.35),1,2)}
   if(id==='prismWall'){['#ff9ac0','#ffd45e','#8cc152','#5ab8e8','#a07ae0'].forEach((c,i)=>L(c,-4+i*2,-8+i%2,2,15));orb('#a58bff',-7,0,2);for(const q of[-5,0,5])L('#7a4fd0',7,q,2,2)}
   if(id==='lightReturned'){orb('#e8b13a',0,0,3);orb('#fff',0,0,1);for(let i=0;i<4;i++){const a=i*TAU/4+.6;for(let r=5;r<9;r++)L('#e8b13a',Math.cos(a)*r-1,Math.sin(a)*r-1,2,2);L('#4f8038',Math.cos(a+.7)*7-1,Math.sin(a+.7)*7-1,3,3)}}
-  window.Styles?.ART[id]?.(L);
+  window.Styles?.ART[id]?.(L);if(DEF[id]?.art)Arts.icon(id,x,y);
   if(id==='galeVolley')for(const o of[-5,0,5]){L('#4a8fc8',o-1,-3,3,9);L('#c8f0ff',o,-7+Math.abs(o)/2,1,7);L('#fff',o,-7+Math.abs(o)/2,1,2)}
   if(id==='keenEdge'){diag('#c3beba',11,-6,4);L('#ffd45e',3,-7,1,5);L('#ffd45e',1,-5,5,1)}
   if(id==='ironSkin'){L('#5a6a8a',-6,-7,12,9);L('#5a6a8a',-4,2,8,3);L('#5a6a8a',-2,5,4,2);L('#c3beba',-1,-5,2,10);L('#c3beba',-4,-3,8,2)}
@@ -361,14 +362,21 @@ drawHUD=function(){
 function wrap(s,w){const out=[];let l='';for(const word of s.toUpperCase().split(' ')){const n=l?l+' '+word:word;if(tw(n)>w&&l){out.push(l);l=word}else l=n}out.push(l);return out}
 const over=(x,y,w,h)=>mouse.x>=x&&mouse.x<x+w&&mouse.y>=y&&mouse.y<y+h;
 function box(x,y,w,h,on,fn){R(g,O,x,y,w,h);R(g,on?'#ffd45e':over(x,y,w,h)?'#fff3d6':'#e3c48a',x+1,y+1,w-2,h-2);if(fn)buttons.push({x,y,w,h,fn})}
+/* five rows to a page. The wheel, the two small buttons and the arrow keys turn it */
+const ROWS_=5;let page=0,turned=0;
+const rows=()=>Object.keys(DEF).filter(k=>DEF[k].br===tab&&mine(k)).sort((a,b)=>DEF[a].lv-DEF[b].lv);
+const flip=d=>{const n=Math.ceil(rows().length/ROWS_),p=clamp(page+d,0,n-1);if(p===page)return;page=p;sel=rows()[p*ROWS_];beep(520,.04,'triangle',.03)};
+const show=id=>{sel=id;tab=DEF[id].br;page=Math.max(0,rows().indexOf(id))/ROWS_|0};
 drawMenu=function(){
   if(menu!=='skills')return base.drawMenu();
   buttons=[];const[x,y]=frameMenu((window.Classes?Classes.LIST[cls()].name+' ':'')+'SKILLS',368,212);
   text('ATK +'+Math.round((atkMul()-1)*100)+'%',x+10,y+10,'#8a5a10',null);
   {const s='RANK POINTS: '+points();text(s,x+344-tw(s),y+10,points()?'#b5503c':'#8a7661',null)}
   const twin=window.Dual?.open&&cls()==='swordsman'||window.Styles?.open,tabs=twin?[...BRANCHES[cls()],cls()==='swordsman'?'TWIN BLADES':Styles.NAME[cls()][1]]:BRANCHES[cls()],step=twin?88:117;
-  tabs.forEach((t,i)=>{box(x+10+i*step,y+26,step-4,13,tab===i,()=>{tab=i;sel=Object.keys(DEF).find(k=>DEF[k].br===i&&mine(k))});ctext(t,x+10+i*step+(step-4>>1),y+30,'#5a3526',null)});
-  Object.keys(DEF).filter(k=>DEF[k].br===tab&&mine(k)).sort((a,b)=>DEF[a].lv-DEF[b].lv).forEach((id,i)=>{const D=DEF[id],ry=y+43+i*23,lock=!open(id);
+  tabs.forEach((t,i)=>{box(x+10+i*step,y+26,step-4,13,tab===i,()=>{tab=i;page=0;sel=rows()[0]});ctext(t,x+10+i*step+(step-4>>1),y+30,'#5a3526',null)});
+  const all=rows(),pages=Math.ceil(all.length/ROWS_);page=clamp(page,0,pages-1);
+  if(pages>1){const by=y+159;button(x+72,by,24,12,'PREV',()=>flip(-1),page>0);ctext((page+1)+'/'+pages,x+111,by+4,'#5a3526',null);button(x+127,by,24,12,'NEXT',()=>flip(1),page<pages-1)}
+  all.slice(page*ROWS_,(page+1)*ROWS_).forEach((id,i)=>{const D=DEF[id],ry=y+43+i*23,lock=!open(id);
     box(x+10,ry,142,22,sel===id,()=>sel=id);art(id,x+22,ry+11);if(lock){g.globalAlpha=.55;R(g,'#8a7661',x+12,ry+2,20,18);g.globalAlpha=1}
     text(D.name,x+36,ry+4,lock?'#8a7661':'#2f7f86',null);
     for(let r=0;r<MAX_RANK&&!lock;r++){R(g,O,x+134+r*5,ry+4,4,5);R(g,r<rank(id)?'#3f8a2a':'#c9a26a',x+135+r*5,ry+5,2,3)}
@@ -389,12 +397,12 @@ drawMenu=function(){
     const list=D.passive?S.passives:S.slots,keys=D.passive?['PASSIVE A','PASSIVE B']:[K('skill'),K('skill2'),K('skill3'),K('skill4')].map(k=>'KEY '+k),w=D.passive?92:45;
     keys.forEach((k,i)=>{const bx=dx+6+i*(w+3);box(bx,dy+97,w,13,list[i]===sel,()=>equip(i,sel));ctext(k,bx+w/2,dy+101,'#5a3526',null)})}
   text('HOTBAR',x+10,y+165,'#b5503c',null);text('PASSIVES',x+200,y+165,'#b5503c',null);
-  S.slots.forEach((id,i)=>{const sx=x+10+i*31;skillSlot(sx,y+173,[K('skill'),K('skill2'),K('skill3'),K('skill4')][i],id);if(id)buttons.push({x:sx,y:y+173,w:26,h:26,fn:()=>{sel=id;tab=DEF[id].br}})});
-  S.passives.forEach((id,i)=>{const sx=x+200+i*31;panel(sx,y+173,26,26);if(id){art(id,sx+13,y+186);buttons.push({x:sx,y:y+173,w:26,h:26,fn:()=>{sel=id;tab=DEF[id].br}})}});
+  S.slots.forEach((id,i)=>{const sx=x+10+i*31;skillSlot(sx,y+173,[K('skill'),K('skill2'),K('skill3'),K('skill4')][i],id);if(id)buttons.push({x:sx,y:y+173,w:26,h:26,fn:()=>show(id)})});
+  S.passives.forEach((id,i)=>{const sx=x+200+i*31;panel(sx,y+173,26,26);if(id){art(id,sx+13,y+186);buttons.push({x:sx,y:y+173,w:26,h:26,fn:()=>show(id)})}});
   if(spent())button(x+270,y+160,88,13,'RESET RANKS',resetRanks);
   text('PICK A SKILL,',x+270,y+177,'#8a7661',null);text('THEN A SLOT',x+270,y+187,'#8a7661',null);
 };
 
 lastLv=P.lv;
-return{ring,ease(id,k){cd[id]=(cd[id]||0)*k},DEF,body,strike,area,swap,tick,draw,hotbar,apply,equip,use,load,save:save_,speedMul:()=>has('fleetFoot')?1.08+.02*rank('fleetFoot'):1,get state(){return S},cdLeft,rank,points,spent,upgrade,resetRanks,cdOf,dmgOf,get shots(){return shots2.length}};
+return{has,rows,wheel(d){const t=performance.now();if(menu!=='skills'||t-turned<160)return;turned=t;flip(Math.sign(d))},ring,ease(id,k){cd[id]=(cd[id]||0)*k},DEF,body,strike,area,swap,tick,draw,hotbar,apply,equip,use,load,save:save_,speedMul:()=>(has('fleetFoot')?1.08+.02*rank('fleetFoot'):1)*(window.Arts?.speed()||1),get state(){return S},cdLeft,rank,points,spent,upgrade,resetRanks,cdOf,dmgOf,get shots(){return shots2.length}};
 })();

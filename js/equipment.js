@@ -78,8 +78,9 @@ const ARMOR={
   duskgloves:{slot:'hands',set:5,name:'DUSKWARD GLOVES',def:5,atk:.07,cost:{lampsilk:3,briarsteel:4,hide:4},col:550},
   dusklegs:{slot:'legs',set:5,name:'DUSKWARD LEGGINGS',def:6,cost:{hushsilver:3,mistpelt:3,ironbark:6},col:750},
   duskboots:{slot:'feet',set:5,name:'DUSKWARD BOOTS',def:5,spd:.05,cost:{mistpelt:3,moonbloom:3,thornleaf:6},col:600}};
+Object.assign(ARMOR,Wardrobe.ROWS);
 const hasPiece=id=>ARMOR[id].own?ARMOR[id].own():!!inv[id];
-const pieceDef=id=>id==='coat'?[0,6,10][S().gear.coat]||6:ARMOR[id].def;
+const pieceDef=id=>id==='coat'?[0,6,10][S().gear.coat]||6:ARMOR[id].k?Wardrobe.def(ARMOR[id]):ARMOR[id].def;
 /* saves from before armor slots have no chest choice: the coat wins over the vest, as it is the stronger one */
 function wearing(slot){let id=load_.wear[slot];if(id===undefined&&slot==='chest')id=load_.coat&&hasPiece('coat')?'coat':armor==='vest'?'vest':null;
   return id&&ARMOR[id]?.slot===slot&&hasPiece(id)?id:null}
@@ -135,7 +136,7 @@ function nextHeal(){const to=HEALS.find(k=>k!==healNow());return inv[to]>0?setHe
 const GEAR=[
   ...Object.entries(WEAPONS).map(([id,w])=>({id,cat:1,cls:w.cls,name:w.name,icon:'w_'+id,stats:()=>({atk:atkOf(id)}),own:w.own,from:w.from,on:()=>weaponId()===id||twoUp()&&second()===id,
     equip:()=>{put(w.cls,id);msg=w.name+' EQUIPPED'}})),
-  ...Object.entries(ARMOR).map(([id,a])=>({id,cat:2,slot:a.slot,name:a.name,icon:id,own:()=>hasPiece(id),stats:()=>({def:pieceDef(id),atk:a.atk,spd:a.spd,hp:window.Vigor?.piece(a)}),
+  ...Object.entries(ARMOR).map(([id,a])=>({id,cat:2,slot:a.slot,name:a.name,icon:id,own:()=>hasPiece(id),stats:()=>({def:pieceDef(id),atk:a.atk,spd:a.spd,hp:window.Vigor?.piece(a)}),perks:a.k?()=>Wardrobe.note(a):null,
     from:a.from||(a.set===1?"BRAM CRAFTS IT FROM BOAR HIDE.":a.set>2?'ANY SMITH ABOVE FLOOR 1 FORGES IT.':'BRANNOC FORGES IT IN MOSSBELL.'),on:()=>wearing(a.slot)===id,
     equip:()=>{const off=wearing(a.slot)===id;wear(a.slot,off?null:id);msg=a.name+(off?' REMOVED':' EQUIPPED')}})),
   {id:'sigil',cat:3,name:'CINDER SIGIL',icon:'sigil',own:()=>!!inv.sigil,stats:{def:CFG.lord.def},from:'THE FLOOR 1 BOSS.',note:'TROPHY. ALWAYS ACTIVE.',on:()=>!!inv.sigil,passive:true},
@@ -147,8 +148,11 @@ const TABS=['ALL','WEAPONS','ARMOR','ACCESS.','CONSUM.','MATERIALS'];
 function rows(){
   const items=ITEM_LIST.filter(([id])=>inv[id]>0&&id!=='crown').map(([id,cat])=>({id,cat,name:ITEMS[id].name,icon:id,count:inv[id],desc:ITEMS[id].desc,own:()=>true,item:true}));
   items.push(...(window.Seals?.items()||[]));
-  const gear=[...GEAR.filter(r=>!other(r)&&(r.own()||!late(WEAPONS[r.id]?.t??(ARMOR[r.id]?.set||0)+1))),...GEAR.filter(r=>other(r)&&r.own()&&WEAPONS[r.id].t>0)];          // yours first, then what you own for other classes
+  const gear=[...GEAR.filter(r=>!other(r)&&(r.own()||ARMOR[r.id]?.k?r.own()||Wardrobe.show(ARMOR[r.id]):!late(WEAPONS[r.id]?.t??(ARMOR[r.id]?.set||0)+1))),...GEAR.filter(r=>other(r)&&r.own()&&WEAPONS[r.id].t>0)];          // yours first, then what you own for other classes
   if(tab===0)return[...gear.filter(r=>r.own()),...items];
+  if(tab===2){ // single pieces fill their own column. A place with nothing in it stays empty
+    const one=SLOTS.map(s=>gear.filter(r=>r.slot===s&&ARMOR[r.id].set===9)),out=gear.filter(r=>r.cat===2&&ARMOR[r.id].set!==9);
+    for(let i=0;one.some(l=>l[i]);i++)one.forEach((l,j)=>out.push(l[i]||{id:'none'+i+j,hole:true,cat:2,own:()=>false,on:()=>false}));return out}
   return[...gear.filter(r=>r.cat===tab),...items.filter(r=>r.cat===tab)]}
 
 /* ---------- totals ---------- */
@@ -170,7 +174,7 @@ function commit(){window.floor2.refresh();beep(760,.08,'square',.04,300);save()}
 function use(r){
   if(!r)return;
   if(r.item){if(r.id==='potion'){msg=drink('potion')?'YOU DRANK A POTION':P.hp>=P.max?'HP IS ALREADY FULL':'';return}
-    if(r.id==='gpotion'){if(P.hp>=P.max){msg='HP IS ALREADY FULL';return}const h=Math.min(120,P.max-P.hp);inv.gpotion--;P.hp+=h;msg='RESTORED '+h+' HP';beep(520,.2,'sine',.06,400);save();return}
+    if(r.id==='gpotion'){if(P.hp>=P.max){msg='HP IS ALREADY FULL';return}const h=Math.min(Math.round(120*(1+Wardrobe.perk('heal'))),P.max-P.hp);inv.gpotion--;P.hp+=h;msg='RESTORED '+h+' HP';beep(520,.2,'sine',.06,400);save();return}
     if(window.Hearth?.isMeal(r.id)){msg=Hearth.eat(r.id);return}
     msg=r.id.startsWith('seal_')?'IT WORKS BY ITSELF AT THE NORTH DOOR':'NOTHING TO DO WITH THAT HERE';return}
   if(r.craft&&!r.own()){if((inv.relic||0)<3){msg='YOU NEED 3 RUIN RELICS';beep(140,.1,'square',.04);return}inv.relic-=3;load_.signet=true;msg='RUIN SIGNET CRAFTED';sfx.up();save();return}
@@ -186,16 +190,17 @@ const costOf=id=>Object.entries(ARMOR[id].cost).map(([k,n])=>(k==='hide'?'HIDE':
 function make(id){const a=ARMOR[id];if(hasPiece(id))return;
   if(coins<a.col||Object.entries(a.cost).some(([k,n])=>(inv[k]||0)<n)){note='NOT ENOUGH MATERIALS OR MARKS';beep(140,.1,'square',.04);return}
   coins-=a.col;for(const k in a.cost)inv[k]-=a.cost[k];inv[id]=1;got(id);window.floor2.refresh();note=a.name+' MADE AND EQUIPPED!';sfx.up();save()}
-const statText=r=>{const s=statsOf(r);return['DEF +'+s.def,s.atk?'ATK +'+Math.round(s.atk*100)+'%':'',s.spd?'SPEED +'+Math.round(s.spd*100)+'%':'',s.hp?'HP +'+s.hp:''].filter(Boolean).join('  ')};
+const statText=r=>{const s=statsOf(r);return['DEF +'+s.def,s.atk?'ATK +'+Math.round(s.atk*100)+'%':'',s.spd?'SPEED '+(s.spd>0?'+':'')+Math.round(s.spd*100)+'%':'',...(ARMOR[r.id]?.k?[Wardrobe.say(ARMOR[r.id].perk)]:[s.hp?'HP +'+s.hp:''])].filter(Boolean).join('  ')};
 function armory(){
-  buttons=[];const two=onF2(),high=two&&!!window.Floor3?.known,set=!two?1:high?aset||3:2,list=GEAR.filter(r=>r.slot&&ARMOR[r.id].set===set),[x,y]=frameMenu(['','BOARHIDE ARMOR','THORNWEAVE ARMOR','HUSHSILVER ARMOR','TIDEWOVEN ARMOR','DUSKWARD ARMOR'][set],320,204);
-  const sets=[[2,'THORNWEAVE'],[3,'HUSHSILVER'],...(late(5)?[]:[[4,'TIDEWOVEN']]),...(late(6)?[]:[[5,'DUSKWARD']])],wide=sets.length>3?62:83;if(high)sets.forEach(([n,s],i)=>button(x+312+(i-sets.length)*wide,y+176,wide-2,13,s,()=>{aset=n;note=''},set===n));
+  buttons=[];const two=onF2(),high=two&&!!window.Floor3?.known,set=!two?1:aset||(high?3:2),list=GEAR.filter(r=>r.slot&&ARMOR[r.id].set===set),[x,y]=frameMenu(['','BOARHIDE ARMOR','THORNWEAVE ARMOR','HUSHSILVER ARMOR','TIDEWOVEN ARMOR','DUSKWARD ARMOR','WINDRUNNER ARMOR','IRONBARK ARMOR','STARSILK ARMOR'][set],320,204);
+  /* the armor of each floor, then the three sets that belong to no floor */
+  const sets=[[2,'THORN'],...(high?[[3,'SILVER']]:[]),...(late(5)?[]:[[4,'TIDE']]),...(late(6)?[]:[[5,'DUSK']]),[6,'WIND'],[7,'BARK'],...(high?[[8,'STAR']]:[])],wide=36;if(two)sets.forEach(([n,s],i)=>button(x+312+(i-sets.length)*wide,y+176,wide-2,13,s,()=>{aset=n;note=''},set===n));
   text(coins+' MARKS',x+12,y+12,'#8a5a10',null);
   list.forEach((r,i)=>{const ry=y+28+i*29,own=r.own(),on=own&&r.on();R(g,'#e3c48a',x+10,ry,300,27);R(g,'#d9bd85',x+12,ry+2,23,23);gearIcon(r.icon,x+23,ry+13);
     text(r.name,x+41,ry+4,'#2f7f86',null);text(statText(r),x+150,ry+4,'#4f8038',null);if(!own&&ARMOR[r.id].cost){const s=ARMOR[r.id].col+' MARKS';text(s,x+306-tw(s),ry+3,'#8a5a10',null)}
     text(own?'OWNED - '+r.slot.toUpperCase()+' SLOT':ARMOR[r.id].cost?costOf(r.id):'SEE THE FORGE PAGE, OR RUINS AMBUSHES',x+41,ry+15,'#5a3526',null);
     if(own)button(x+256,ry+11,50,13,on?'REMOVE':'EQUIP',()=>{r.equip();note=msg;commit()},on);else if(ARMOR[r.id].cost)button(x+256,ry+11,50,13,two?'FORGE':'CRAFT',()=>make(r.id))});
-  button(x+10,y+(high?176:180),50,high?13:14,'BACK',()=>openMenu(two?'f2smith':'shop'));ctext(note||'ONE PIECE PER BODY PART',high?VW/2:VW/2+20,high?y+193:y+184,'#b5503c',null)}
+  button(x+10,y+(two?176:180),44,two?13:14,'BACK',()=>openMenu(two?'f2smith':'shop'));ctext(note||(Wardrobe.FOUR[set]?'WEAR 4: '+Wardrobe.say(Wardrobe.FOUR[set])+'. DEFENSE GROWS WITH EVERY FLOOR':'ONE PIECE PER BODY PART'),two?VW/2:VW/2+20,two?y+193:y+184,'#b5503c',null)}
 
 /* ---------- weapon page. Floor 1 (Bram): every category, as the player may still be choosing a class. Floor 2 and up: only the weapons of their class. Levels, and for those who know it, the two-sword style ---------- */
 function weapons(){
@@ -228,13 +233,22 @@ function gearIcon(id,x,y){const O='#2b1a22';
   if(id[0]==='w'&&WEAPONS[id.slice(2)].cls!=='swordsman')return Classes.weaponIcon(id.slice(2),x,y);
   if(id[0]==='w'){const c={w_starter:'#d8dde6',w_ironleaf:'#8cd46a',w_fang:'#ff8a6a',w_edge:'#ff8ab0',w_mistsaber:'#7fe8dc',w_streamsword:'#6fb8f0',w_dusksword:'#b9a8ff'}[id];
     for(let i=0;i<13;i++){R(g,O,x-7+i-1,y+5-i-1,5,4)}for(let i=0;i<13;i++)R(g,i>10?'#fff':c,x-7+i,y+5-i,3,2);R(g,'#c9a24a',x-8,y+2,3,2);R(g,'#c9a24a',x-5,y+5,4,2);R(g,'#8a4a38',x-9,y+7,3,3);return}
-  if(ARMOR[id]&&ARMOR[id].slot!=='chest'){const two=ARMOR[id].set===2,[A,B,T_]=[,['#96603f','#b67c52','#f6e3b4'],['#4f7a42','#8cc152','#c9a24a'],['#7f98ab','#d4e8f2','#7fe8dc'],['#2a7488','#6fc4c8','#f2b27a'],['#3a3658','#6a62a0','#ffd45e']][ARMOR[id].set],L=(c,px,py,w,h)=>R(g,c,x+px,y+py,w,h),s=ARMOR[id].slot;
-    if(id==='duskhat'){L(O,-10,1,21,5);L(A,-9,2,19,3);L(B,-9,2,19,1);L(O,-6,-8,13,10);L(A,-5,-7,11,9);L(B,-5,-7,4,8);L(T_,-5,-1,11,2);L('#fff6d8',3,-2,2,4);return}
-    if(id==='tidecirclet'){for(let i=-8;i<=8;i++){const u=Math.round(i*i*.05);L(O,i-1,-1-u+3,3,5)}for(let i=-8;i<=8;i++){const u=Math.round(i*i*.05);L(T_,i,3-u,1,3)}for(const s of[-1,1]){L(O,s*8-2,-7,5,8);L(B,s*8-1,-6,3,6);L('#fff',s*8-1,-6,1,3)}L(O,-3,0,7,7);L(A,-2,1,5,5);L('#9fe8e0',-1,2,3,2);return}
+  if(ARMOR[id]&&ARMOR[id].slot!=='chest'){const two=ARMOR[id].set===2,[A,B,T_]=[,['#96603f','#b67c52','#f6e3b4'],['#4f7a42','#8cc152','#c9a24a'],['#7f98ab','#d4e8f2','#7fe8dc'],['#2a7488','#6fc4c8','#f2b27a'],['#3a3658','#6a62a0','#ffd45e']][ARMOR[id].set]||ARMOR[id].c,look=Wardrobe.shape(id),L=(c,px,py,w,h)=>R(g,c,x+px,y+py,w,h),s=ARMOR[id].slot;
+    if(look==='pointed'){L(O,-10,3,21,5);L(A,-9,4,19,3);L(B,-9,4,8,1);for(let i=0;i<6;i++){L(O,-6+i,1-i*2,13-i*2,3)}for(let i=0;i<6;i++){L(A,-5+i,1-i*2,11-i*2,2);L(B,-5+i,1-i*2,3,2)}L(T_,-5,1,11,2);L(T_,-1,-5,2,2);L(T_,2,-2,2,2);return}
+    if(look==='greathelm'){L(O,-7,-9,15,18);L(A,-6,-8,13,16);L(B,-6,-8,4,16);L(T_,-6,-2,13,1);L(O,-5,0,11,3);L(O,0,4,1,4);L(B,-1,-8,2,6);return}
+    if(look==='feather'){L(O,-8,0,17,6);L(T_,-7,1,15,2);L(A,-7,3,15,2);L(O,-6,-6,13,7);L(A,-5,-5,11,6);L(B,-5,-5,4,5);for(let i=0;i<7;i++)L(O,4+(i>>1),-10+i,4,3);for(let i=0;i<7;i++)L(T_,5+(i>>1),-9+i,2,2);return}
+    if(look==='duskhat'){L(O,-10,1,21,5);L(A,-9,2,19,3);L(B,-9,2,19,1);L(O,-6,-8,13,10);L(A,-5,-7,11,9);L(B,-5,-7,4,8);L(T_,-5,-1,11,2);L('#fff6d8',3,-2,2,4);return}
+    if(look==='tidecirclet'){for(let i=-8;i<=8;i++){const u=Math.round(i*i*.05);L(O,i-1,-1-u+3,3,5)}for(let i=-8;i<=8;i++){const u=Math.round(i*i*.05);L(T_,i,3-u,1,3)}for(const s of[-1,1]){L(O,s*8-2,-7,5,8);L(B,s*8-1,-6,3,6);L('#fff',s*8-1,-6,1,3)}L(O,-3,0,7,7);L(A,-2,1,5,5);L('#9fe8e0',-1,2,3,2);return}
     if(s==='head'){L(O,-7,-7,15,13);L(O,-5,-9,11,3);L(A,-6,-6,13,9);L(A,-4,-8,9,3);L(B,-4,-7,4,4);L(T_,-6,1,13,2);L(O,-3,3,7,3);if(two)L(B,3,-6,2,6)}
     if(s==='hands')for(const o of[-8,1]){L(O,o,-7,8,15);L(A,o+1,-2,6,6);L(A,o+1,-6,2,5);L(A,o+3,-6,2,5);L(B,o+5,-5,2,4);L(T_,o+1,4,6,3)}
     if(s==='legs'){L(O,-7,-8,15,17);L(A,-6,-7,13,6);L(A,-6,-1,5,9);L(A,2,-1,5,9);L(T_,-6,-7,13,2);L(B,-5,0,2,5);L(B,3,0,2,5)}
     if(s==='feet')for(const o of[-8,1]){L(O,o,-6,6,8);L(O,o,1,8,7);L(A,o+1,-5,4,8);L(A,o+1,2,6,3);L(T_,o+1,-5,4,2);L(B,o+1,5,6,2)}
+    return}
+  if(ARMOR[id]?.k){const[d,l,t]=ARMOR[id].c,look=ARMOR[id].shape,L=(c,px,py,w,h)=>R(g,c,x+px,y+py,w,h);
+    if(look==='silvermail'){L(O,-9,-8,19,7);L(O,-7,-8,15,17);L(d,-8,-7,17,5);L(d,-6,-7,13,15);L(l,-8,-7,4,2);L(l,5,-7,4,2);L(O,-2,-8,5,4);L(l,-4,-2,2,7);L(t,-1,-1,3,3);L(O,-6,4,13,1)}
+    else if(look==='duskcoat'){L(O,-8,-9,17,20);L(d,-7,-8,15,18);L(l,-7,-8,4,17);L(O,-2,-9,5,5);L(t,-3,-8,1,17);L(t,3,-8,1,17);L(O,0,-3,1,13);L(t,-7,9,6,1);L(t,2,9,6,1)}
+    else if(look==='vest'){L(O,-7,-8,15,17);L(d,-6,-7,13,15);L(l,-6,-7,4,8);L(O,-2,-8,5,6);L(t,-6,4,13,2);L(O,-7,-3,2,4);L(O,6,-3,2,4)}
+    else{L(O,-8,-8,17,18);L(d,-7,-7,15,16);L(O,-2,-8,5,4);L(l,0,-4,1,13);L(l,-7,-7,3,8);L(t,-6,2,13,2)}
     return}
   if(id==='silvermail'){R(g,O,x-9,y-8,19,7);R(g,O,x-7,y-8,15,17);R(g,'#7f98ab',x-8,y-7,17,5);R(g,'#7f98ab',x-6,y-7,13,15);R(g,'#d4e8f2',x-8,y-7,4,2);R(g,'#d4e8f2',x+5,y-7,4,2);R(g,O,x-2,y-8,5,4);R(g,'#d4e8f2',x-4,y-2,2,7);R(g,'#7fe8dc',x-1,y-1,3,3);R(g,'#4f6272',x-6,y+4,13,2);return}
   if(id==='duskcoat'){R(g,O,x-8,y-9,17,20);R(g,'#2c2947',x-7,y-8,15,18);R(g,'#4a4478',x-7,y-8,4,17);R(g,O,x-2,y-9,5,5);R(g,'#ffd45e',x-3,y-8,1,17);R(g,'#ffd45e',x+3,y-8,1,17);R(g,O,x,y-3,1,13);R(g,'#8a5230',x-7,y+1,15,2);R(g,'#ffd45e',x-1,y+1,3,2);R(g,'#ffd45e',x-7,y+9,6,1);R(g,'#ffd45e',x+2,y+9,6,1);return}
@@ -263,9 +277,9 @@ function draw(){
   text(coins+' MARKS',x+12,y+10,'#8a5a10',null);
   TABS.forEach((t,i)=>button(x+8+i*59,y+24,57,13,t,()=>{tab=i;page=0;msg='';pick=rows()[0]?.id},tab===i));
   const list=rows(),G=grid(),per=size(),max=pages(list.length);page=clamp(page,0,max-1);
-  let sel=list.find(r=>r.id===pick)||list[page*per];pick=sel?.id;
+  let sel=list.find(r=>r.id===pick&&!r.hole)||list.slice(page*per).find(r=>!r.hole);pick=sel?.id;
   const cw=G.w-1;
-  for(let i=0;i<per;i++){const r=list[i+page*per],sx=x+10+(i%G.c)*G.w,sy=y+42+(i/G.c|0)*25,own=r&&r.own();
+  for(let i=0;i<per;i++){const r_=list[i+page*per],r=r_?.hole?null:r_,sx=x+10+(i%G.c)*G.w,sy=y+42+(i/G.c|0)*25,own=r&&r.own();
     R(g,'#2b1a22',sx,sy,cw,24);R(g,r&&r===sel?'#ffd45e':r&&!own?'#c0ab84':'#d9bd85',sx+1,sy+1,cw-2,22);
     if(!r)continue;
     g.globalAlpha=own?1:.28;gearIcon(r.icon,sx+(cw>>1),sy+11);g.globalAlpha=1;
@@ -286,15 +300,15 @@ function draw(){
     text(sel.item?'OWNED: '+sel.count:sel.slot?sel.slot.toUpperCase()+' ARMOR':['','WEAPON','ARMOR','ACCESSORY'][sel.cat]+(eq?twoUp()&&sel.cat===1?sel.id===weaponId()?' - RIGHT HAND':' - LEFT HAND':' - EQUIPPED':own?'':' - NOT OWNED'),dx+30,y+57,eq?'#4f8038':'#8a7661',null);
     let ly=y+72;const line=(s,c)=>{for(const l of fit(s,dw-14)){text(l,dx+7,ly,c,null);ly+=9}};
     if(sel.item)line(sel.desc,'#5a3526');
-    else{const st=statsOf(sel),parts=[st.atk!=null&&(st.atk||sel.cat===1)?'ATTACK +'+Math.round(st.atk*100)+'%':'',st.def?'DEFENSE +'+st.def:'',st.hp?'MAX HP +'+st.hp:'',st.spd?'MOVE SPEED +'+Math.round(st.spd*100)+'%':''].filter(Boolean);
-      if(sel.cat===1)line('LEVEL '+levelOf(sel.id)+(own&&levelOf(sel.id)<P.lv?'. A SMITH CAN RAISE IT TO '+P.lv:''),'#2f7f86');line(parts.join('  '),'#5a3526');if(sel.cat===1)line(TRAIT[WEAPONS[sel.id].trait],'#8a5a10');if(sel.note)line(sel.note,'#8a5a10');if(sel.f2)line('ACTIVE FROM FLOOR 2 UP','#8a5a10');if(!own)line(sel.from,'#b5503c');
+    else{const st=statsOf(sel),parts=[st.atk!=null&&(st.atk||sel.cat===1)?'ATTACK +'+Math.round(st.atk*100)+'%':'',st.def?'DEFENSE +'+st.def:'',st.hp?'MAX HP +'+st.hp:'',st.spd?'MOVE SPEED '+(st.spd>0?'+':'')+Math.round(st.spd*100)+'%':''].filter(Boolean);
+      if(sel.cat===1)line('LEVEL '+levelOf(sel.id)+(own&&levelOf(sel.id)<P.lv?'. A SMITH CAN RAISE IT TO '+P.lv:''),'#2f7f86');line(parts.join('  '),'#5a3526');if(sel.cat===1)line(TRAIT[WEAPONS[sel.id].trait],'#8a5a10');if(sel.note)line(sel.note,'#8a5a10');if(sel.perks)line(sel.perks(),'#8a5a10');if(sel.f2)line('ACTIVE FROM FLOOR 2 UP','#8a5a10');if(!own)line(sel.from,'#b5503c');
       if(other(sel))line('FOR THE '+Classes.LIST[sel.cls].name+' ONLY','#b5503c');
       else if(own&&!eq&&sel.cat===1&&!twoUp())line('REPLACES '+WEAPONS[weaponId()].name,'#8a5a10');
       if(own&&!eq&&sel.slot&&wearing(sel.slot))line('REPLACES '+ARMOR[wearing(sel.slot)].name,'#8a5a10');
       if(own&&!sel.passive&&!other(sel)&&!(sel.cat===1&&(eq||twoUp()))){const now=totals(),then=preview(sel);ly+=3;line(eq?'IF REMOVED:':'IF EQUIPPED:','#2f7f86');
         let any=false;for(const[k,label,u]of[['atk','ATTACK','%'],['def','DEFENSE',''],['hp','MAX HP',''],['spd','SPEED','%']]){const d=then[k]-now[k];if(!d)continue;any=true;
           text(label+' '+now[k]+u,dx+7,ly,'#5a3526',null);R(g,'#5a3526',dx+72,ly+2,7,1);R(g,'#5a3526',dx+77,ly,1,5);R(g,'#5a3526',dx+78,ly+1,1,3);R(g,'#5a3526',dx+79,ly+2,1,1);text(then[k]+u,dx+84,ly,'#5a3526',null);text((d>0?'+':'-')+Math.abs(d),dx+128,ly,d>0?'#3f8a2a':'#c0392b',null);ly+=9}
-        if(!any)line(sel.f2&&!onF2()?'NO CHANGE ON THIS FLOOR':'NO CHANGE','#8a7661')}}
+        if(!any)line(sel.f2&&!onF2()?'NO CHANGE ON THIS FLOOR':sel.perks?'SAME NUMBERS, ANOTHER PERK':'NO CHANGE','#8a7661')}}
     const label=sel.item?(sel.id==='potion'||sel.id==='gpotion'?'DRINK':window.Hearth?.isMeal(sel.id)?'EAT':null):!own?(sel.craft?'CRAFT ('+(inv.relic||0)+'/3 RELICS)':null):sel.passive?null:sel.cat===1?(eq||twoUp()||other(sel)?null:'EQUIP'):eq?'REMOVE':'EQUIP';
     if(HEALS.includes(sel.id)){const on=heal()===sel.id;button(dx+7,y+150,58,14,label,()=>use(sel),true);button(dx+69,y+150,104,14,on?'ON HOTBAR ['+K('potion').slice(0,5)+']':'PUT ON HOTBAR',()=>{msg=setHeal(sel.id)},on)}
     else if(label)button(dx+30,y+150,120,14,label,()=>use(sel),true)}
@@ -306,7 +320,7 @@ function draw(){
 function key(code){
   const list=rows();let i=Math.max(0,list.findIndex(r=>r.id===pick));
   const act=Object.keys(bind).find(a=>bind[a]===code),C_=grid().c,dir=act==='left'||code==='ArrowLeft'?-1:act==='right'||code==='ArrowRight'?1:act==='up'||code==='ArrowUp'?-C_:act==='down'||code==='ArrowDown'?C_:0;
-  if(dir){i=clamp(i+dir,0,list.length-1);pick=list[i]?.id;msg='';page=i/size()|0;return true}
+  if(dir){const was=i;i=clamp(i+dir,0,list.length-1);while(list[i]?.hole&&list[i+Math.sign(dir)])i+=Math.sign(dir);if(list[i]?.hole)i=was;pick=list[i]?.id;msg='';page=i/size()|0;return true}
   if(act==='interact'){use(list[i]);return true}
   if(act==='dodge'){tab=(tab+1)%TABS.length;page=0;msg='';pick=rows()[0]?.id;return true}
   return false}
@@ -316,7 +330,7 @@ press=function(code){if(menu==='inventory'&&key(code))return;if((menu==='armory'
 openMenu=function(m){msg='';if(m==='weapons')wtab=Classes.id;P.buffer=0;base.openMenu(m)};       // no queued swing may fire when a menu closes
 drawMenu=function(){if(menu==='inventory')return draw();if(menu==='armory')return armory();if(menu==='weapons')return weapons();base.drawMenu()};
 
-return{WEAPONS,ACC,LINES,ITEM_LIST,icon:gearIcon,has,tier,give,heldBy,obtain,levelOf,atkOf,raise,raiseCost,second,hold,setStyle,trait,settle,gain:gain_,heal,healNow,setHeal,nextHeal,weaponId,weaponMul,bonus,armorDef:()=>wornSum('def')+meal('def'),armorHp:()=>SLOTS.reduce((n,s)=>{const id=wearing(s);return n+(id?window.Vigor?.piece(ARMOR[id])||0:0)},0),wearing,got,wornAll:()=>Object.fromEntries(SLOTS.map(s=>[s,wearing(s)])),speedMul:()=>(1+bonus('spd')+wornSum('spd')+meal('spd')+(trait('light')?.06:0))*(window.Skills?Skills.speedMul():1)*(window.Floor4?Floor4.wade():1),on:k=>load_[k],
+return{perk:k=>Wardrobe.perk(k),ARMOR,WEAPONS,ACC,LINES,ITEM_LIST,icon:gearIcon,has,tier,give,heldBy,obtain,levelOf,atkOf,raise,raiseCost,second,hold,setStyle,trait,settle,gain:gain_,heal,healNow,setHeal,nextHeal,weaponId,weaponMul,bonus,armorDef:()=>wornSum('def')+meal('def'),armorHp:()=>SLOTS.reduce((n,s)=>{const id=wearing(s);return n+(id?window.Vigor?.piece(ARMOR[id])||0:0)},0),wearing,got,wornAll:()=>Object.fromEntries(SLOTS.map(s=>[s,wearing(s)])),speedMul:()=>(1+bonus('spd')+wornSum('spd')+meal('spd')+(trait('light')?.06:0))*(window.Skills?Skills.speedMul():1)*(window.Floor4?Floor4.wade():1),on:k=>load_[k],
   get loadout(){return load_},load(d){load_={...blank(),...d};load_.noHelm=load_.noHelm===true;const w=load_.wear;load_.wear={};for(const s of SLOTS)if(w&&(w[s]===null||ARMOR[w[s]]?.slot===s))load_.wear[s]=w[s];
     if(load_.levels){const l=load_.levels;load_.levels={};for(const id in WEAPONS)load_.levels[id]=clamp(l[id]|0,0,99)}
     if(load_.held){const h=load_.held;load_.held={};for(const c in LINES)if(WEAPONS[h[c]]?.cls===c)load_.held[c]=h[c]}},reset(){load_={...blank(),weapon:{id:'starter'},levels:{},held:{}};tab=0;pick='starter'},

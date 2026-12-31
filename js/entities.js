@@ -145,7 +145,7 @@ function turnIn(){if(quest!=='ready')return;const Q=CFG.quest;quest='complete';c
 function questKill(){if(quest!=='active')return;qn++;if(qn>=CFG.quest.need){quest='ready';banner={s:'RETURN TO MARIBEL',t:0,small:true,col:'#ffd45e'};sfx.up()}}
 
 /* ================= items ================= */
-function drink(){if(P.dead||!inv.potion||P.hp>=P.max)return false;inv.potion--;const h=Math.min(40,P.max-P.hp);P.hp+=h;num(P.x,P.y-24,'+'+h,'#8fdc5a',true);sparks(P.x,P.y-10,14,['#8fdc5a','#fff'],60);beep(660,.15,'sine',.06,300);save();return true}
+function drink(){if(P.dead||!inv.potion||P.hp>=P.max)return false;inv.potion--;const h=Math.min(Math.round(40*(1+(window.Equip?.perk?.('heal')||0))),P.max-P.hp);P.hp+=h;num(P.x,P.y-24,'+'+h,'#8fdc5a',true);sparks(P.x,P.y-10,14,['#8fdc5a','#fff'],60);beep(660,.15,'sine',.06,300);save();return true}
 function dropLoot(x,y){const add=(type,n)=>drops.push({type,n,x,y,vx:rand(-40,40),vy:rand(-25,25),z:6,vz:rand(60,110),t:0});
   add('coin',3+(Math.random()*6|0));add('hide',Math.random()<.4?2:1);if(window.Hearth&&Math.random()<.4)add('meat',1);if(Math.random()<.25)add('potion',1)}
 function dropSpitterLoot(x,y){const add=(type,n)=>drops.push({type,n,x,y,vx:rand(-40,40),vy:rand(-25,25),z:6,vz:rand(60,110),t:0});
@@ -243,7 +243,7 @@ const punch=()=>{const f=floorNow();return PUNCH[f]*Math.min(1.6,1+.03*Math.max(
 const defense=()=>(window.Equip?Equip.armorDef():armor==='vest'?CFG.vest.def:0)+(inv.sigil?CFG.lord.def:0);
 function hurtPlayer(dmg,fx,fy){
   if(P.inv>0||P.dead)return;
-  dmg*=punch();dmg=Math.max(1,Math.round(Math.max(dmg*GRAZE,dmg-defense()-(window.floor2?.guard()||0))));
+  dmg*=punch()*(window.Crew?.dread()||1)*(1-(window.Equip?.perk?.('guard')||0));dmg=Math.max(1,Math.round(Math.max(dmg*GRAZE,dmg-defense()-(window.floor2?.guard()||0))));
   const a=Math.atan2(P.y-fy,P.x-fx);P.hp-=dmg;P.inv=CFG.player.hurtIframes;P.kx=Math.cos(a)*CFG.player.knockback;P.ky=Math.sin(a)*CFG.player.knockback;
   P.state='hurt';P.t=0;P.buffer=0;dialog=null;shake=6;hitstop=.07;sfx.hurt();num(P.x,P.y-24,'-'+dmg,'#ff6b5e',true);sparks(P.x,P.y-9,12,['#ff6b5e','#fff']);
   if(P.hp<=0){P.hp=0;P.dead=true;shatter(P.x,P.y-9);sfx.die()}
@@ -255,7 +255,7 @@ function updatePlayer(dt){
   knock(P,dt);
   const[ix,iy]=moveInput();
   const run=!dialog&&held('sprint')&&(ix||iy)&&!P.tired&&(P.state==='walk'||P.state==='idle');
-  if(run){P.sta=Math.max(0,P.sta-28*dt);P.stw=.6;if(!P.sta)P.tired=true}else if((P.stw-=dt)<=0)P.sta=Math.min(100,P.sta+30*dt);
+  if(run){P.sta=Math.max(0,P.sta-28*dt);P.stw=.6;if(!P.sta)P.tired=true}else if((P.stw-=dt)<=0)P.sta=Math.min(100,P.sta+30*dt*(1+(window.Equip?.perk?.('stam')||0)));
   if(P.sta>30)P.tired=false;
   if(dialog){P.state='idle';return}
   switch(P.state){
@@ -320,7 +320,7 @@ function updateShots(dt){
       if(!P.dead&&P.inv<=0&&Math.hypot(o.x-P.x,o.y-P.y)<8){hurtPlayer(o.dmg||CFG.spitter.dmg,o.x-o.vx*.1,o.y-o.vy*.1);fizzle(o.x,o.y);return false}}
     if(o.t>(o.life||CFG.spitter.life)){fizzle(o.x,o.y);return false}
     return true})}
-function newBoss(){return{...newBoar(LAIR.x,LAIR.y),boss:true,r:17,...f1hp(CFG.boss.hp),state:'idle',t:1,away:0,face:'r',dead:bossRt>0,rt:bossRt,rot:0}}
+function newBoss(){return{...newBoar(LAIR.x,LAIR.y),boss:true,r:17,...f1hp(CFG.boss.hp*(window.Crew?.FIRST||1)),state:'idle',t:1,away:0,face:'r',dead:bossRt>0,rt:bossRt,rot:0}}
 function updateBoss(b,dt){
   const C=CFG.boss;
   if(b.dead){b.rt-=dt;bossRt=Math.max(0,b.rt);if(b.rt<=0&&Math.hypot(P.x-LAIR.x,P.y-LAIR.y)>100){bossRt=0;Object.assign(b,newBoss());sparks(b.x,b.y-14,40,['#ffd45e','#fff'],120)}return}
@@ -377,7 +377,7 @@ function updateWarp(dt){warp.t+=dt;
   if(!warp.moved&&warp.t>=.35){warp.moved=true;P.x=warp.x;P.y=warp.y;P.dir=warp.dir;P.inv=Math.max(P.inv,.8);shots=[];hazards=[];ghosts=[];parts=[];nums=[];drops=drops.filter(d=>(d.x>1500)===inRoom());snapCam();
     const l=boars.find(b=>b.lord);if(l&&inVault()&&!l.dead){if(!window.Together?.linked)Object.assign(l,newLord());if(l.hp>=l.max)say(CFG.lord.name.split(',')[0]+' AWAKENS','#ff9b54')}}
   if(warp.t>=.7)warp=null}
-function newLord(){return{...newBoar(2200,100),lord:true,r:17,...f1hp(CFG.lord.hp),state:'intro',t:1.8,phase:1,face:'r',chain:0,last:''}}
+function newLord(){return{...newBoar(2200,100),lord:true,r:17,...f1hp(CFG.lord.hp*(window.Crew?.LORD||1)),state:'intro',t:1.8,phase:1,face:'r',chain:0,last:''}}
 function updateLord(b,dt){
   const C=CFG.lord;if(b.dead||!inVault())return;
   b.inv=Math.max(0,b.inv-dt);b.flash=Math.max(0,b.flash-dt);knock(b,dt);

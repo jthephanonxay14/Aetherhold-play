@@ -37,7 +37,9 @@ function think(b,dt){
 function struck(b,dmg,kb,ang,big){
   if(b.dead)return;dmg=Math.round(dmg*atkMul()+rand(-1,2));b.hp-=dmg;b.inv=CFG.boar.iframes;b.flash=.1;b.aggro=true;b.kx=Math.cos(ang)*kb*.15;b.ky=Math.sin(ang)*kb*.15;
   num(b.x,b.y-26,''+dmg,big?'#ffd45e':'#fff8e7',big);sparks(b.x,b.y-10,big?18:9,['#fff','#dfe9ff','#ffd45e'],big?140:90);hitstop=big?.085:.045;shake=Math.max(shake,big?4:2);sfx.hit();
-  if(b.hp>0)return;b.hp=0;b.dead=true;Attacks.cancel(b);for(const o of[-10,10])shatter(b.x+o,b.y-10);sfx.die();fell('silvermane');gain(b.C.xp);boars=boars.filter(o=>o!==b)}
+  if(b.hp>0)return;b.hp=0;b.dead=true;Attacks.cancel(b);for(const o of[-10,10])shatter(b.x+o,b.y-10);sfx.die();boars=boars.filter(o=>o!==b);won(b)}
+/* what it brings: once for everybody. Helping a friend with it later pays a quarter */
+function won(b){if(!done('silvermane')&&open()){fell('silvermane');gain(b.C.xp)}else{const n=b.C.marks/4|0;coins+=n;num(P.x,P.y-42,'+'+n+' MARKS','#ffd45e');gain(b.C.xp/4);save()}}
 function drawSilver(b){const im=Foes.art('silvermane',b.anim)[b.face==='r'?0:1],cast=b.state==='cast',j=cast?((time*30|0)%2?1:-1):0,x=Math.round(b.x),y=Math.round(b.y);
   shadow(x,y,17,5);g.drawImage(b.flash>0||cast&&(time*8|0)%6===0?im.flash:im,Math.round(x-im.width/2)+j,y-im.height+3);const top=y-im.height-2;ctext('SILVERMANE',x,top-10,'#ffd45e');
   R(g,O,x-16,top-1,32,4);R(g,'#6b2a2a',x-15,top,30,2);R(g,'#8fdc5a',x-15,top,Math.ceil(30*b.hp/b.max),2);if(cast)ctext('!',x,top-20,'#ff5747',O,1)}
@@ -47,7 +49,7 @@ function newGloam(){const H=HUNTS.gloamtail,F=f2.state,by=(o,q,r)=>(o.route||[o]
     Object.assign(e,{C:{...f2.E.wolf,name:H.name,hp:H.hp,dmg:H.dmg,speed:H.speed,xp:H.xp,sight:150,col:[60,90]},hp:tough(H.hp,2),r:H.r,elite:'gloamtail',look:'gloamtail',count:0,fell:()=>fell('gloamtail')});e.max=e.hp;return e}
 function appear(){
   if(!open())return;
-  if(on1()&&!done('silvermane')&&!boars.some(b=>b.rare)){const b=newSilver();boars.push(b);spotted=b}
+  if(on1()&&!window.Together?.on&&!done('silvermane')&&!boars.some(b=>b.rare)){const b=newSilver();boars.push(b);spotted=b}
   if(on2()&&!window.Together?.on&&!done('gloamtail')&&!f2.state.enemies.some(e=>e.elite==='gloamtail')){const e=newGloam();f2.state.enemies.push(e);boars=f2.state.enemies}      // with friends together.js brings it
   /* one line the first time you are back on each floor */
   if(dialog||menu||P.dead||warp||f2.state.fade||banner)return;const k=on1()?'silvermane':on2()?'gloamtail':null;
@@ -104,5 +106,5 @@ function quests(){const out=[],fl=on1()?1:on2()?2:0;if(!fl)return out;
 function load(d){S=blank();const pickl=(l,ok)=>Array.isArray(l)?[...new Set(l.filter(ok))]:[];
   S.hunts=pickl(d?.hunts,id=>Object.hasOwn(HUNTS,id));S.chests=pickl(d?.chests,id=>CHESTS.some(c=>c.id===id));S.seen=pickl(d?.seen,id=>typeof id==='string')}
 f2.born.gloamtail={at:'f2',make:newGloam,had:()=>!open()||done('gloamtail')};
-return{STONE,down,toStone,struck,scene,draw,quests,spot,use,load,reset:()=>load(null),save:()=>JSON.parse(JSON.stringify(S)),done,HUNTS,CHESTS,get state(){return S}};
+return{make:newSilver,won,wants:()=>open()&&!done('silvermane'),STONE,down,toStone,struck,scene,draw,quests,spot,use,load,reset:()=>load(null),save:()=>JSON.parse(JSON.stringify(S)),done,HUNTS,CHESTS,get state(){return S}};
 })();

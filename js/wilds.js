@@ -104,7 +104,7 @@ function darken(cx,cy,alpha,col,lights){
 function fightLights(){const L=[[P.x,P.y-8,104]];for(const m of window.Together?.near?.()||[])if(!m.dead||m.down>0)L.push([m.x,m.y-8,80]);
   for(const e of boars)if(!e.dead&&!e.prop&&(e.aggro||e.casting))L.push([e.x,e.y-8,e.boss2?90:e.elite?60:38]);
   for(const z of Attacks.zones){if(z.t<-.2)continue;if(z.kind==='lane')for(let d=0;d<=z.len;d+=36)L.push([z.x+Math.cos(z.ang)*d,z.y+Math.sin(z.ang)*d,z.w/2+26]);else L.push([z.x,z.y,z.r+18])}
-  for(const h of f2.state.hazards)L.push([h.x,h.y,h.r+16]);for(const o of f2.state.shots)L.push([o.x,o.y,20]);L.push(...window.Classes?.lights||[],...window.Mastery?.lights||[],...window.Styles?.lights||[],...window.Hollows?.lights||[],...window.Feel?.fins||[]);return L}
+  for(const h of f2.state.hazards)L.push([h.x,h.y,h.r+16]);for(const o of f2.state.shots)L.push([o.x,o.y,20]);L.push(...window.Classes?.lights||[],...window.Mastery?.lights||[],...window.Arts?.lights||[],...window.Styles?.lights||[],...window.Hollows?.lights||[],...window.Feel?.fins||[]);return L}
 /* two small eyes for anything awake out there that you cannot see yet */
 function eyes(){for(const e of boars){if(e.dead||e.prop||e.aggro||near(e,92))continue;if((time*.7+e.hx*.13)%3<.15)continue;
   const s=e.elite?2:1,c=e.type==='wolf'?'#ffd45e':e.type==='spore'?'#d9a8f0':'#ff8a3a',o=e.face==='r'?4:-4,y=e.y-(e.type==='wolf'?9:12)*s;R(g,c,e.x+o*s-2,y,s,s);R(g,c,e.x+o*s+2,y,s,s)}}

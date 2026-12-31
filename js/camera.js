@@ -51,7 +51,7 @@ drawHUD=function(){
 
 addEventListener('wheel',e=>{
   if(e.ctrlKey)return;e.preventDefault();
-  if(menu){window.Equip?.wheel(e.deltaY);return}             // menus keep the wheel for themselves
+  if(menu){window.Equip?.wheel(e.deltaY);window.Skills?.wheel(e.deltaY);return}             // menus keep the wheel for themselves
   if(!started)return;
   wheel+=e.deltaY*(e.deltaMode===1?30:1);
   if(Math.abs(wheel)>=40){step(wheel<0?1:-1);wheel=0}},{passive:false});
