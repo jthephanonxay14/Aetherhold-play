@@ -45,7 +45,7 @@ const STONES=[{id:'wolfwood',name:'WOLFWOOD STONE',t:[-14.5,59.5],wake:true},{id
 const BREAK=[...[[-6,51.5],[-19,78],[-27,83],[24,116],[53,125],[74,121],[100,50],[106,60],[100,81],[103,95]].map(t=>['crate',...t]),
   ...[[-12,52],[-3,86],[-24,52],[-17,97],[12,116],[34,108],[45,125],[80,112],[-9,18],[-28,24]].map(t=>['bush',...t])];
 /* old foes and one chest that stood too close to someone else. `t` in floor2.js stays, because the old trees were planted around it */
-const MOVED={palecap:[74,16],stone:[71,19.5],captain:[100,99],alpha1:[-6,70],mother:[27,7],e3:[80,93]};
+const MOVED={palecap:[74,16],stone:[71,19.5],captain:[100,99],alpha1:[-6,70],mother:[27,7],e3:[80,93],k8:[48,18]};
 const NAMES=[['THE WOLFWOOD',-23,69],['SOUTH MEADOWS',52,130],['OUTER RUINS',99,98]];
 
 /* ---------- landmarks: something to see from afar, one in each part ---------- */
@@ -66,6 +66,10 @@ const SIGHTS=[{img:OAK,t:[-21,69],w:26,h:10},{img:TOWER,t:[106,42],w:46,h:16},{i
 /* an old post with antlers tied to it */
 const POST=(()=>{const[c,x]=mk(20,30);R(x,O,8,8,5,21);R(x,'#6b4a35',9,9,3,19);R(x,'#8f6a4a',9,9,1,19);for(const[a,b,w,h]of[[2,2,3,9],[4,9,6,3],[0,1,2,4],[16,2,3,9],[11,9,6,3],[18,1,2,4],[6,4,2,5],[13,4,2,5]])R(x,O,a,b,w,h);
   for(const[a,b,w,h]of[[3,3,1,7],[4,10,5,1],[17,3,1,7],[12,10,5,1]])R(x,'#f0e6cc',a,b,w,h);R(x,'#b5503c',8,14,5,2);return c})();
+/* a runner of briar on the ground, in 16 directions: thick at the root, thin at the flower */
+const THORN=Array.from({length:16},(_,n)=>{const[c,x]=mk(46,46),a=n*Math.PI/8,p=[];for(let i=0;i<34;i++){const k=i-17,w=Math.sin(i*.42)*2.6;p.push([23+Math.cos(a)*k-Math.sin(a)*w,23+Math.sin(a)*k+Math.cos(a)*w,i<12?3:i<24?2:1])}
+  for(const[u,v,s]of p)R(x,O,Math.round(u)-1,Math.round(v)-1,s+2,s+2);for(const[u,v,s]of p){R(x,'#5a3a48',Math.round(u),Math.round(v),s,s);R(x,'#7d5262',Math.round(u),Math.round(v),1,1)}
+  for(let i=4;i<30;i+=5){const[u,v]=p[i],s=i%2?1:-1;R(x,'#d9b8a8',Math.round(u-Math.sin(a)*3*s),Math.round(v+Math.cos(a)*3*s),1,1)}const[u,v]=p[33];disc(x,O,Math.round(u),Math.round(v),3,3);disc(x,'#ff5a7a',Math.round(u),Math.round(v),2,2);R(x,'#ffd0d8',Math.round(u),Math.round(v),1,1);return c});
 const GOLD=makeTree('#8a4f28','#b06a32','#d9964a'),RUST=makeTree('#6f3a26','#96522e','#c07a3e');
-return{ADD,PATHS,HALLS,CAMPS,ROAM,PATROLS,CHESTS,NODES,STONES,BREAK,NAMES,MOVED,POST,SIGHTS,GOLD,RUST,glow:[[-20.2,14],[-17.6,14]]};
+return{ADD,PATHS,HALLS,CAMPS,ROAM,PATROLS,CHESTS,NODES,STONES,BREAK,NAMES,MOVED,POST,THORN,SIGHTS,GOLD,RUST,glow:[[-20.2,14],[-17.6,14]]};
 })();

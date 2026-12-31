@@ -346,7 +346,7 @@ function quests(){const out=[];
   if(S.boss&&window.Floor5&&!Floor5.known)out.push({id:'f4:up',name:'THE STAIRS UP',note:'BEHIND MORVANE\'S THRONE',row:'CLIMB TO FLOOR 5',to:()=>inArena()?UP:under()?{x:THRONE.x,y:THRONE.y+8}:{x:DOOR.x,y:DOOR.y+8}});
   if(under()){if(!S.boss)out.push({id:'f4:down',name:'THE SUNKEN CITY',note:'FIND WHAT HOLDS THE WATER BACK',row:'THE SUNKEN CITY',to:()=>inArena()?f2.state.enemies.find(e=>e.boss2&&!e.dead)||null:{x:THRONE.x,y:THRONE.y+8}});out.push(...window.Gorge?.quests()||[]);return out}
   const three=STONES.slice(0,3),n=three.filter(awake).length;if(n<3)out.push({id:'f4:stones',name:'SLEEPING WAYSTONES',note:n+'/3 AWAKE',row:'WAYSTONES',v:n+'/3',to:()=>nearest(three.filter(o=>!awake(o)))});      // the two in the outer canyons are extra
-  if(!S.drum&&window.Brook)out.push({id:'f4:drum',name:'THE DRUM IN THE CLIFFS',note:near(Brook.LAIR,200)?'DEFEAT BOOMWELL':'SOMETHING BEATS IN THE SOUTH-WEST',row:'THE DRUM IN THE CLIFFS',to:()=>Brook.boss()||Brook.LAIR});
+  if(!S.drum&&window.Brook)out.push({id:'f4:drum',name:'THE DRUM IN THE CLIFFS',note:near(Brook.LAIR,200)?'DEFEAT BOOMWELL':'SOMETHING BEATS. FOLLOW THE SOUND - NO ARROW',row:'THE DRUM IN THE CLIFFS',still:true,to:()=>near(Brook.LAIR,200)?Brook.boss():null});
   if(S.elites.length<2)out.push({id:'f4:names',name:'TERRORS OF THE GORGE',note:S.elites.length+'/2 DEFEATED',row:'STRONG FOES',v:S.elites.length+'/2',to:()=>nearest(names())});
   if(!S.boss)out.push({id:'f4:down',name:'WHERE THE WATER GOES',note:S.found?'YOU HAVE FOUND THE WAY':'SO MUCH OF IT, AND NO LAKE - NO ARROW',row:'WHERE THE WATER GOES',still:true,to:()=>null});
   out.push(...window.Gorge?.quests()||[]);return out}

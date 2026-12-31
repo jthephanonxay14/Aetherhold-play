@@ -53,7 +53,8 @@ const lineTo=l=>(x,y)=>{let m=1e9;for(const p of l)for(let i=1;i<p.length;i++)m=
 const tdist=lineTo(PATHS2),newDist=lineTo(OL.PATHS);
 const SAFE=[{x:36,y:96,w:24,h:15,name:'SOUTH CAMP'},{x:unX(45.5),y:unY(79.5),w:40/GROW,h:39/GROW,name:'MOSSBELL VILLAGE'},{x:18,y:71,w:7,h:6,name:'HERMIT\'S CAMP'},{x:64,y:72,w:7,h:6,name:'SCHOLAR\'S TENT'}];
 const safeAt=(x,y)=>{const room=roomAt(x);if(room)return room;if(window.Hollows?.at(x))return Hollows.safe(x,y);if(x<-70000)return window.Floor5?.safe(x,y);if(x<-50000)return window.Floor4?.safe(x,y);if(x<-30000)return window.Labyrinth?.safe(x,y);if(x<-12000)return window.Floor3?.safe(x,y);if(x<=-6200)return window.Depths?.safe(x,y);const tx=unX((x-X0)/T),ty=unY(y/T);return SAFE.find(s=>tx>=s.x&&tx<s.x+s.w&&ty>=s.y&&ty<s.y+s.h)};
-const BOSS_AT={x:wx(48),y:wy(19)},DOOR2={x:wx(48),y:wy(5)+8},GATE={x:wx(48),y:wy(108)+8},BOARD2={x:wx(52),y:wy(66)};
+/* Gravehorn's ground and the seal door, in design tiles. Neither is on the way north any more, and nothing in the game may name the place (user's rule): the thorn runners below are the only sign */
+const LAIR2=[-5,34],GATE2=[-33,110],BOSS_AT={x:wx(LAIR2[0]),y:wy(LAIR2[1])},DOOR2={x:wx(GATE2[0]),y:wy(GATE2[1])+8},GATE={x:wx(48),y:wy(108)+8},BOARD2={x:wx(52),y:wy(66)};
 const LANES=[[55,88,55,95],[75,88,75,95],[54,108,54,110],[52,110,65,110],[75,106,75,108],[65,108,75,108],[71,115,71,116],[52,115,52,116],[59,115,59,116],[52,116,71,116]];
 function areaName(){
   if(inArena())return'BRIAR THRONE';if(inDeep())return window.Depths?.name()||'THORN DEPTHS';if(inHigh())return high_()?.name()||'FLOOR 3';const s=safeAt(P.x,P.y);if(s)return s.name;
@@ -115,7 +116,7 @@ function kindAt(i,j,grain=0){
     if(e<.55?worn>.5:worn>.42-Math.min(e,3)*.05)k=e<.55?7:3;break}
   const rag=(vn(i*1.1,j*1.1)-.5)*.5+grain*.12;
   if(pathDist(x,y)<(x<34&&y>40?.75:1.3)+rag)k=1;
-  if((x-48)**2+((y-101)*1.3)**2<60+rag*14||(x-48)**2+(y-19)**2<(RING/T/GROW)**2+rag*14)k=1;      // South Camp, and Gravehorn's ring
+  if((x-48)**2+((y-101)*1.3)**2<60+rag*14||(x-LAIR2[0])**2+(y-LAIR2[1])**2<(RING/T/GROW)**2+rag*14)k=1;      // South Camp, and Gravehorn's ring
   if((x-48)**2/150+(y-70)**2/80<1)k=2;
   if(i>=TOWN.x0-1&&i<TOWN.x1&&j>=TOWN.y0-1&&j<TOWN.y1&&LANES.some(([a,b,c,d])=>Math.abs(i+.5-clamp(i+.5,a,c))<1&&Math.abs(j+.5-clamp(j+.5,b,d))<1))k=2;
   return k}
@@ -189,8 +190,8 @@ const trails=(l,roads)=>l.map(c=>{const[x,y]=c.t;let best=null,bd=1e9;for(const 
 const TRAILS=trails([...CHESTS.slice(0,OLDC),...STONES.slice(0,3),...TABLETS,...SITES,{t:HERMIT_AT},{t:SCHOLAR_AT},...Object.values(ELITES),...Object.values(QUEST_FOES)],PATHS2);
 const trailDist=lineTo(TRAILS);
 /* the same three rules for the new land */
-const NEWT=lineTo(trails([...Object.values(OL.MOVED).map(t=>({t})),...OL.CHESTS,...OL.STONES,...OL.CAMPS.map(([t])=>({t})),...OL.NODES.map(([,a,b])=>({t:[a,b]})),...OL.SIGHTS.map(o=>({t:o.t}))],ROADS));
-const clear2=[...Object.values(OL.MOVED).map(t=>[...t,4]),...OL.CHESTS.map(c=>[...c.t,3.6]),...OL.STONES.map(o=>[...o.t,3]),...OL.CAMPS.map(([t])=>[...t,6]),...OL.NODES.map(([,a,b])=>[a,b,2]),...ROAM_.map(([,a,b])=>[a,b,2.4]),...OL.BREAK.map(([,a,b])=>[a,b,1.6]),...OL.SIGHTS.map(o=>[...o.t,3.4])];
+const NEWT=lineTo(trails([...Object.values(OL.MOVED).map(t=>({t})),...OL.CHESTS,...OL.STONES,...OL.CAMPS.map(([t])=>({t})),{t:LAIR2},{t:[GATE2[0],GATE2[1]+2]},...OL.NODES.map(([,a,b])=>({t:[a,b]})),...OL.SIGHTS.map(o=>({t:o.t}))],ROADS));
+const clear2=[[...LAIR2,11.5],[GATE2[0],GATE2[1]+1,4],...Object.values(OL.MOVED).map(t=>[...t,4]),...OL.CHESTS.map(c=>[...c.t,3.6]),...OL.STONES.map(o=>[...o.t,3]),...OL.CAMPS.map(([t])=>[...t,6]),...OL.NODES.map(([,a,b])=>[a,b,2]),...ROAM_.map(([,a,b])=>[a,b,2.4]),...OL.BREAK.map(([,a,b])=>[a,b,1.6]),...OL.SIGHTS.map(o=>[...o.t,3.4])];
 const open2=(x,y)=>newDist(x,y)<1.9||NEWT(x,y)<1.3||clear2.some(([a,b,r])=>Math.hypot(x-a,y-b)<r);
 /* the old land. Its outer rows used to be a closed wall of trees: they are thinned out now, in a way that leaves every other tree where it was */
 for(let j=1;j<OLDH;j+=2)for(let i=1;i<OLDW;i+=2){
@@ -222,6 +223,9 @@ for(const[a,b,c,d]of[...HALLS.slice(0,-1),...OL.HALLS]){const wall=(tx,ty)=>{if(
 for(const[x,y]of[[42,100],[55,101]])prop2(TENT,wx(x),wy(y),34,12);
 for(const[x,y,i]of[[44,104,CRATE],[53,105,BARREL]])prop2(i,wx(x),wy(y),14,9);
 solid(DOOR2.x-24,DOOR2.y-16,8,14);solid(DOOR2.x+16,DOOR2.y-16,8,14);
+/* thorn runners beside the paths of the south-west: every one grows out from the door, so its flower points away from it and its thick end toward it. More of them the closer you are */
+for(const p of ROADS)for(let i=1;i<p.length;i++){const[a,b]=p[i-1],[c,d]=p[i],l=Math.hypot(c-a,d-b);for(let k=2;k<l;k+=2.5){const x=a+(c-a)*k/l,y=b+(d-b)*k/l,q=Math.hypot(x-GATE2[0],y-GATE2[1]);if(q>46||hash2(x*3|0,y*3|0)>1.15-q/46)continue;
+  const s=hash2(x*5|0,y*7|0)<.5?-1:1,u=x-(d-b)/l*1.9*s,v=y+(c-a)/l*1.9*s,n=Math.round(Math.atan2(v-GATE2[1],u-GATE2[0])/(TAU/16));prop2(OL.THORN[(n+16)%16],wx(u),wy(v),0,0)}}
 
 const[FIRE,fx_]=mk(16,14);R(fx_,'#2b1a22',1,9,14,4);R(fx_,'#6b4a35',2,10,12,2);disc(fx_,'#e4574a',8,7,4,4);disc(fx_,'#ffd45e',8,8,2,3);
 prop2(TENT,wx(19),wy(72),34,12);prop2(FIRE,wx(23)+8,wy(74),10,6);prop2(BARREL,wx(23),wy(72),12,8);prop2(STUMP,wx(19),wy(75),14,8);
@@ -291,7 +295,7 @@ const townsfolk=(name,tx,ty,cols,line)=>({name,x:X0+tx*T,y:ty*T,sprite:look(...c
 const PEOPLE=[townsfolk('Tilda',61,97,['#e0a64a','#f6d98a','#f2a7b8','#8a5a9a'],'The well water is cold even at noon.'),
   townsfolk('Garrick',70,97,['#3b2a26','#5a4038','#8a5230','#4a4048'],'The smithy rings from dawn. You get used to it.'),
   townsfolk('Hessa',74,98,['#8a3f2b','#c2643a','#8cc152','#4a6a3a'],'Fresh from the stalls. Well, fresh enough.'),
-  townsfolk('Old Perrin',56,100,['#c9c2b8','#e8e2d8','#5a6a8a','#3f4c68'],'Rest at the inn before you go north.'),
+  townsfolk('Old Perrin',56,100,['#c9c2b8','#e8e2d8','#5a6a8a','#3f4c68'],'Rest at the inn before you go far.'),
   townsfolk('Wynn',64,113,['#8a8a8a','#b8b8b0','#d9b8ff','#5a4a3a'],'The fence keeps the wolves out. Mostly.')];
 const WALKERS=[FOLK[2],...PEOPLE];
 /* Garrick and Hessa run Lantern Camp on Floor 3 (camp.js). They leave Mossbell once you have been up there and the celebration is over */
@@ -389,7 +393,7 @@ function forge(k){const F_=FORGE[k];if(gearLv(k))return;
 function talkSmith(){startTalk(SMITH,['Steel and bark from these woods make fine gear. Need work done?'],{choices:['FORGE','LEAVE'],pick:i=>{dialog=null;if(i===0)openMenu('f2smith')}})}
 
 /* ---------- indoor roles ---------- */
-const bossHint=()=>!S.fieldBoss?'Gravehorn holds the north clearing. It charges twice, then rests.':S.elites.length<3?'Gravehorn is gone, but the north door still wants its three seals.':!S.floor2BossDefeated?'Beyond the door the Depths wind down to the Sovereign. Rest at the last hearth before you face it.':'The woods are quiet at last.';
+const bossHint=()=>!S.fieldBoss?'Gravehorn left the old north clearing. Look for posts with antlers. It charges twice, then rests.':S.elites.length<3?'Gravehorn is gone, but the seal door still wants its three seals.':!S.floor2BossDefeated?'Beyond the door the Depths wind down to the Sovereign. Rest at the last hearth before you face it.':'The woods are quiet at last.';
 function talkElder(){const n=FOLK[0],q=qOf(n);
   if(q.s==='done')startTalk(n,['You have done well by us.',bossHint()]);
   else if(q.s==='active'&&progress(n)<n.need)startTalk(n,[`${progress(n)} of ${n.need} wolves so far.`,bossHint()]);

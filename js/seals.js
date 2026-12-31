@@ -29,9 +29,12 @@ function sockets(){
 const left=n=>n===2?'Two sockets are still dark.':n===1?'One socket is still dark.':f2.save().fieldBoss?'All three burn. The door to the Sovereign is open.':'All three burn. Now only Gravehorn stands in the way.';
 function play(s){
   const home=[P.x,P.y-8],x=D.x+s.at[0],y=D.y+s.at[1];
+  /* somebody who has not found the door yet must not be shown where it stands */
+  if(!window.Chart?.known(2,D.x,D.y)){Scenes.play([{wait:.3},{run(){dark=null;sparks(P.x,P.y-12,24,[s.col,'#fff'],80);sfx.up()}},{wait:.6},
+    {say:[null,'The '+s.word+' grows warm. Somewhere in these woods, a socket on a door lights up.']},{say:[null,left(missing().length)]}],()=>{dark=null;wait=null});return}
   Scenes.play([{wait:.3},{pan:[D.x,D.y+6],t:1.8},{wait:.4},
     {run(){dark=null;flash=1;sparks(x,y,24,[s.col,'#fff'],80);sfx.up()}},{wait:1},
-    {say:[null,'The '+s.word+' grows warm. Far to the north, its socket on the boss door lights up.']},{say:[null,left(missing().length)]},
+    {say:[null,'The '+s.word+' grows warm. Far away, its socket on the boss door lights up.']},{say:[null,left(missing().length)]},
     {pan:home,t:1.4}],()=>{dark=null;flash=0;wait=null})}
 /* floor2 calls this when an elite falls. The kill is already saved, so missing the scene loses nothing */
 function gain_(id){const s=LIST.find(s=>s.id===id);if(!s)return;wait=s;dark=id;delay=1.6;num(P.x,P.y+8,'+1 '+s.name,s.col)}

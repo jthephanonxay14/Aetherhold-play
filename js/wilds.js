@@ -50,7 +50,7 @@ function spot(){if(!outside())return null;
 /* ---------- pods and slabs: placed by script, the same for everyone ---------- */
 let gs=52711;const rnd=()=>(gs=(gs*16807)%2147483647)/2147483647;
 const lineDist=(x,y)=>Math.min(...f2.paths.flatMap(p=>p.slice(1).map((b,i)=>segDist(x,y,p[i],b))));
-const KEEP=[...f2.chests.filter(c=>c.t),...f2.stones,...f2.sites,...f2.tablets,f2.hermit,f2.scholar,...f2.nodes,...SECRETS,f2.bossAt];
+const KEEP=[...f2.chests.filter(c=>c.t),...f2.stones,...f2.sites,...f2.tablets,f2.hermit,f2.scholar,...f2.nodes,...SECRETS,f2.bossAt,f2.door2];
 const TRACK=[Side.spots.wreck,Side.spots.fork1,Side.spots.fork2,...Side.spots.cold,f2.hermit];
 function scatter(n,box,gap,ok){const out=[];for(let i=0;i<6000&&out.length<n;i++){const u=box[0]+rnd()*(box[2]-box[0]),v=box[1]+rnd()*(box[3]-box[1]),o={x:Math.round(wx(u)),y:Math.round(wy(v))};
   if(blocked(o.x,o.y,15)||f2.safeAt(o.x,o.y)||KEEP.some(k=>dist(k,o)<44)||TRACK.some(k=>dist(k,o)<60)||out.some(k=>dist(k,o)<gap)||!ok(u,v))continue;out.push(o)}return out}

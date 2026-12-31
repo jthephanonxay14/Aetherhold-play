@@ -23,7 +23,7 @@ if(!/^#together(=[A-Za-z]{4})?$/.test(location.hash)){
     document.body.appendChild(row);const t=setInterval(()=>{if(started){row.remove();clearInterval(t)}},100)}
   return{on:false,open,get asking(){return asking&&!started}}}
 /* TUNING. SHARE: how close you must be to a kill to get your own loot and XP. FULL: players in one game */
-const SHARE=340,SEND=1/20,O='#2b1a22',TEAL='#7fe8dc',VERSION=11,FULL=4;
+const SHARE=340,SEND=1/20,O='#2b1a22',TEAL='#7fe8dc',VERSION=12,FULL=4;
 /* what a hit may change on a foe, and what else the friends need to see of it */
 const FIELDS=['steel','grit','calm','go'],SEE=['casting','phase','grp','dur','pounce','anim','ang','castT','z','beat','tongue','look','sunk','third','hid'];
 const COL={swordsman:'#dfe6f2',archer:'#a5e27a',mage:'#c9a0ff',healer:'#ffd45e'},TINT=['#7fe8dc','#ffb45e','#c9a0ff','#a5e27a'];      // one color per player
@@ -102,7 +102,7 @@ function chores(){beast();if(!ms||!playing||!floor2.state.on||place==='deep'||!s
 /* what is open for one of us is open for those who are there with them. Never saved, and never said about the hidden ways */
 const KEYS={f3:()=>[Floor3.state.boss&&'pass'],lab:()=>{const s=Labyrinth.state;return[s.watch&&'watch',s.cut&&'cut']},f5:()=>{const s=Floor5.state;return[s.gate&&'gate',s.bar&&'bar',s.crypt&&'crypt',s.levers.length>1&&'tower']}};KEYS.crypt=KEYS.tower=KEYS.f5;
 const ajar=()=>[...opened,...(KEYS[place]?.()||[]).filter(Boolean)];
-const secret=m=>!!(place==='f4'?Floor4.hush(m):place==='f5'&&Floor5.hush(m));
+const secret=m=>!!(place==='f4'?Floor4.hush(m):place==='f3'?Floor3.hush(m):place==='f2'?!Chart.known(2,floor2.door2.x,floor2.door2.y)&&Math.hypot(m.x-floor2.door2.x,m.y-floor2.door2.y)<260:place==='f5'&&Floor5.hush(m));
 
 /* ---------- the foes of Floor 1. Cinderhorn is always there for a group, also when somebody has beaten it before ---------- */
 const only=()=>{boars=boars.filter(b=>!b.rare||b.tid===RARE);if(!boars.some(b=>b.lord))boars.push(newLord());let i=0;for(const b of boars)if(!b.prop&&!b.rare)b.tid=b.boss?900:b.lord?901:i++};

@@ -65,7 +65,7 @@ G.hud=()=>{
 
 
 /* ---------- the Thorn Depths ---------- */
-const may=()=>{const s=f2.save();return s.floor2BossDefeated||s.fieldBoss&&s.elites.length>=3};
+const may=()=>{const s=f2.save();return s.floor2BossDefeated||s.doorSeen&&s.fieldBoss&&s.elites.length>=3};      // the door has to be found first
 const crew={all:()=>G.everyone(),get me(){return G.me},size:()=>Math.max(G.everyone().length,crowd),master:()=>G.master(),
   ask(w,i){if(G.master())Depths.done(w,i,G.me);else G.toMaster({k:'deep',w,n:i})},
   finish(){const pl=[...G.everyone()].some(p=>p===P?!f2.save().floor2BossDefeated:p.want?.includes('boss:queen')||p.new2)?'throne':'town';G.tell({k:'clear',pl});clear(pl)},leave(){f2.fade(()=>G.travel('town'))}};

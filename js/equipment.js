@@ -176,7 +176,7 @@ function use(r){
   if(r.item){if(r.id==='potion'){msg=drink('potion')?'YOU DRANK A POTION':P.hp>=P.max?'HP IS ALREADY FULL':'';return}
     if(r.id==='gpotion'){if(P.hp>=P.max){msg='HP IS ALREADY FULL';return}const h=Math.min(Math.round(120*(1+Wardrobe.perk('heal'))),P.max-P.hp);inv.gpotion--;P.hp+=h;msg='RESTORED '+h+' HP';beep(520,.2,'sine',.06,400);save();return}
     if(window.Hearth?.isMeal(r.id)){msg=Hearth.eat(r.id);return}
-    msg=r.id.startsWith('seal_')?'IT WORKS BY ITSELF AT THE NORTH DOOR':'NOTHING TO DO WITH THAT HERE';return}
+    msg=r.id.startsWith('seal_')?'IT WORKS BY ITSELF AT THE SEAL DOOR':'NOTHING TO DO WITH THAT HERE';return}
   if(r.craft&&!r.own()){if((inv.relic||0)<3){msg='YOU NEED 3 RUIN RELICS';beep(140,.1,'square',.04);return}inv.relic-=3;load_.signet=true;msg='RUIN SIGNET CRAFTED';sfx.up();save();return}
   if(!r.own()){msg='NOT OWNED YET';return}
   if(other(r)){msg='ONLY '+Classes.LIST[r.cls].name+' CAN USE THIS';return}

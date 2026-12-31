@@ -114,9 +114,9 @@ syncProps();
 /* ---------- talking ---------- */
 const JOBS=[
   {id:'seals',npc:ROWAN,q:()=>S.seals,open:()=>!f2.save().floor2BossDefeated,label:'THREE SEALS',
-    ask:['The Briar Sovereign lives behind the north door. Its thorns choke our woods.','The first villagers locked that door with three seals. They are its only keys.',
+    ask:['The Briar Sovereign lives behind a door, lost in these woods. All the thorns grow out from there.','The first villagers locked that door with three seals. They are its only keys.',
       'Thornfang, the Pale Cap and Old Mireback took them, and grew huge.','Will you win back the seals, open the door, and end this?'],
-    yes:()=>{const n=Seals.count();return n===3?'You have all three already! Then the north door is waiting for you.':n?'And you carry '+n+' already! Each one lights a socket on the door.':'Each seal you win lights a socket on the door. Come back when it is over.'},
+    yes:()=>{const n=Seals.count();return n===3?'You have all three already! Then only the door is left to find.':n?'And you carry '+n+' already! Each one lights a socket on the door.':'Each seal you win lights a socket on the door. Come back when it is over.'},
     done:()=>reward(700,1000),thanks:()=>['The thorns are pulling back from the fence. I saw it this morning.','You opened a door we were all afraid of. Thank you, truly.']},
   {id:'ruin',npc:IVO,q:()=>S.ruin,open:()=>f2.save().scholar==='done',label:'SEALED RUIN',
     ask:['Your rubbings mention a store room, sealed with four stones.','It lies south of here, by the village fence. Would you try the door?'],yes:'Read the inscription first. The order is in the words.',
@@ -223,7 +223,7 @@ g.globalAlpha=1}}
 const mark=n=>{if(n===FENN)return S.trail.s==='active'&&S.trail.leg===2?'?':'';const j=jobOf(n);return j?jobState(j)==='ready'?'?':'!':''};
 
 /* ---------- guide, quest log and tracker ---------- */
-function quests(){const out=[],add=(id,name,note,to)=>out.push({id,name,note,to});
+function quests(){const out=[],add=(id,name,note,to,still)=>out.push({id,name,note,to,still});
   if(S.ruin.s==='active')add('f2:x_ruin','THE SEALED RUIN',S.ruin.stage?'REPEAT THE ECHO OF THE STONES':'READ THE DOOR, WAKE THE STONES',()=>near(C1,75)?null:C1);
   if(S.ruin.s==='ready')add('f2:x_ruin','THE SEALED RUIN','RETURN TO SCHOLAR IVO',()=>IVO);
   if(S.trail.s==='active')add('f2:x_trail','THE LOST SATCHEL',['FIND THE BROKEN CRATE ON THE WEST ROAD','FOLLOW THE DRAG MARKS','FOLLOW THE BOOT PRINTS','SPEAK TO HERMIT FENN'][S.trail.leg],trailTarget);
@@ -231,8 +231,8 @@ function quests(){const out=[],add=(id,name,note,to)=>out.push({id,name,note,to}
   if(S.flame.s==='active')add('f2:x_flame','THE COLD MIST','LIGHT ALL 4 BRAZIERS IN ONE GO',()=>near(C2,170)?null:C2);
   if(S.seals.s==='active'){const m=Seals.missing(),d=o=>Math.hypot(o.x-P.x,o.y-P.y),at=s=>boars.find(b=>b.elite===s.id&&!b.dead)||f2.eliteAt(s.id);
     if(m.length){const next=m.map(s=>({s,o:at(s)})).sort((a,b)=>d(a.o)-d(b.o))[0];add('f2:x_seals','THE THREE SEALS',Seals.count()+'/3 DOOR KEYS. NEAREST: '+next.s.from+', '+next.s.where,()=>next.o)}
-    else if(!f2.save().fieldBoss)add('f2:x_seals','THE THREE SEALS','DEFEAT GRAVEHORN, WHO GUARDS THE DOOR',()=>boars.find(b=>b.boss2==='field'&&!b.dead)||f2.bossAt);
-    else add('f2:x_seals','THE THREE SEALS','ENTER THE NORTH DOOR, DEFEAT THE SOVEREIGN',()=>P.x<-4500&&P.x>-8000?null:f2.door2)}
+    else if(!f2.save().fieldBoss)add('f2:x_seals','THE THREE SEALS','FIND GRAVEHORN AND DEFEAT IT - NO ARROW',()=>null,true);
+    else add('f2:x_seals','THE THREE SEALS','FIND THE SEAL DOOR, DEFEAT THE SOVEREIGN - NO ARROW',()=>null,true)}
   if(S.seals.s==='ready')add('f2:x_seals','THE THREE SEALS','RETURN TO ELDER ROWAN',()=>ROWAN);
   if(S.flame.s==='ready')add('f2:x_flame','THE COLD MIST','RETURN TO NIM',()=>NIM);
   return out}

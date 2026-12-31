@@ -48,7 +48,7 @@ function quests(){
     add('f2:s_'+id,Q.name,q.s==='ready'?'CLAIM AT THE BOARD':label+' '+q.n+'/'+need,to)}
   if(S.scholar==='active'){const done=S.tablets.length>=3;add('f2:tablets','RUNE TABLETS',done?'RETURN TO SCHOLAR IVO':S.tablets.length+'/3',
     ()=>outdoors(done?f.scholar:nearest(f.tablets.filter(o=>!S.tablets.includes(o.id)))))}
-  for(const q of[...window.Side?.quests()||[],...window.Returns?.quests()||[]])add(q.id,q.name,q.note,()=>{const o=q.to();return!o?null:o.room||P.x<-8000&&f.folk.includes(o)?person(o):outdoors(o)});
+  for(const q of[...window.Side?.quests()||[],...window.Returns?.quests()||[]])add(q.id,q.name,q.note,()=>{const o=q.to();return!o?null:o.room||P.x<-8000&&f.folk.includes(o)?person(o):outdoors(o)},q.still);
   return out}
 /* the pinned quest if it is open on this floor, otherwise the first open one that can have an arrow */
 const active=list=>list.find(q=>q.id===pin)||list.find(q=>!q.still)||list[0]||null;
