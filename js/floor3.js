@@ -310,7 +310,7 @@ const S_taken=id=>f2.taken(CHESTS.find(c=>c.id===id));
 /* ---------- travel and things to use ---------- */
 const enter=()=>{f2.place(px(60),160*T,'up');f2.state.area=name_();banner={s:'FLOOR 3: THE HUSHWOOD',t:-1,small:true,col:'#a8e6ff'};save()};
 const wake=()=>{if(!f2.state.on)f2.enter();f2.place(STONES[0].x,STONES[0].y+16,'down')};
-const warp=o=>{if(o.id==='first')return Returns.down();menu=null;if(o.id==='landing')return f2.fade(Floor4.wake);if(o.id==='yard')return f2.fade(Floor5.wake);f2.fade(()=>o.id==='village'?f2.goto(o.x,o.y):f2.place(o.x,o.y+16,'down'))};
+const warp=o=>{if(o.id==='first')return Returns.down();menu=null;if(o.id==='landing')return f2.fade(Floor4.wake);if(o.id==='yard')return f2.fade(Floor5.wake);if(o.id==='root')return f2.fade(Floor6.wake);f2.fade(()=>o.id==='village'?f2.goto(o.x,o.y):f2.place(o.x,o.y+16,'down'))};
 let gate=1,fallen=0,thick=-1,area='',wait=0;
 function spot(){
   const c_=Errands.spot()||Camp.spot();if(c_)return c_;
@@ -432,7 +432,7 @@ function bigMap(){buttons=[];const h=Math.round(Math.min(VH-24,(VW-164)*H/W)),w=
   panel(x+w+6,y+2,68,80);[['#fff','YOU'],['#a5e27a','YOUR GOAL'],['#7fe3f0','WAYSTONE'],['#ff5747','STRONG FOE'],['#c98af0','STAIRS, DOOR']].forEach(([c,l],i)=>{const a=x+w+12,b=y+8+i*12;R(g,O,a-1,b-1,7,7);R(g,c,a,b,5,5);text(l,a+10,b,'#5a3526',null)});text('DARK: NOT SEEN',x+w+12,y+70,'#8a7661',null);
   button(x+w+12,y+h-16,50,13,'CLOSE',()=>openMenu('map'))}
 drawMenu=function(){if(menu!=='f3way')return base.drawMenu();
-  buttons=[];const list=[...STONES.filter(awake),{id:'village',name:'MOSSBELL, FLOOR 2',x:f2.stones[0].x,y:f2.stones[0].y+16},{id:'first',name:'FIRSTLIGHT, FLOOR 1',x:0,y:0},...(window.Floor4?.known?[{id:'landing',name:'THE FIRST LANDING, FLOOR 4',x:0,y:0}]:[]),...(window.Floor5?.known?[{id:'yard',name:'LAMPLIGHT YARD, FLOOR 5',x:0,y:0}]:[])],[x,y]=frameMenu('WAYSTONE',220,46+list.length*20);
+  buttons=[];const list=[...STONES.filter(awake),{id:'village',name:'MOSSBELL, FLOOR 2',x:f2.stones[0].x,y:f2.stones[0].y+16},{id:'first',name:'FIRSTLIGHT, FLOOR 1',x:0,y:0},...(window.Floor4?.known?[{id:'landing',name:'THE FIRST LANDING, FLOOR 4',x:0,y:0}]:[]),...(window.Floor5?.known?[{id:'yard',name:'LAMPLIGHT YARD, FLOOR 5',x:0,y:0}]:[]),...(window.Floor6?.known?[{id:'root',name:'ROOTSTAIR, FLOOR 6',x:0,y:0}]:[])],[x,y]=frameMenu('WAYSTONE',220,46+list.length*20);
   list.forEach((o,i)=>{const on=near(o,30);button(x+20,y+30+i*20,180,16,on?o.name+' - YOU ARE HERE':o.name,()=>{if(!on)warp(o)})});ctext('LANTERN CAMP HAS A FORGE, A SHOP AND A FIRE',VW/2,y+34+list.length*20,'#8a5a10',null)};
 
 /* ---------- save: one optional block, every field with a default ---------- */

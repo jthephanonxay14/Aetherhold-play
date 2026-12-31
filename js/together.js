@@ -23,7 +23,7 @@ if(!/^#together(=[A-Za-z]{4})?$/.test(location.hash)){
     document.body.appendChild(row);const t=setInterval(()=>{if(started){row.remove();clearInterval(t)}},100)}
   return{on:false,open,get asking(){return asking&&!started}}}
 /* TUNING. SHARE: how close you must be to a kill to get your own loot and XP. FULL: players in one game */
-const SHARE=340,SEND=1/20,O='#2b1a22',TEAL='#7fe8dc',VERSION=12,FULL=4;
+const SHARE=340,SEND=1/20,O='#2b1a22',TEAL='#7fe8dc',VERSION=13,FULL=4;
 /* what a hit may change on a foe, and what else the friends need to see of it */
 const FIELDS=['steel','grit','calm','go'],SEE=['casting','phase','grp','dur','pounce','anim','ang','castT','z','beat','tongue','look','sunk','third','hid'];
 const COL={swordsman:'#dfe6f2',archer:'#a5e27a',mage:'#c9a0ff',healer:'#ffd45e'},TINT=['#7fe8dc','#ffb45e','#c9a0ff','#a5e27a'];      // one color per player
@@ -49,11 +49,11 @@ const on={},extra=[];
 /* ---------- where everybody is, and whose game runs the foes there ---------- */
 /* ms: I am the lead here. fresh: the lead has told me what is here. own: my own list, in case nobody does. stash: Floor 2 as I left it */
 let ms=true,fresh=false,own=null,stash=null,wait=0,mute=false,diving=false,chore=0,quarter=0,asked=0;const opened=new Set();
-const SHARED=new Set(['town','deep','f2','throne','f3','lab','f4','under','f5','crypt','tower','belfry']),shares=r=>SHARED.has(r);
+const SHARED=new Set(['town','deep','f2','throne','f3','lab','f4','under','f5','crypt','tower','belfry','f6']),shares=r=>SHARED.has(r);
 /* the piece of the world something at x is in. The same limits as in the floors' own files */
-function whereIs(x){if(Hollows.at(x))return x<-70000?'drill':'silk';return x>-4500?'f2':x>-6200?'throne':x>-8000?'cave':x>-12000?'room'+(floor2.where?.().interior||0):x>-30000?'f3':x>-50000?'lab':x>-62000?'f4':x>-70000?'under':x>-86000?'f5':x>-92000?'crypt':x>-94448?'belfry':'tower'}
+function whereIs(x){if(x<-100000)return'f6';if(Hollows.at(x))return x<-70000?'drill':'silk';return x>-4500?'f2':x>-6200?'throne':x>-8000?'cave':x>-12000?'room'+(floor2.where?.().interior||0):x>-30000?'f3':x>-50000?'lab':x>-62000?'f4':x>-70000?'under':x>-86000?'f5':x>-92000?'crypt':x>-94448?'belfry':'tower'}
 const region=()=>{if(!floor2.state.on)return'town';const r=whereIs(P.x);return r!=='cave'?r:diving?'deep':'cave'+me};
-const FLOOR={town:1,f3:3,lab:3,silk:3,f4:4,under:4,f5:5,crypt:5,tower:5,belfry:5,drill:5},floorOf=r=>FLOOR[r]||2;
+const FLOOR={town:1,f3:3,lab:3,silk:3,f4:4,under:4,f5:5,crypt:5,tower:5,belfry:5,drill:5,f6:6},floorOf=r=>FLOOR[r]||2;
 const setList=l=>{const F=floor2.state;F.enemies=l;if(F.on)boars=place.startsWith('room')?[]:l};
 const props=l=>l.filter(e=>e.prop);
 /* a new friend must not take over before they have heard who is there */
@@ -100,7 +100,7 @@ function chores(){beast();if(!ms||!playing||!floor2.state.on||place==='deep'||!s
     if(e){e.gone=(e.gone||0)+1;const arena=place==='throne'||place==='belfry'||id==='boss:keeper'||id==='boss:undertow';if(e.gone<(arena?5:12)||!arena&&e.gone<45&&all.some(p=>Math.hypot(p.x-e.hx,p.y-e.hy)<420))continue}
     const n=D.make();setList([...floor2.state.enemies.filter(o=>!is(o)),n])}}
 /* what is open for one of us is open for those who are there with them. Never saved, and never said about the hidden ways */
-const KEYS={f3:()=>[Floor3.state.boss&&'pass'],lab:()=>{const s=Labyrinth.state;return[s.watch&&'watch',s.cut&&'cut']},f5:()=>{const s=Floor5.state;return[s.gate&&'gate',s.bar&&'bar',s.crypt&&'crypt',s.levers.length>1&&'tower']}};KEYS.crypt=KEYS.tower=KEYS.f5;
+const KEYS={f3:()=>[Floor3.state.boss&&'pass'],lab:()=>{const s=Labyrinth.state;return[s.watch&&'watch',s.cut&&'cut']},f5:()=>{const s=Floor5.state;return[s.gate&&'gate',s.bar&&'bar',s.crypt&&'crypt',s.levers.length>1&&'tower']}};KEYS.crypt=KEYS.tower=KEYS.f5;KEYS.f6=()=>[Floor6.state.bridge&&'bridge'];
 const ajar=()=>[...opened,...(KEYS[place]?.()||[]).filter(Boolean)];
 const secret=m=>!!(place==='f4'?Floor4.hush(m):place==='f3'?Floor3.hush(m):place==='f2'?!Chart.known(2,floor2.door2.x,floor2.door2.y)&&Math.hypot(m.x-floor2.door2.x,m.y-floor2.door2.y)<260:place==='f5'&&Floor5.hush(m));
 
@@ -134,7 +134,7 @@ function act(b,dt,fn){
   if(b.lord)lordTime(b,dt);
   const m=target(b),mine=P,F=floor2.state,a=shots,n=a.length,c=F.shots,k=c.length,was=b.state,z=hazards,zn=z.length;b.at_=m?m.id:me;
   const hid=b.hid,blind=b.blind,h2=F.hazards,hn=h2.length,lab=place==='lab'&&b.cell!==undefined;
-  if(m){P=m;if(lab)b.hid=Labyrinth.hides(b);else if(!b.aggro&&b.f2){const L=place==='f4'?Floor4:['f5','crypt','tower'].includes(place)?Floor5:null;b.blind=!!L&&Math.hypot(P.x-b.x,P.y-b.y)<160&&!L.sees(b)}}
+  if(m){P=m;if(lab)b.hid=Labyrinth.hides(b);else if(!b.aggro&&b.f2){const L=place==='f4'?Floor4:place==='f6'?Floor6:['f5','crypt','tower'].includes(place)?Floor5:null;b.blind=!!L&&Math.hypot(P.x-b.x,P.y-b.y)<160&&!L.sees(b)}}
   try{fn(b,dt)}finally{P=mine;if(m){if(lab)b.hid=hid;b.blind=blind}}
   if(shots===a)for(const o of a.slice(n))tell({k:'shot',o});if(F.shots===c)for(const o of c.slice(k))tell({k:'shot',deep:1,o});
   if(hazards===z)for(const o of z.slice(zn))tell({k:'ember',o});if(F.hazards===h2)for(const o of h2.slice(hn))tell({k:'ember',deep:1,o});

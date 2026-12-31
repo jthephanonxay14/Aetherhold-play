@@ -204,7 +204,7 @@ function armory(){
 
 /* ---------- weapon page. Floor 1 (Bram): every category, as the player may still be choosing a class. Floor 2 and up: only the weapons of their class. Levels, and for those who know it, the two-sword style ---------- */
 function weapons(){
-  buttons=[];const me=Classes.id,f1=!onF2(),sells=f1||!!window.Floor3?.inside()||!!window.Floor4?.inside()||!!window.Floor5?.inside(),c=f1&&LINES[wtab]?wtab:me,mine=c===me,can=mine||!Classes.locked,two=mine&&twoUp(),[x,y]=frameMenu(f1?'WEAPONS':LINE_NAME[me],344,206);
+  buttons=[];const me=Classes.id,f1=!onF2(),sells=f1||!!window.Floor3?.inside()||!!window.Floor4?.inside()||!!window.Floor5?.inside()||!!window.Floor6?.inside(),c=f1&&LINES[wtab]?wtab:me,mine=c===me,can=mine||!Classes.locked,two=mine&&twoUp(),[x,y]=frameMenu(f1?'WEAPONS':LINE_NAME[me],344,206);
   text(coins+' MARKS',x+12,y+12,'#8a5a10',null);
   if(f1)Object.keys(LINES).forEach((k,i)=>button(x+10+i*81,y+25,80,13,LINE_NAME[k],()=>{wtab=k;note=''},k===c));
   const all=LINES[c].filter(id=>!late(WEAPONS[id].t)||WEAPONS[id].own()),more=f1&&all.length>6;if(!more)wpage=0;      // Floor 1 has the row of classes on top, so the seventh goes on a second page

@@ -12,7 +12,7 @@ let spawn=null,appearance={tint:'default'},ready=false,busy=false,toastMsg='',to
 const toastShow=m=>{toastMsg=window.Dual?.trial&&/SAVE/.test(m)?'TRIAL: NOTHING IS SAVED':m;toastUntil=performance.now()+1600};
 const readJSON=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const onF2=()=>f2.state.on;
-const floorNow=()=>!onF2()?1:Floor5.inside()?5:Floor4.inside()?4:Floor3.inside()?3:2;
+const floorNow=()=>!onF2()?1:Floor6.inside()?6:Floor5.inside()?5:Floor4.inside()?4:Floor3.inside()?3:2;
 /* with friends you wake up on the floor where they are, so a spawn point on another floor has to wait */
 const wakeAt=()=>spawn&&(!Together.on||spawn.floor===floorNow()&&!Together.deep)?spawn:null;
 const useKey=()=>bind.inventory==='KeyE'||!Object.values(bind).includes('KeyE')?'KeyE':bind.interact;
@@ -26,7 +26,7 @@ function compose(){
     equipped:{weapon:main.weapon||'starter',armor,wear:Equip.wornAll(),floor2Edge:S.gear.edge>0,floor2Coat:S.gear.coat>0},
     owned:{ironleaf:sword,fang:!!inv.fang,vest:!!inv.vest,sigil:!!inv.sigil,edge:S.gear.edge,coat:S.gear.coat},
     appearance:{...appearance,armorVisual:armor,look:Creator.save()},name:Creator.saveName(),chart:Chart.save(),
-    cls:Classes.save(),dual:Dual.save(),styles:Styles.save(),skills:Skills.save(),guide:Guide.save(),hints:Hints.save(),side:Side.save(),depths:Depths.save(),wilds:Wilds.save(),hearth:Hearth.save(),first:First.save(),watch:Watch.save(),floor3:{...Floor3.save(),labyrinth:Labyrinth.save()},floor4:Floor4.save(),floor5:Floor5.save(),errands:Errands.save(),gorge:Gorge.save(),dusk:Dusk.save(),hollows:Hollows.save(),returns:Returns.save(),triumph:Triumph.save(),home:Home.save(),
+    cls:Classes.save(),dual:Dual.save(),styles:Styles.save(),skills:Skills.save(),guide:Guide.save(),hints:Hints.save(),side:Side.save(),depths:Depths.save(),wilds:Wilds.save(),hearth:Hearth.save(),first:First.save(),watch:Watch.save(),floor3:{...Floor3.save(),labyrinth:Labyrinth.save()},floor4:Floor4.save(),floor5:Floor5.save(),floor6:Floor6.save(),errands:Errands.save(),gorge:Gorge.save(),dusk:Dusk.save(),hollows:Hollows.save(),returns:Returns.save(),triumph:Triumph.save(),home:Home.save(),
     loadout:{...Equip.loadout},settings:{zoom:+Camera.pref.toFixed(3),volume},
     location:{floor:floorNow(),zone:where.zone,interior:where.interior,x:Math.round(P.x),y:Math.round(P.y)},
     spawn,
@@ -59,7 +59,7 @@ function restore(){
   spawn=d.spawn||null;if(spawn&&spawn.floor===1&&spawn.x<1500&&!/STONE/.test(spawn.name))spawn.name=TOWN_NAME.toUpperCase();   // the town was renamed: refresh the name in older saves
   appearance={tint:d.appearance?.tint||'default'};
   Equip.load(d.loadout);if(d.settings?.zoom)Camera.set(d.settings.zoom);if(d.settings?.volume>=0)volume=Math.min(1,+d.settings.volume);
-  restoreInput(d.main);setProgress(d.main);f2.load(d.floor2);spawnWorld();snapCam();Classes.load(d.cls);Dual.load(d.dual);Styles.load(d.styles);Skills.load(d.skills);Guide.load(d.guide);Hints.load(d.hints);Side.load(d.side);Depths.load(d.depths);Wilds.load(d.wilds);Hearth.load(d.hearth);First.load(d.first);Watch.load(d.watch);Floor3.load(d.floor3);Labyrinth.load(d.floor3?.labyrinth);Floor4.load(d.floor4);Floor5.load(d.floor5);Errands.load(d.errands);Gorge.load(d.gorge);Dusk.load(d.dusk);Hollows.load(d.hollows);Returns.load(d.returns);Triumph.load(d.triumph);Home.load(d.home);Creator.load(d.appearance?.look,d.name);Chart.load(d.chart,d);
+  restoreInput(d.main);setProgress(d.main);f2.load(d.floor2);spawnWorld();snapCam();Classes.load(d.cls);Dual.load(d.dual);Styles.load(d.styles);Skills.load(d.skills);Guide.load(d.guide);Hints.load(d.hints);Side.load(d.side);Depths.load(d.depths);Wilds.load(d.wilds);Hearth.load(d.hearth);First.load(d.first);Watch.load(d.watch);Floor3.load(d.floor3);Labyrinth.load(d.floor3?.labyrinth);Floor4.load(d.floor4);Floor5.load(d.floor5);Floor6.load(d.floor6);Errands.load(d.errands);Gorge.load(d.gorge);Dusk.load(d.dusk);Hollows.load(d.hollows);Returns.load(d.returns);Triumph.load(d.triumph);Home.load(d.home);Creator.load(d.appearance?.look,d.name);Chart.load(d.chart,d);
   const at=RELOAD_AT_SPAWN?spawn:null,loc=d.location;
   if(at)goSpawn(at);else if(!RELOAD_AT_SPAWN&&loc)goSpawn(loc);
   Vigor.sync();if(d.player?.hp>0)P.hp=Math.min(d.player.hp,P.max);
@@ -67,7 +67,7 @@ function restore(){
 }
 
 /* ---------- spawn points ---------- */
-const landmarks=()=>Floor5.inside()?Floor5.landmarks().map(l=>({...l,floor:5})):Floor4.inside()?Floor4.landmarks().map(l=>({...l,floor:4})):Floor3.inside()?Floor3.landmarks().map(l=>({...l,floor:3})):onF2()?f2.landmarks().map(l=>({...l,floor:2})):[{floor:1,x:START.x,y:START.y,name:TOWN_NAME.toUpperCase()},{floor:1,x:Returns.STONE.x,y:Returns.STONE.y+16,name:TOWN_NAME.toUpperCase()+' STONE'},...Watch.landmarks()];
+const landmarks=()=>Floor6.inside()?Floor6.landmarks().map(l=>({...l,floor:6})):Floor5.inside()?Floor5.landmarks().map(l=>({...l,floor:5})):Floor4.inside()?Floor4.landmarks().map(l=>({...l,floor:4})):Floor3.inside()?Floor3.landmarks().map(l=>({...l,floor:3})):onF2()?f2.landmarks().map(l=>({...l,floor:2})):[{floor:1,x:START.x,y:START.y,name:TOWN_NAME.toUpperCase()},{floor:1,x:Returns.STONE.x,y:Returns.STONE.y+16,name:TOWN_NAME.toUpperCase()+' STONE'},...Watch.landmarks()];
 const landmarkNear=()=>landmarks().find(l=>Math.hypot(P.x-l.x,P.y-l.y)<26);
 const isActive=l=>spawn&&spawn.floor===l.floor&&spawn.name===l.name;
 function setSpawn(l){spawn={floor:l.floor,x:l.x,y:l.y,name:l.name};sfx.up();persist();banner={s:'SPAWN SET: '+l.name,t:0,small:true,col:'#ffd45e'}}
@@ -77,7 +77,7 @@ respawn=function(){
   if(at)banner={s:'WOKE AT '+at.name,t:0,small:true,col:'#a5e27a'};
 };
 wipe=function(){
-  busy=true;spawn=null;appearance={tint:'default'};Equip.reset();Guide.reset();Hints.reset();Side.reset();Depths.reset();Wilds.reset();Hearth.reset();First.reset();Watch.reset();Floor3.reset();Labyrinth.reset();Floor4.reset();Floor5.reset();Errands.reset();Gorge.reset();Dusk.reset();Hollows.reset();Returns.reset();Triumph.reset();Home.reset();Dual.reset();Styles.reset();Creator.reset();Chart.reset();base.wipe();busy=false;
+  busy=true;spawn=null;appearance={tint:'default'};Equip.reset();Guide.reset();Hints.reset();Side.reset();Depths.reset();Wilds.reset();Hearth.reset();First.reset();Watch.reset();Floor3.reset();Labyrinth.reset();Floor4.reset();Floor5.reset();Floor6.reset();Errands.reset();Gorge.reset();Dusk.reset();Hollows.reset();Returns.reset();Triumph.reset();Home.reset();Dual.reset();Styles.reset();Creator.reset();Chart.reset();base.wipe();busy=false;
   try{localStorage.removeItem(KEY)}catch(e){}persist();
 };
 
@@ -125,7 +125,7 @@ render=function(){
 window.SaveSys={useKey,manualSave,persist,spawn:()=>spawn,spawnName:()=>spawn&&spawn.name,setSpawn,landmarks,compose};
 
 /* ---------- boot + auto-save ---------- */
-restore();Equip.settle();ready=true;persist();if(Dual.trial)({'#dual':Dual,'#home':Home,'#floor4':Floor4,'#underfall':Floor4,'#floor5':Floor5,'#belltower':Floor5,'#crossbows':Styles,'#orbit':Styles,'#ribbon':Styles,'#silk':Hollows,'#drill':Hollows}[location.hash]||Floor3).startTrial();if(Together.on)Together.start();
+restore();Equip.settle();ready=true;persist();if(Dual.trial)({'#dual':Dual,'#home':Home,'#floor4':Floor4,'#underfall':Floor4,'#floor5':Floor5,'#floor6':Floor6,'#belltower':Floor5,'#crossbows':Styles,'#orbit':Styles,'#ribbon':Styles,'#silk':Hollows,'#drill':Hollows}[location.hash]||Floor3).startTrial();if(Together.on)Together.start();
 addEventListener('beforeunload',()=>{persist();toastShow('GAME SAVED')});
 addEventListener('pagehide',persist);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)persist();else if(started)toastShow('GAME SAVED')});

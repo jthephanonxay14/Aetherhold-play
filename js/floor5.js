@@ -14,7 +14,7 @@ function vn(x,y){const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a)
 const world=(x0,w,h)=>({x0,w,h,t:new Uint8Array(w*h),s:new Uint8Array(w*h),worn:new Uint8Array(w*h),far:null,ground:new Map()});
 /* The first 112 rows never moved. The land south of them was added later: THE LOWER TOWN and the wide land beside it, both only reached from outside the East Gate */
 const OLDH=112,TOP=world(X0,216,224),CRYPT=world(U0,104,60),TOWER=world(V0,140,60),MAPS=[TOP,CRYPT,TOWER];
-const inside=()=>f2.state.on&&P.x<-70000,mine=()=>inside()&&P.x<-80000,outdoors=()=>mine()&&P.x>-86000,under=()=>inside()&&P.x<=-86000&&P.x>-92000,tower=()=>inside()&&P.x<=-92000;
+const inside=()=>f2.state.on&&P.x<-70000&&P.x>-100000,mine=()=>inside()&&P.x<-80000,outdoors=()=>mine()&&P.x>-86000,under=()=>inside()&&P.x<=-86000&&P.x>-92000,tower=()=>inside()&&P.x<=-92000;
 const mapOf=x=>x>-86000?TOP:x>-92000?CRYPT:TOWER,on=(m,x,y)=>({x:m.x0+x*T,y:y*T}),at=(x,y)=>on(TOP,x,y),uat=(x,y)=>on(CRYPT,x,y),vat=(x,y)=>on(TOWER,x,y);
 const get=(m,i,j)=>i<0||j<0||i>=m.w||j>=m.h?0:m.t[j*m.w+i];
 const blank=()=>({boss:false,found:false,gate:false,bar:false,crypt:false,levers:[],coins:[],secrets:[],elites:[],stones:[],seen:[],map:[]});
@@ -112,7 +112,7 @@ const TREE=at(149.6,81.8),GLASS=at(98.6,37.4);
 const FROM4=at(16.5,96.2),ARRIVE=at(16.5,92.5),CLOISTER=at(38.5,12.4),CLOIS_OUT=at(38.5,14.6),LADDER=at(73.5,85.8),EASTGATE={x:62,y:47,w:1,h:3},BAR={x:47,y:14,w:1,h:3};
 const U_IN=uat(16,6.4),U_AT=uat(16,8.6),U_LADDER=uat(92.5,46.6),U_LEVER=uat(46.5,20.6),U_GATE={x:14,y:33,w:3,h:1};
 const DOOR=at(208.5,78.4),DOOR_OUT=at(208.5,80.8),V_EXIT=vat(50.5,54.6),V_AT=vat(50.5,52.2),V_GATE={x:49,y:40,w:3,h:1},LEVERS=[vat(13.6,41.6),vat(93.4,43.6)],THRONE=vat(50.5,8.4),V_BED=vat(44,10.4);
-const ARENA={x0:V0+99*T,x1:V0+131*T,y0:11*T,y1:32*T},HOME=vat(115,20),OUT=vat(115,31.4),UP=vat(115,12.4),inArena=()=>P.x<-92000&&P.x>V0+97*T;
+const ARENA={x0:V0+99*T,x1:V0+131*T,y0:11*T,y1:32*T},HOME=vat(115,20),OUT=vat(115,31.4),UP=vat(115,12.4),inArena=()=>P.x<-92000&&P.x>-100000&&P.x>V0+97*T;
 const HOLLOW=on(TOP,196.2,82.5);
 const STONES=[{id:'yard',name:'LAMPLIGHT YARD',...at(20.5,87.6)},{id:'step',name:'HOLLOWSTEP',...at(110,55.4)},{id:'coil',name:'THE COIL GATE',...at(148.5,55.8)},{id:'dyers',name:"THE DYERS' SQUARE",...at(34.5,143)},{id:'gate',name:'THE OUTER GATE',...at(178,121.6)}],awake=o=>o.id==='yard'||S.stones.includes(o.id);
 /* beds: rest, and a spawn point */
@@ -448,7 +448,7 @@ function spot(){
   const b=BEDS.find(b=>near({x:b.x,y:b.y-4},30));if(b)return{o:b,dy:64,s:'REST',fn:rest(b)};
   if(tower()){
     if(inArena()){if(near({x:OUT.x,y:OUT.y-8},28))return S.boss?{o:OUT,dy:44,s:'LEAVE',fn:()=>f2.fade(go(V_BACK))}:{o:OUT,dy:44,note:'SEALED',fn(){say('THE GATE FELL SHUT BEHIND YOU','#ffb0a0')}};
-      if(S.boss&&near({x:UP.x,y:UP.y+10},32))return{o:UP,dy:-14,s:'FLOOR 6',fn(){say('THE WAY TO FLOOR 6 IS NOT BUILT YET','#a8e6ff')}};return null}
+      if(S.boss&&near({x:UP.x,y:UP.y+10},32))return{o:UP,dy:-14,s:'FLOOR 6',fn:()=>f2.fade(Floor6.enter)};return null}
     if(near({x:V_EXIT.x,y:V_EXIT.y-8},26))return{o:V_EXIT,dy:58,s:'LEAVE',fn:()=>f2.fade(go(DOOR_OUT))};
     if(near({x:THRONE.x,y:THRONE.y+12},28))return{o:THRONE,dy:58,s:S.boss?'THE BELFRY':'UP TO THE BELFRY',fn:()=>f2.fade(go(A_IN,'up'))};
     const i=LEVERS.findIndex((o,i)=>!S.levers.includes(i)&&near(o,26));if(i>=0)return{o:LEVERS[i],dy:34,s:'PULL THE LEVER',fn(){S.levers.push(i);save();sfx.up();shake=5;beep(110,.5,'square',.06,-30);say(S.levers.length<2?'A CHAIN MOVES. ONE MORE HOLDS THE GATE':'THE GATE GOES UP')}};
@@ -594,7 +594,7 @@ function map(x,y,w,h){if(!built)build();const m=mapOf(P.x),big=w>60&&!window.Cha
 function bigMap(){buttons=[];const top=mapOf(P.x)===TOP,ar=top?TOP.h/TOP.w:112/216;let w=VW-96,h=Math.round(w*ar);if(h>VH-54){h=VH-54;w=Math.round(h/ar)}const x=(VW-w)/2|0,y=16,lw=Math.max(w+8,Math.min(VW-8,330)),lx=(VW-lw)/2|0;g.globalAlpha=.75;R(g,'#140c14',0,0,VW,VH);g.globalAlpha=1;panel(x-4,y-4,w+8,h+8);map(x,y,w,h);ctext(under()?'THE UNDERCROFT':tower()?'THE BELL TOWER':'FLOOR 5: DUSKWALL',VW/2,3,'#ffd45e',O);
   panel(lx,y+h+7,lw,18);let a=lx+7;for(const[c,l]of[['#fff','YOU'],['#a5e27a','GOAL'],['#7fe3f0','WAYSTONE'],['#ffd45e','BED'],['#ff5747','STRONG FOE'],['#c98af0','STAIRS']]){R(g,O,a-1,y+h+12,7,7);R(g,c,a,y+h+13,5,5);text(l,a+9,y+h+13,'#5a3526',null);a+=tw(l)+17}button(lx+lw-50,y+h+10,46,12,'CLOSE',()=>openMenu('map'))}
 drawMenu=function(){if(menu!=='f5way')return base.drawMenu();
-  buttons=[];const w=fn=>()=>{menu=null;f2.fade(fn)},list=[...STONES.filter(awake).map(o=>[o.name,()=>f2.place(o.x,o.y+16,'down'),near(o,30)]),['THE FIRST LANDING, FLOOR 4',Floor4.wake],['LANTERN CAMP, FLOOR 3',Floor3.wake],['MOSSBELL, FLOOR 2',()=>f2.goto(f2.stones[0].x,f2.stones[0].y+16)],['FIRSTLIGHT, FLOOR 1',null]],[x,y]=frameMenu('WAYSTONE',220,42+list.length*20);
+  buttons=[];const w=fn=>()=>{menu=null;f2.fade(fn)},list=[...STONES.filter(awake).map(o=>[o.name,()=>f2.place(o.x,o.y+16,'down'),near(o,30)]),...(window.Floor6?.known?[['ROOTSTAIR, FLOOR 6',Floor6.wake]]:[]),['THE FIRST LANDING, FLOOR 4',Floor4.wake],['LANTERN CAMP, FLOOR 3',Floor3.wake],['MOSSBELL, FLOOR 2',()=>f2.goto(f2.stones[0].x,f2.stones[0].y+16)],['FIRSTLIGHT, FLOOR 1',null]],[x,y]=frameMenu('WAYSTONE',220,42+list.length*20);
   list.forEach(([s,fn,on_],i)=>button(x+20,y+30+i*20,180,16,on_?s+' - YOU ARE HERE':s,on_?()=>{}:fn?w(fn):Returns.down))};
 
 /* ---------- save: one optional block, every field with a default ---------- */
@@ -604,6 +604,6 @@ function load(d){const was=S.found,won=S.boss;S=blank();for(const k of['boss','f
 /* index.html#floor5 (or #belltower): a look around from the current save, at level 17 or more. dual.js has switched all saving off */
 function startTrial(){const m=SaveSys.compose().main;setProgress({...m,lv:Math.max(17,m.lv||1),inv:{...m.inv,potion:Math.max(6,inv.potion||0)}});P.hp=P.max;f2.save().floor2BossDefeated=true;Floor3.state.boss=Labyrinth.state.boss=Floor4.state.boss=true;for(const s of['arrival','warden','door'])if(!Floor3.state.seen.includes(s))Floor3.state.seen.push(s);if(!Floor4.state.seen.includes('arrival'))Floor4.state.seen.push('arrival');load(null);if(!f2.state.on)f2.enter();
   if(location.hash==='#belltower'){Object.assign(S,{found:true,gate:true,stones:['step','coil'],seen:['arrival','step','gate']});if(built){open();repaint()}f2.place(V_AT.x,V_AT.y,'up')}else enter()}
-return{get shop(){return pit((P.x-X0)/T,P.y/T)<20?'THE HONESTY BOX':"HESSA'S CRATE"},get smith(){return pit((P.x-X0)/T,P.y/T)<20?'THE COLD FORGE':"GARRICK'S OLD ANVIL"},tick,hush:o=>!S.found&&outdoors()&&(o.x-X0)/T>=199&&o.y/T<OLDH,inside,outdoors,under,tower,startTrial,blocked:blocked_,safe,name:name_,ground,scene,shade,draw,map,bigMap,chart:()=>({W:TOP.w,H:TOP.h,n:FOGN,rows:S.map,nx:MW}),cam:camAt,arrive,enter,wake,quests,rows,landmarks,load,save:()=>({...S,map:Array.from({length:MH},(_,j)=>S.map[j]||0)}),reset:()=>load(null),
+return{stairsUp:UP,get shop(){return pit((P.x-X0)/T,P.y/T)<20?'THE HONESTY BOX':"HESSA'S CRATE"},get smith(){return pit((P.x-X0)/T,P.y/T)<20?'THE COLD FORGE':"GARRICK'S OLD ANVIL"},tick,hush:o=>!S.found&&outdoors()&&(o.x-X0)/T>=199&&o.y/T<OLDH,inside,outdoors,under,tower,startTrial,blocked:blocked_,safe,name:name_,ground,scene,shade,draw,map,bigMap,chart:()=>({W:TOP.w,H:TOP.h,n:FOGN,rows:S.map,nx:MW}),cam:camAt,arrive,enter,wake,quests,rows,landmarks,load,save:()=>({...S,map:Array.from({length:MH},(_,j)=>S.map[j]||0)}),reset:()=>load(null),
   get arena(){return inside()&&inArena()?ARENA:null},get known(){return S.seen.includes('arrival')},get state(){return S},tree:TREE,glass:GLASS,doors,wide:WIDE,talk,yard:YARD,court:BALL,frame:FRAME,table:TABLE,cell:CELL,cellMid,near,at,uat,vat,get,maps:MAPS,lamps:LAMPS,bridges:BRIDGES,stones:STONES,chests:CHESTS,nodes:NODES,coins:COINS,spawns:SPAWNS,elites:ELITES,beds:BEDS,people:PEOPLE,stalls:STALLS,anvils:ANVILS,fires:FIRES,gates:GATES,levers:LEVERS,lever:U_LEVER,hollow:HOLLOW,cloister:CLOISTER,ladder:LADDER,cellars:U_AT,shaft:U_LADDER,door:DOOR,hall:V_AT,throne:THRONE,home:HOME,out:OUT,up:UP,sees,lit};
 })();

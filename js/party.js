@@ -89,7 +89,7 @@ G.travel=function(pl,by=G.me){
   else{G.dive(false);f2.leave();Depths.alone();P.x=START.x+[0,22,-22,44][G.me];P.y=START.y;P.dir='up';P.inv=1;zone='town';wild=0;drops=[];shots=[];ghosts=[];parts=[];nums=[];banner=null;P.hp=Math.min(P.hp,P.max);snapCam()}});
   P.state='idle';f2.state.fade={t:.35,fn(){},done:true};save()};
 /* what the Firstlight waystone offers on top: the floors where a friend is, also when you have not been there, and the group's way through the Thorn Depths */
-const LAND={2:['MOSSBELL, FLOOR 2',()=>f2.goto(f2.stones[0].x,f2.stones[0].y+16)],3:['LANTERN CAMP, FLOOR 3',()=>Floor3.wake()],4:['THE FIRST LANDING, FLOOR 4',()=>Floor4.wake()],5:['LAMPLIGHT YARD, FLOOR 5',()=>Floor5.wake()]};
+const LAND={2:['MOSSBELL, FLOOR 2',()=>f2.goto(f2.stones[0].x,f2.stones[0].y+16)],3:['LANTERN CAMP, FLOOR 3',()=>Floor3.wake()],4:['THE FIRST LANDING, FLOOR 4',()=>Floor4.wake()],5:['LAMPLIGHT YARD, FLOOR 5',()=>Floor5.wake()],6:['ROOTSTAIR, FLOOR 6',()=>Floor6.wake()]};
 const inside_=()=>[...G.mates.values()].some(m=>!m.away&&m.place==='deep');
 G.rows=(l,up)=>{if(!G.linked)return;for(const m of G.mates.values()){const o=!m.away&&m.place!=='deep'&&LAND[G.floorOf(m.place)];if(o&&!l.some(r=>r[0]===o[0]))l.push([o[0],()=>up(()=>G.move(o[1]))])}
   l.sort((a,b)=>+a[0].slice(-1)-+b[0].slice(-1));

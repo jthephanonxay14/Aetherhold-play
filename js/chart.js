@@ -27,7 +27,7 @@ function cover(k,x,y,w,h){const f=F[k];g.save();g.beginPath();g.rect(x,y,w,h);g.
 function fit(key,W,H,n,rows,nx){let a=1e9,b=1e9,c=-1,d=-1;rows.forEach((r,j)=>{for(let i=0;i<nx;i++)if(r>>>i&1){a=Math.min(a,i);c=Math.max(c,i);b=Math.min(b,j);d=Math.max(d,j)}});const none=c<0;if(none){a=b=0;c=d=1}
   const s=Math.max(LEAST,Math.min((c+1)*n,W)-a*n+2,Math.min((d+1)*n,H)-b*n+2),at=(lo,hi,L)=>s>=L?(L-s)/2:clamp((lo*n+Math.min((hi+1)*n,L)-s)/2,0,L-s),t=[at(a,c,W),at(b,d,H),s],now=performance.now();if(none){view=null;return t}
   if(!view||view.key!==key)view={key,v:t,now};const k=1-Math.exp(-5*Math.min(.2,(now-view.now)/1000));view.now=now;view.v=view.v.map((v,i)=>Math.abs(t[i]-v)<.05?t[i]:v+(t[i]-v)*k);return view.v}
-const outside=()=>!window.Hollows?.at(P.x)&&[window.Floor3,window.Floor4,window.Floor5].find(o=>o?.outdoors());
+const outside=()=>!window.Hollows?.at(P.x)&&[window.Floor3,window.Floor4,window.Floor5,window.Floor6].find(o=>o?.outdoors());
 function friends(X,Y,s){if(f2.state.on)return;for(const m of window.Together?.near?.()||[]){if(m.dead&&!(m.down>0))continue;const a=X+(m.x-F[1].x0)/T*s,b=Y+(m.y-F[1].y0)/T*s;R(g,'#2b1a22',a-2,b-2,5,5);R(g,m.down>0&&(time*4|0)%2?'#ff5747':Together.tint(m.id),a-1,b-1,3,3)}}
 /* draws into a square of n x n */
 function draw(x,y,n,whole){
